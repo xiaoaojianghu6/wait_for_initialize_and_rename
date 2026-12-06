@@ -1,14 +1,12 @@
 ## 摘要
 <!-- 这段 PR 做了什么 -->
 
-## 目标决策上下文
-- [ ] 已更新或 supersede 相关包
-- [ ] `pheromone/ACTIVE.yaml` 与租约已刷新
-- [ ] 本地已跑 `scripts/run-check.sh`
+## 交接
+- [ ] 决策有变：已更新或 supersede 包，并改了 `ACTIVE.yaml`
+- [ ] 只是领目录或放手：只动了 `pheromone/leases.yaml`（没有决策变化就不要新开包）
+- [ ] 动了 `contracts.yaml` 里 watch 的路径时，下面写了要告诉谁
 
 ## 核对
-- [ ] 我（或 Agent）执行了上一棒的 `must_verify_against_code`
-- [ ] 若涉及设计：遵守 `law/UPLOAD.md`
+<!-- 上一包对不上代码时，写假设 id 或 known_mismatches。对得上就留空 -->
 
-## 风险 / 已知不一致
-<!-- 可链到包内 known_mismatches -->
+## 风险

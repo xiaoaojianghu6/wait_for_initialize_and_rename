@@ -9,4 +9,6 @@
 | `/.cursor/rules/infosemon.mdc` | Cursor |
 | `/.github/copilot-instructions.md` | GitHub Copilot |
 
+租约和共享缝不在这些入口里各写一份。看 `pheromone/leases.yaml` 和 `pheromone/contracts.yaml`。
+
 改协同规则：只改 `law/` 与 `schema/`，然后开 PR。不要只改某一个适配器。

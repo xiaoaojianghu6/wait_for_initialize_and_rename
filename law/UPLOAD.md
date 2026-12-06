@@ -24,7 +24,9 @@ UI / 设计工作会产生大量背景配置与导出物。无规则时，下一
 
 1. `evidence.files`：哪些是真相源（`role: exists`），哪些是生成物。
 2. `decision`：为何改 token / 布局。
-3. `next_agent.must_verify_against_code`：至少一项核对「实现是否仍引用旧色值/旧间距」（例如搜索硬编码 hex）。
+3. `next_agent.must_verify_against_code`：至少一项核对「实现是否仍引用旧色值/旧间距」（例如搜索硬编码 hex）。可以附上 `check`，未命中只警告。
+
+改 `design/tokens/**` 时在 `leases.yaml` 加一条，做完删掉。这条路径在 `contracts.yaml` 的 watch 里，PR 里说一声。不要把租约写进决策包。
 
 ## 4. 体积与二进制
 

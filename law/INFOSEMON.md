@@ -1,75 +1,81 @@
 # 信息素法则（Law）
 
-> 本文件属于**稳定层**：评委与队友应能读懂；日常开发**很少改**。改法则需单独 PR，并更新 `schema_version` 迁移说明。
+> 稳定层。评委和队友应能读懂。日常开发很少改这里。改法则单独开 PR。
 
 ## 1. 问题
 
-三人各带本地 Coding Agent，对同一 Git 仓库推进。Agent 上传的通常是**结果**（diff / 文件），缺失对方会话里的目标、决策、假设与否决项。下一棒 Agent 无法读取上一棒的隐藏状态 → **信息不对齐**。
+三人各带本地 Coding Agent，对同一 Git 仓库推进。Agent 交上来的通常是 diff。目标、决策、假设、否决项留在对方电脑的会话里。下一棒读不到。
 
-这不是「写个交接待办」就能消解的问题。人类团队里，共同基础是持续修复的过程（见 `docs/DESIGN.md`）；在 Agent 场景下更难，因为私有上下文默认不可见。
+本仓库不声称已经把对齐做完。法则只压低一组列得出来的失败（见 `FAILURE_MODES.md`）。
 
-本仓库**不声称解决**对齐。本法则给出一个**可检查的协议**，专门压低一组可枚举失败模式（见 `FAILURE_MODES.md`）。
+快是约束。规则只拦「两人会改坏同一处」和「下一棒会读到断链」。过期、提醒、核对未过，打印出来，不挡提交。
 
-## 2. 核心隐喻：信息素 = 环境痕迹
+## 2. 痕迹放在哪
 
-在群体智能中，stigmergy（间接协调）指个体通过**修改共享环境**留下痕迹，其他个体读取痕迹再行动——无需共享内部状态。
+群体智能里的 stigmergy：个体改共享环境，别人读环境再行动，不共享脑子里的状态。痕迹会过期，过期的不该继续挡路。
 
-映射到本仓：
-
-| 生物学 / CS 概念 | 本仓库对应 |
-|------------------|------------|
+| 概念 | 在本仓库 |
+|------|----------|
 | 环境 | Git 仓库 |
-| 信息素痕迹 | 「目标决策上下文」包（结构化 YAML） |
-| 浓度 / 新鲜度 | `status` + `ACTIVE.yaml` + `supersedes`（过期须被取代，不可默默堆叠） |
-| 个体内部状态 | 本机 Agent 聊天记录（**不**进仓，也不要求倾倒思维链） |
+| 决策痕迹 | `pheromone/packets/` 里的目标决策上下文 |
+| 目录占用 | `pheromone/leases.yaml`，一份短表。过期自动让路 |
+| 不能独占的走廊 | `pheromone/contracts.yaml` 的 open |
+| 谁的决策还有效 | `pheromone/ACTIVE.yaml`，只列活跃包的 id |
+| 人自己的会话 | 不进仓，也不倾倒思维链 |
 
-## 3. 统一术语
+租约和决策分开，是因为租约天天改，决策很少改。抄在同一个文件里，合并冲突会打在决策正文上。
 
-- **信息素（法则名）**：整套协同法则与协议。
-- **目标决策上下文（包载荷名）**：一次交接的结构化单元。可表现为「交接待办」，但对外统一称目标决策上下文，不称 memo、diary 或 todo 清单。
+## 3. 术语
 
-## 4. 分层（评委一眼能看懂）
+- 信息素：整套法则。
+- 目标决策上下文：一次决策交接的结构化单元。对外就用这个名字。
+
+## 4. 分层
 
 ```
-law/          稳定协议（本文件 + 上传规则 + 失败模式）
-schema/       机器可检查字段
-pheromone/    实例包 + ACTIVE 索引
-ownership/    路径租约说明
-adapters/     各本地 Agent 的薄入口（不复制法则）
-scripts/      机械检查（能查的查，不能查的写清楚）
+law/          法则、失败模式、上传规则
+schema/       决策包的字段
+pheromone/    包、ACTIVE 索引、租约、共享缝
+ownership/    租约怎么领、怎么让
+adapters/     各 Agent 的薄入口，不复制法则
+scripts/      检查。硬错误挡提交，提示不挡
 ```
 
-## 5. 交接时必须为真的命题（Basic Compact）
+## 5. 什么要拦住，什么只是提示
 
-每一次声称「可交接」时，作者与 Agent 承诺：
+硬条件，不过就先别提交：
 
-1. **有且仅有**当前相关的 `active` 包被列在 `pheromone/ACTIVE.yaml`。
-2. 包满足 `schema/goal-decision-context.schema.json`。
-3. `evidence.files` 里标记 `exists` 的路径在仓库中真实存在；`planned` 可以尚不存在。
-4. `path_leases` 与 `ACTIVE.yaml` 中的租约一致，且**不与其他 active 租约路径冲突**。
-5. `next_agent.must_verify_against_code` 至少一项，且引用的 `assumption_id` 存在于本包。
-6. **代码优先于叙事**：若核对发现冲突，下一棒必须先改包状态（`known_mismatches` / `assumptions.status` / `supersede`），再继续改功能。
-7. 过期或被取代的包：`status: superseded` 或 `closed`，并在新包 `supersedes` 中指向旧 id；**禁止**只追加新日记却让旧 active 残留。
+1. `ACTIVE.yaml` 里的每个 id 都有包，且该包 `status` 为 `active`。反过来，`active` 的包必须出现在索引里。
+2. 包符合 `schema/goal-decision-context.schema.json`。
+3. 活跃包的 `evidence.files` 里 `role: exists` 的路径真实存在。`planned` 可以还没有。退役包里的路径丢了只提示。
+4. `leases.yaml` 里未过期的租约，不同 holder 的路径不重叠。
+5. 未过期租约不得盖住 `contracts.yaml` 的 open 路径。交班文件不能被一个人独占。
+6. `supersedes` 若不是 null，必须指向存在的包，且那个包已经是 `superseded` 或 `closed`。链条不能成环。
+7. `must_verify_against_code` 里的 `assumption_id` 在本包找得到。
 
-## 6. 工作循环（工程师 + Agent）
+提示，命令照样成功：
 
-1. 拉最新 `main` / 当前功能分支。
-2. 读 `pheromone/ACTIVE.yaml` → 打开所列 active 包。
-3. **先执行** `must_verify_against_code`（对照代码，不对照聊天记忆）。
-4. 领取或续租路径（更新租约；冲突则停下对齐）。
-5. 开发；改设计资产则遵守 `UPLOAD.md`。
-6. 结束本段工作前：更新或 supersede 目标决策上下文包，并刷新 `ACTIVE.yaml`。
-7. 跑 `python scripts/check-pheromone.py`；通过后再提交 / 开 PR。
+- 租约过了 `until`：不占目录。有空删掉那一行。不用为了放手去 supersede 一份决策。
+- 包里的 `check` 没对上：把假设改成 `falsified`，或写进 `known_mismatches`。正在提交这个修正时，检查不会把你挡在门外。
+- 租约盖住 watch 路径：PR 里告诉相关的人。
+- 包长过 8000 字：关键句容易被埋。
 
-## 7. 本地 Agent 如何「遵循」
+代码和 `design/` 仍是真相。叙事对不上，先改包，再改功能。
 
-Clone **不会**自动安装 Git hooks。每人执行一次 `scripts/install-hooks.sh`。
+## 6. 一轮怎么走
 
-各工具通过根目录薄适配器加载本法则：
+1. 拉最新代码。
+2. 读 `ACTIVE.yaml`，打开它列的包。看一眼 `leases.yaml`，别进别人还没过期的目录。
+3. 做包里的 `must_verify_against_code`。对不上就改假设或写 mismatch，然后继续。
+4. 要占目录：只改 `leases.yaml`。决策没变就不要新开包。
+5. 开发。动设计资产时遵守 `UPLOAD.md`。动 watch 路径时在 PR 里说一声。
+6. 决策变了：新包 `supersedes` 旧 id，旧包改成 `superseded`，ACTIVE 只留新包。
+7. 跑 `scripts/run-check.sh`。有提示可以提交。有错误先改。
 
-- `AGENTS.md`
-- `CLAUDE.md`
-- `.cursor/rules/infosemon.mdc`
-- `.github/copilot-instructions.md`
+领目录不是一次决策。两件事分开，交接才快。
 
-适配器只指向本文件与 ACTIVE，**禁止**在适配器里维护第二份互相漂移的规则副本。
+## 7. 本地 Agent
+
+Clone 不会带上 Git hooks。每人一次 `scripts/install-hooks.sh`。CI 会再跑同一套检查，没装 hook 也不会把坏包合进 main。
+
+入口只做指针：`AGENTS.md`、`CLAUDE.md`、`.cursor/rules/infosemon.mdc`、`.github/copilot-instructions.md`。规则以本文件为准。

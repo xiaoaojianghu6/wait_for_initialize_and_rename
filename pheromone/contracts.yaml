@@ -1,0 +1,19 @@
+# open：不能被租约独占，交班通道要一直开着。
+# watch：可以租。检查会提醒，不拒绝提交。PR 里告诉对方一声。
+schema_version: "1.1"
+open:
+  - path: "pheromone/ACTIVE.yaml"
+    why: "每人交班都要改索引"
+  - path: "pheromone/leases.yaml"
+    why: "领目录只改这一份"
+  - path: "pheromone/contracts.yaml"
+    why: "共享缝清单本身"
+  - path: "pheromone/packets/**"
+    why: "别人的包要能被 supersede"
+watch:
+  - path: "design/tokens/**"
+    why: "界面从这里取色。改了告诉正在写组件的人"
+  - path: "schema/**"
+    why: "字段一变，已有的包要跟着改"
+  - path: "law/**"
+    why: "法则改动单独开 PR"

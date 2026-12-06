@@ -1,0 +1,58 @@
+# 协议自举链第 2 包。决策已退役。
+packet_id: "gdc-20261206-002"
+schema_version: "1.1"
+status: "superseded"
+created_at: "2026-12-06T16:40:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "grok"
+supersedes: "gdc-20261206-001"
+
+goal: "核对上一包「src 里有旧色要扫」是否成立，再决定要不要动手。"
+
+decision:
+  what: "不做颜色大扫除。src 目前只有说明，等有界面再从令牌派生。"
+  why: "src 下没有六位色值，A1 不成立。对着空目录扫除没有对象。"
+
+assumptions:
+  - id: "A1"
+    claim: "src 下没有组件色值，扫除可以推迟。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "先建一个带硬编码颜色的按钮，再立刻改成令牌"
+    why_rejected: "为了让交接故事完整而造一个假组件，下一棒会把假的当成产品。"
+
+evidence:
+  files:
+    - path: "src/README.md"
+      role: "exists"
+    - path: "design/tokens/base.tokens.yaml"
+      role: "exists"
+
+progress:
+  done:
+    - "核对 src，A1（旧包）标为 falsified"
+    - "本包取代 gdc-20261206-001"
+  not_done:
+    - "界面组件"
+
+known_mismatches: []
+
+risks:
+  - "有人在 src 里直接写色值时，本包的假设会失效。写组件的人重跑核对即可。"
+
+next_agent:
+  must_read:
+    - "src/README.md"
+    - "pheromone/packets/gdc-20261206-001.yaml"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "再搜一次 src 里的六位色值。出现了就不要沿用「推迟扫除」。"
+      check:
+        kind: "absent"
+        path: "src"
+        pattern: "#[0-9A-Fa-f]{6}"
+
+notes_for_humans: "已被 gdc-20261206-003 取代。本包里仍有效的产品约束（令牌为真相源、等有界面再派生、不造假组件凑故事）已提升进活跃包 003。本链是协议自举，不是产品开发流水。"

@@ -1,0 +1,12 @@
+# 全仓唯一的目录占用表。决策写在 packets/，不要抄回包里。
+# 过了 until 就自动让路，不必为了放手去 supersede 一份决策。
+# 一人一条，id 不要撞。合并冲突时两行都留。
+#
+# 示例（去掉行首 # 才会生效）：
+# - id: tokens
+#   holder: william
+#   paths: ["design/tokens/**"]
+#   until: "2026-12-20T20:00:00+08:00"
+#   packet_id: "gdc-20261206-003"
+schema_version: "1.1"
+leases: []

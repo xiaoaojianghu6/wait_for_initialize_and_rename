@@ -1,8 +1,8 @@
-# 示例包 —— 非 ACTIVE。演示「后端鉴权」交接。
+# 示例包 —— 非 ACTIVE。演示「后端鉴权」交接。租约不要写在包里。
 packet_id: "gdc-20990101-001"
-schema_version: "1.0"
+schema_version: "1.1"
 status: "active"
-created_at: "2026-12-06T14:30:00+08:00"
+created_at: "2099-01-01T14:30:00+08:00"
 timezone: "Asia/Shanghai"
 author:
   human: "alice"
@@ -20,7 +20,7 @@ assumptions:
     claim: "演示环境可用同一后端域名下发 cookie（无跨站嵌套）。"
     status: "believed"
   - id: "A2"
-    claim: "src/auth 目录目前无他人租约。"
+    claim: "src/auth 目录目前无他人未过期租约。"
     status: "believed"
 
 rejected_alternatives:
@@ -47,28 +47,21 @@ progress:
   not_done:
     - "实现 session 存储"
     - "写最小集成测试"
-    - "给 UI 同学提供 mock 登录说明"
 
 known_mismatches: []
 
 risks:
   - "若最终必须跨域前端，cookie 方案要改 SameSite / 代理，需 supersede 本包。"
 
-path_leases:
-  - paths:
-      - "src/auth/**"
-    holder: "alice"
-    lease_until: "2026-12-07T20:00:00+08:00"
-
 next_agent:
   must_read:
     - "pheromone/ACTIVE.yaml"
+    - "pheromone/leases.yaml"
     - "law/INFOSEMON.md"
-    - "本包全文"
   must_verify_against_code:
     - assumption_id: "A2"
-      how: "检查 ACTIVE.yaml leases 与 git status，确认无其他人正在修改 src/auth。"
+      how: "读 leases.yaml，确认没有别人未过期的 src/auth 租约。"
     - assumption_id: "A1"
-      how: "阅读部署/本地启动文档，确认前后端是否同站；若不同站，将 A1 标为 falsified 并 supersede 决策。"
+      how: "阅读部署说明，确认前后端是否同站；若不同站，将 A1 标为 falsified 并 supersede。"
 
-notes_for_humans: "这是示例，不要复制 packet_id 进正式 packets/。"
+notes_for_humans: "虚构示例。正式包用当天日期的 packet_id，放进 packets/。占目录时改 leases.yaml，不要在包里写 path_leases。"

@@ -1,0 +1,54 @@
+# 协议自举链第 1 包。决策已退役。记录的是本仓库法则落地时的决策，不是产品开发流水。
+packet_id: "gdc-20261206-001"
+schema_version: "1.1"
+status: "superseded"
+created_at: "2026-12-06T15:00:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "grok"
+supersedes: null
+
+goal: "在骨架仓里先钉死颜色与圆角的真相源，避免三人各写一套色值。"
+
+decision:
+  what: "色和圆角以 design/tokens/base.tokens.yaml 为准。"
+  why: "改主题只动一个文件。设计和代码各记一份，交接时必然分叉。"
+
+assumptions:
+  - id: "A1"
+    claim: "src 里已经有按钮色，需要一次性换成令牌。"
+    status: "falsified"
+
+rejected_alternatives:
+  - option: "色值直接写在组件里"
+    why_rejected: "三个人的 Agent 会各选一个蓝。"
+
+evidence:
+  files:
+    - path: "design/tokens/base.tokens.yaml"
+      role: "exists"
+      note: "primary 为 #2F6FED"
+
+progress:
+  done:
+    - "写入 base.tokens.yaml"
+  not_done:
+    - "当时还没打开 src 核对有没有旧色"
+
+known_mismatches: []
+
+risks: []
+
+next_agent:
+  must_read:
+    - "design/tokens/base.tokens.yaml"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "在 src 下查找六位十六进制颜色。找不到就把 A1 标成 falsified。"
+      check:
+        kind: "absent"
+        path: "src"
+        pattern: "#[0-9A-Fa-f]{6}"
+
+notes_for_humans: "A1 的核对结果在 gdc-20261206-002。本链是协议自举：记录法则与骨架落地时的决策，不是事后编的产品故事，也不假装已在产品开发中跑过一轮。"
