@@ -21,8 +21,8 @@
 1. 接受 Collaborator 邀请。
 2. Clone 源仓库（不要 fork）：
    ```bash
-   git clone https://github.com/xiaoaojianghu6/infosemon.git
-   cd infosemon
+   git clone https://github.com/xiaoaojianghu6/wait_for_initialize_and_rename.git
+   cd wait_for_initialize_and_rename
    ```
 3. **立刻切到自己的功能分支**（clone 后默认停在 `main`，先切走再干活）：
    ```bash

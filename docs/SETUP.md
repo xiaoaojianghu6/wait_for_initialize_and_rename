@@ -8,8 +8,8 @@
 ## 1. 克隆源仓库
 
 ```bash
-git clone https://github.com/xiaoaojianghu6/infosemon.git
-cd infosemon
+git clone https://github.com/xiaoaojianghu6/wait_for_initialize_and_rename.git
+cd wait_for_initialize_and_rename
 ```
 
 ## 2. 立刻离开 main
