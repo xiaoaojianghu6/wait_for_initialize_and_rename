@@ -1,0 +1,12 @@
+---
+description: 信息素法则 — 目标决策上下文协同
+alwaysApply: true
+---
+
+遵循仓库根目录 `AGENTS.md` 与 `law/INFOSEMON.md`。
+
+- 交接单元是「目标决策上下文」包（`pheromone/packets/`），不是自由散文日记。
+- 先读 `pheromone/ACTIVE.yaml`，再核对 `must_verify_against_code`。
+- 代码优先于叙事；冲突时先修包（mismatch / supersede）。
+- UI/设计资产遵守 `law/UPLOAD.md`。
+- 提交前运行 `scripts/run-check.sh`。

@@ -1,0 +1,74 @@
+# 示例包 —— 非 ACTIVE。演示「后端鉴权」交接。
+packet_id: "gdc-20261206-001"
+schema_version: "1.0"
+status: "active"
+created_at: "2026-12-06T14:30:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "alice"
+  agent_tool: "cursor"
+supersedes: null
+
+goal: "为校园产品 MVP 提供基于学号会话的登录态，供小组协作页调用。"
+
+decision:
+  what: "采用服务端 session + HttpOnly cookie，不在前端存 JWT。"
+  why: "一周内要可演示；避免 XSS 直接窃取 token；与现有校园统一认证对接可后置。"
+
+assumptions:
+  - id: "A1"
+    claim: "演示环境可用同一后端域名下发 cookie（无跨站嵌套）。"
+    status: "believed"
+  - id: "A2"
+    claim: "src/auth 目录目前无他人租约。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "纯前端 localStorage JWT"
+    why_rejected: "演示可快，但安全与后续 Host/Hustoday 对接成本更高。"
+  - option: "本周直接对接正式校园统一认证"
+    why_rejected: "联调时间不确定，阻塞 UI 并行。"
+
+evidence:
+  files:
+    - path: "src/auth/session.ts"
+      role: "planned"
+      note: "计划新增"
+    - path: "src/auth/README.md"
+      role: "planned"
+  commits: []
+  prs: []
+  issues: []
+
+progress:
+  done:
+    - "与队伍确认 session 方案"
+    - "草拟 API：POST /api/login, POST /api/logout, GET /api/me"
+  not_done:
+    - "实现 session 存储"
+    - "写最小集成测试"
+    - "给 UI 同学提供 mock 登录说明"
+
+known_mismatches: []
+
+risks:
+  - "若最终必须跨域前端，cookie 方案要改 SameSite / 代理，需 supersede 本包。"
+
+path_leases:
+  - paths:
+      - "src/auth/**"
+    holder: "alice"
+    lease_until: "2026-12-07T20:00:00+08:00"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "law/INFOSEMON.md"
+    - "本包全文"
+  must_verify_against_code:
+    - assumption_id: "A2"
+      how: "检查 ACTIVE.yaml leases 与 git status，确认无其他人正在修改 src/auth。"
+    - assumption_id: "A1"
+      how: "阅读部署/本地启动文档，确认前后端是否同站；若不同站，将 A1 标为 falsified 并 supersede 决策。"
+
+notes_for_humans: "这是示例，不要复制 packet_id 进正式 packets/。"

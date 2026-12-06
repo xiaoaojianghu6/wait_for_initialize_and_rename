@@ -1,0 +1,16 @@
+# 当前活跃的目标决策上下文索引。
+# 下一棒 Agent：先读本文件，再打开 listed packets。
+# 示例包不得列入 active_packets。
+
+schema_version: "1.0"
+updated_at: "2026-12-06T17:00:00+08:00"
+timezone: Asia/Shanghai
+
+# 正式开发开始前为空；仓库初始化阶段无业务包。
+active_packets: []
+
+# 全局租约视图（须与各 active 包内 path_leases 一致）
+leases: []
+
+# 最近被取代的包（便于审计；可不完整）
+recently_superseded: []

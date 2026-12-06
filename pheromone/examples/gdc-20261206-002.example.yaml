@@ -1,0 +1,76 @@
+# 示例包 —— 非 ACTIVE。演示「设计 token / UI」交接与上传规则。
+packet_id: "gdc-20261206-002"
+schema_version: "1.0"
+status: "active"
+created_at: "2026-12-06T15:10:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "bob"
+  agent_tool: "claude-code"
+supersedes: null
+
+goal: "定下 MVP 主色与圆角令牌，并让 src 中的按钮组件引用令牌而非硬编码。"
+
+decision:
+  what: "在 design/tokens/base.tokens.yaml 定义 color.primary 与 radius.md；组件只引用 CSS 变量。"
+  why: "避免三人 Agent 各自选色；评委演示时视觉一致；改主题只改真相源。"
+
+assumptions:
+  - id: "A1"
+    claim: "当前 src 内按钮硬编码色值不超过 3 处，可一次替换。"
+    status: "doubtful"
+  - id: "A2"
+    claim: "design/exports 中的预览图与 tokens 一致。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "只在 Figma 改色、代码稍后手动跟"
+    why_rejected: "Agent 交接时极易出现设计/实现双真相。"
+
+evidence:
+  files:
+    - path: "design/tokens/base.tokens.yaml"
+      role: "exists"
+    - path: "design/exports/button-20261206-a.png"
+      role: "planned"
+    - path: "design/source/button.config.md"
+      role: "planned"
+      note: "说明如何从 Figma 导出并更新 tokens"
+  commits: []
+  prs: []
+  issues: []
+
+progress:
+  done:
+    - "起草 base.tokens.yaml 字段表"
+  not_done:
+    - "落地 YAML 文件"
+    - "按钮组件改读 CSS 变量"
+    - "全文搜索清除旧 hex"
+
+known_mismatches:
+  - "若示例仓库尚无 base.tokens.yaml，正式使用前应先创建；本示例仅演示字段。"
+
+risks:
+  - "设计师在 Figma 改色但未更新 tokens → 实现仍旧色（靠 must_verify 搜索 hex）。"
+
+path_leases:
+  - paths:
+      - "design/tokens/**"
+      - "design/source/**"
+      - "design/exports/**"
+    holder: "bob"
+    lease_until: "2026-12-07T22:00:00+08:00"
+
+next_agent:
+  must_read:
+    - "law/UPLOAD.md"
+    - "design/tokens/"
+    - "本包全文"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "在 src/ 下搜索 '#' 与 rgb(，列出未走 CSS 变量的颜色；按结果把 A1 改为 believed 或 falsified。"
+    - assumption_id: "A2"
+      how: "打开 exports 预览与 tokens 中 primary 对比；不一致则写 known_mismatches 并暂停扩写组件。"
+
+notes_for_humans: "示例。正式包放入 packets/，并遵守 UPLOAD.md。"

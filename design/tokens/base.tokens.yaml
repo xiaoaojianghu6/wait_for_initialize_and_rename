@@ -1,0 +1,19 @@
+# 设计令牌真相源（可改）。实现应派生 CSS 变量，禁止平行维护无名色值。
+meta:
+  version: 1
+  updated_at: "2026-12-06T15:00:00+08:00"
+color:
+  primary: "#2F6FED"
+  primary_fg: "#FFFFFF"
+  danger: "#D92D20"
+  surface: "#F7F8FA"
+  text: "#1A1A1A"
+radius:
+  sm: "4px"
+  md: "8px"
+  lg: "16px"
+space:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"

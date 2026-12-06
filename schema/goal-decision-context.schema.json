@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://icerock.local/schema/goal-decision-context.schema.json",
+  "title": "目标决策上下文 (Goal-Decision Context)",
+  "description": "信息素法则下的一次可交接协调单元。不承载完整思维链；承载目标、决策、假设、证据指针与下一棒必须复核项。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "packet_id",
+    "schema_version",
+    "status",
+    "created_at",
+    "timezone",
+    "author",
+    "goal",
+    "decision",
+    "assumptions",
+    "evidence",
+    "progress",
+    "next_agent",
+    "path_leases"
+  ],
+  "properties": {
+    "packet_id": {
+      "type": "string",
+      "pattern": "^gdc-[0-9]{8}-[0-9]{3}$",
+      "description": "格式 gdc-YYYYMMDD-NNN"
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "superseded", "closed"]
+    },
+    "created_at": {
+      "type": "string",
+      "description": "ISO-8601，须含时区偏移（推荐 +08:00）"
+    },
+    "timezone": {
+      "type": "string",
+      "const": "Asia/Shanghai"
+    },
+    "author": {
+      "type": "object",
+      "required": ["human"],
+      "additionalProperties": false,
+      "properties": {
+        "human": { "type": "string", "minLength": 1 },
+        "agent_tool": {
+          "type": "string",
+          "description": "如 cursor / claude-code / copilot / other"
+        }
+      }
+    },
+    "supersedes": {
+      "type": ["string", "null"],
+      "description": "被本包取代的旧 packet_id；无则 null"
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 8,
+      "description": "本段工作要达成的目标（一句到一小段，非流水账）"
+    },
+    "decision": {
+      "type": "object",
+      "required": ["what", "why"],
+      "additionalProperties": false,
+      "properties": {
+        "what": { "type": "string", "minLength": 4 },
+        "why": { "type": "string", "minLength": 4 }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "claim", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^A[0-9]+$" },
+          "claim": { "type": "string", "minLength": 4 },
+          "status": {
+            "type": "string",
+            "enum": ["believed", "doubtful", "falsified"]
+          }
+        }
+      }
+    },
+    "rejected_alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["option", "why_rejected"],
+        "additionalProperties": false,
+        "properties": {
+          "option": { "type": "string" },
+          "why_rejected": { "type": "string" }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["files"],
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "role"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string" },
+              "role": {
+                "type": "string",
+                "enum": ["exists", "planned", "deleted"]
+              },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "commits": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "prs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "issues": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "progress": {
+      "type": "object",
+      "required": ["done", "not_done"],
+      "additionalProperties": false,
+      "properties": {
+        "done": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "not_done": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "known_mismatches": {
+      "type": "array",
+      "description": "已知叙事与代码/设计不一致之处；鼓励显式写出",
+      "items": { "type": "string" }
+    },
+    "risks": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "path_leases": {
+      "type": "array",
+      "description": "本包声明占用的路径租约；须与 ACTIVE.yaml 一致",
+      "items": {
+        "type": "object",
+        "required": ["paths", "holder", "lease_until"],
+        "additionalProperties": false,
+        "properties": {
+          "paths": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "holder": { "type": "string" },
+          "lease_until": {
+            "type": "string",
+            "description": "ISO-8601；过期后其他工程师可接管，但仍应 supersede 旧包"
+          }
+        }
+      }
+    },
+    "next_agent": {
+      "type": "object",
+      "required": ["must_read", "must_verify_against_code"],
+      "additionalProperties": false,
+      "properties": {
+        "must_read": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "must_verify_against_code": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["assumption_id", "how"],
+            "additionalProperties": false,
+            "properties": {
+              "assumption_id": { "type": "string" },
+              "how": {
+                "type": "string",
+                "minLength": 8,
+                "description": "下一棒 Agent 在信任叙事前必须对代码执行的核对动作"
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes_for_humans": {
+      "type": "string",
+      "description": "可选：给人看的短注，不替代结构化字段"
+    }
+  }
+}
