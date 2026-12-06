@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://icerock.local/schema/goal-decision-context.schema.json",
   "title": "目标决策上下文 (Goal-Decision Context)",
-  "description": "信息素法则下的一次可交接协调单元。不承载完整思维链；承载目标、决策、假设、证据指针与下一棒必须复核项。",
+  "description": "一次决策交接。不写思维链，也不写目录租约（租约只在 pheromone/leases.yaml）。",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,8 +17,7 @@
     "assumptions",
     "evidence",
     "progress",
-    "next_agent",
-    "path_leases"
+    "next_agent"
   ],
   "properties": {
     "packet_id": {
@@ -28,7 +27,7 @@
     },
     "schema_version": {
       "type": "string",
-      "const": "1.0"
+      "const": "1.1"
     },
     "status": {
       "type": "string",
@@ -160,27 +159,6 @@
       "type": "array",
       "items": { "type": "string" }
     },
-    "path_leases": {
-      "type": "array",
-      "description": "本包声明占用的路径租约；须与 ACTIVE.yaml 一致",
-      "items": {
-        "type": "object",
-        "required": ["paths", "holder", "lease_until"],
-        "additionalProperties": false,
-        "properties": {
-          "paths": {
-            "type": "array",
-            "minItems": 1,
-            "items": { "type": "string" }
-          },
-          "holder": { "type": "string" },
-          "lease_until": {
-            "type": "string",
-            "description": "ISO-8601；过期后其他工程师可接管，但仍应 supersede 旧包"
-          }
-        }
-      }
-    },
     "next_agent": {
       "type": "object",
       "required": ["must_read", "must_verify_against_code"],
@@ -203,7 +181,30 @@
               "how": {
                 "type": "string",
                 "minLength": 8,
-                "description": "下一棒 Agent 在信任叙事前必须对代码执行的核对动作"
+                "description": "下一棒对照代码要做的事。给人读。"
+              },
+              "check": {
+                "type": "object",
+                "description": "可选。检查脚本做子串/正则核对，未命中只警告，不拒绝提交。",
+                "additionalProperties": false,
+                "required": ["kind", "path", "pattern"],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["contains", "absent"]
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "相对仓库根的文件或目录"
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Python 正则。由检查脚本执行，不会当成 shell 命令。"
+                  }
+                }
               }
             }
           }

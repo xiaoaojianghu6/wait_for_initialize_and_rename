@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://icerock.local/schema/leases.schema.json",
+  "title": "路径租约表 (leases.yaml)",
+  "description": "全仓唯一的目录占用表。过期租约不再占目录。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "leases"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.1"
+    },
+    "leases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "holder", "paths", "until"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$",
+            "description": "小写短名，全表唯一"
+          },
+          "holder": {
+            "type": "string",
+            "minLength": 1
+          },
+          "paths": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "until": {
+            "type": "string",
+            "minLength": 8,
+            "description": "ISO-8601，必须带时区偏移"
+          },
+          "packet_id": {
+            "type": "string",
+            "pattern": "^gdc-[0-9]{8}-[0-9]{3}$",
+            "description": "可选。关联的活跃决策包"
+          }
+        }
+      }
+    }
+  }
+}

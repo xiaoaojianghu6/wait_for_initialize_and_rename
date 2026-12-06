@@ -1,0 +1,102 @@
+# 协议自举链第 3 包（当前活跃）。下一棒只读本包即可；不必为产品约束去翻退役包。
+packet_id: "gdc-20261206-003"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-06T20:30:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "grok"
+supersedes: "gdc-20261206-002"
+
+goal: "三人并行时，领一个目录不要改写别人的决策，交班文件也不能被一个人占住；同时把骨架阶段仍有效的产品约束留在活跃包里。"
+
+decision:
+  what: "决策留在 packets。目录占用只写 pheromone/leases.yaml。ACTIVE.yaml 只列活跃包。过期租约自动让路。check 未命中只警告。色与圆角仍以 design/tokens/base.tokens.yaml 为准；等有真实界面再从令牌派生，不造假组件凑交接。"
+  why: "租约每天变，决策很少变。写在一起，合并冲突会打在决策正文上。核验失败的那次提交往往就是在改假设，拦住它，人就会绕开协议。选题尚未锁定，不另开虚构产品包；骨架阶段的产品约束挂在本包，立项后再开并行的产品目标决策上下文。"
+
+assumptions:
+  - id: "A1"
+    claim: "ACTIVE.yaml 不再登记租约。"
+    status: "believed"
+  - id: "A2"
+    claim: "base.tokens.yaml 的 primary 仍是 #2F6FED。"
+    status: "believed"
+  - id: "A3"
+    claim: "src 下目前没有组件六位色值，颜色大扫除可以推迟到有界面之后。"
+    status: "believed"
+  - id: "A4"
+    claim: "比赛选题尚未锁定；在立项之前，不以虚构产品 idea 包冒充产品目标决策上下文。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "租约写在决策包里，并要求与 ACTIVE 逐字一致"
+    why_rejected: "领一次目录要改两处，人会漏。检查一严，提交就变慢。"
+  - option: "check 失败就拒绝提交"
+    why_rejected: "证伪假设的提交会被自己的检查拦住。"
+  - option: "先建一个带硬编码颜色的按钮，再立刻改成令牌"
+    why_rejected: "为了让交接故事完整而造假组件，下一棒会把假的当成产品。"
+  - option: "在选题未定前另开一份产品目标决策上下文包"
+    why_rejected: "没有锁定的产品目标，包只会变成占位日记。"
+
+evidence:
+  files:
+    - path: "pheromone/leases.yaml"
+      role: "exists"
+    - path: "pheromone/contracts.yaml"
+      role: "exists"
+    - path: "pheromone/ACTIVE.yaml"
+      role: "exists"
+    - path: "law/INFOSEMON.md"
+      role: "exists"
+    - path: "design/tokens/base.tokens.yaml"
+      role: "exists"
+    - path: "schema/leases.schema.json"
+      role: "exists"
+    - path: "schema/contracts.schema.json"
+      role: "exists"
+
+progress:
+  done:
+    - "租约与决策拆开"
+    - "检查分成拦住提交和只打印"
+    - "补上 001 → 002 → 003 这条协议自举取代链"
+    - "leases / contracts 补 JSON Schema，与决策包同等校验"
+  not_done:
+    - "界面组件仍未落地；写的时候从令牌取色，禁止在组件里另起一套 primary"
+    - "比赛选题锁定后，另开并行的产品目标决策上下文包；在那之前以本包为准"
+
+known_mismatches: []
+
+risks:
+  - "leases.yaml 仍是三人都会改的短文件。保持一人一条，冲突时两行都留。"
+  - "有人在 src 里直接写色值时，A3 会失效。写组件的人重跑核对即可。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/leases.yaml"
+    - "pheromone/contracts.yaml"
+    - "law/INFOSEMON.md"
+    - "design/tokens/base.tokens.yaml"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "打开 ACTIVE.yaml，确认没有以 leases: 开头的字段。"
+      check:
+        kind: "absent"
+        path: "pheromone/ACTIVE.yaml"
+        pattern: "^leases:"
+    - assumption_id: "A2"
+      how: "读 design/tokens/base.tokens.yaml 的 primary。变了就把 A2 标成 falsified，并告诉写界面的人。"
+      check:
+        kind: "contains"
+        path: "design/tokens/base.tokens.yaml"
+        pattern: "#2F6FED"
+    - assumption_id: "A3"
+      how: "在 src 下搜索六位色值。出现了就不要沿用「推迟扫除」，写入 known_mismatches 或改假设。"
+      check:
+        kind: "absent"
+        path: "src"
+        pattern: "#[0-9A-Fa-f]{6}"
+
+notes_for_humans: "当前活跃包。本链是协议自举（法则与骨架落地），不是产品开发痕迹。仍有效的产品约束已写在本包 assumptions / progress / next_agent。产品级目标决策上下文在立项锁定后另开并行包；在那之前以本包为准。领目录只改 leases.yaml。"

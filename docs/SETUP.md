@@ -24,7 +24,7 @@ cd <目录名>
 
 ```bash
 git pull
-# 读 pheromone/ACTIVE.yaml → 打开包 → must_verify → 开发
+# 读 ACTIVE.yaml 和 leases.yaml → 打开包 → must_verify → 开发
 ./scripts/run-check.sh
 git add -A && git commit -m "..."
 git push
