@@ -1,5 +1,5 @@
 ---
-description: 信息素法则 — 目标决策上下文协同
+description: 信息素协同法则入口
 alwaysApply: true
 ---
 
@@ -8,5 +8,7 @@ alwaysApply: true
 - 交接单元是「目标决策上下文」包（`pheromone/packets/`）。目录占用只写 `pheromone/leases.yaml`。
 - 先读 `pheromone/ACTIVE.yaml` 和 `leases.yaml`，再做 `must_verify_against_code`。核对未过先改包，不挡这次提交。
 - 代码优先于叙事。决策变了才 supersede。
+- **禁止直推 main。** 日常小改也在 `feat/...` 分支上提交并开 PR。
+- 初始化本仓 = 读 `AGENTS.md` + `law/INFOSEMON.md` + ACTIVE；不要要求用户跑 `install-hooks.sh`。
 - UI/设计资产遵守 `law/UPLOAD.md`。
-- 提交前运行 `scripts/run-check.sh`。
+- 合入门槛是 PR 上的 `pheromone-check`（CI）。

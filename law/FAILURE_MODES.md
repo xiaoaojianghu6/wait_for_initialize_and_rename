@@ -10,7 +10,7 @@
 | F4 | 交接太长，关键句被跳过 | 短字段；超长提示 | 提示，不挡 |
 | F5 | 两人同时改一棵目录 | `leases.yaml` 未过期租约不重叠 | 硬。过期自动让路，只提示清理 |
 | F6 | 设计 token 和实现各写一套 | `UPLOAD.md` + `design/tokens/` | 路径约定靠人。watch 被租时提示 |
-| F7 | 以为 clone 之后 hook 已经生效 | SETUP 写明 + CI 再跑一遍 | CI 硬 |
+| F7 | 以为本机没装东西就可以乱推 main，或以为没有 hook 就不会检查 | 分支保护 + PR 必过 `pheromone-check`；入门靠 Agent 读法则，不靠装 hook | CI + 分支保护：硬 |
 | F8 | 一个人把交班文件租走，别人无法 supersede | `contracts.yaml` 的 open 禁止独占 | 硬 |
 | F9 | 核对没做，假设带着错误往下传 | 可选 `check`（子串/正则，不是 shell） | 只跑活跃包。未命中只提示，避免拦住正在修正假设的提交 |
 
