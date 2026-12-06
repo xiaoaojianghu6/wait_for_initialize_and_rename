@@ -50,7 +50,7 @@ AGENTS.md 等   本地 Agent 薄适配器（只指向 law，不复制法则）
 
 ## 队友怎么加入
 
-见 `docs/TEAM_PLAYBOOK.md`。口播稿见上一级目录 `TELL-TEAMMATES.md`（若你克隆的是完整队内工作区）。
+见 `docs/TEAM_PLAYBOOK.md`。不要 fork，以 Collaborator 身份 clone 本仓库，并在本机执行一次 `./scripts/install-hooks.sh`。
 
 ## 设计依据（短）
 
