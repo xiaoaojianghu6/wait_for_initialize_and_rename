@@ -1,5 +1,5 @@
 # 示例包 —— 非 ACTIVE。演示「设计 token / UI」交接与上传规则。
-packet_id: "gdc-20261206-002"
+packet_id: "gdc-20990101-002"
 schema_version: "1.0"
 status: "active"
 created_at: "2026-12-06T15:10:00+08:00"

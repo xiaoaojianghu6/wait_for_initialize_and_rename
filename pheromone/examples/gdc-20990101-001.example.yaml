@@ -1,5 +1,5 @@
 # 示例包 —— 非 ACTIVE。演示「后端鉴权」交接。
-packet_id: "gdc-20261206-001"
+packet_id: "gdc-20990101-001"
 schema_version: "1.0"
 status: "active"
 created_at: "2026-12-06T14:30:00+08:00"

@@ -146,7 +146,8 @@ def main() -> int:
                     f"租约冲突: {p1} ({h1} via {s1}) ↔ {p2} ({h2} via {s2})"
                 )
 
-    # 示例包：语法检查但不进入 ACTIVE
+    # 示例包：只做 schema 检查；ACTIVE 不得引用「仅存在于 examples」的 id
+    example_ids: set[str] = set()
     for ef in sorted(EXAMPLES_DIR.glob("*.example.yaml")):
         data = load_yaml(ef)
         if not isinstance(data, dict):
@@ -154,8 +155,12 @@ def main() -> int:
             continue
         for err in sorted(validator.iter_errors(data), key=lambda e: list(e.path)):
             errors.append(f"示例 {ef.name}: schema: {err.message}")
-        if data.get("packet_id") in active_ids:
-            errors.append(f"示例包 {data.get('packet_id')} 不可列入 ACTIVE")
+        eid = data.get("packet_id")
+        if eid:
+            example_ids.add(eid)
+    for pid in active_ids:
+        if pid in example_ids and pid not in packets_by_id:
+            errors.append(f"ACTIVE 引用了仅存在于 examples 的包: {pid}")
 
     print_report(errors, warnings)
     return 1 if errors else 0
