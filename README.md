@@ -23,7 +23,7 @@ pheromone/     packets/、ACTIVE.yaml、leases.yaml、contracts.yaml
 ownership/     租约怎么领
 design/        UI 令牌与导出约定
 adapters/      各工具入口为何存在
-scripts/       检查、夹具测试、hook 安装
+scripts/       CI 用的机械检查与可选本地脚本
 docs/          SETUP、队友手册、设计说明
 src/           应用代码
 ```
@@ -44,17 +44,14 @@ src/           应用代码
 
 ## 机械检查查什么
 
-```bash
-./scripts/install-hooks.sh   # 每人本地一次
-./scripts/run-check.sh
-```
+真正拦坏包合进 `main` 的是 GitHub Actions：**`pheromone-check`**（PR 必过）。仓库里的 `scripts/run-check.sh` 由 CI 调用；本地可选跑，**不是**入门门槛，也**不必**安装 Git hooks。
 
-拦住提交的：决策包 / leases / contracts 的 schema、活跃包的 `exists` 路径、ACTIVE 与 active 包一致、`supersedes` 断链或成环、未过期租约冲突、独占 open 路径。
+拦住合入的：决策包 / leases / contracts 的 schema、活跃包的 `exists` 路径、ACTIVE 与 active 包一致、`supersedes` 断链或成环、未过期租约冲突、独占 open 路径。
 
-不拦提交的：过期租约、`check` 未命中、watch 路径提醒、包过长。
+不拦合入的：过期租约、`check` 未命中、watch 路径提醒、包过长。
 
 不检查的：决策对不对，人有没有读 `how`。
 
 ## 队友怎么加入
 
-见 `docs/TEAM_PLAYBOOK.md`。不要 fork。以 Collaborator 身份 clone，本机执行一次 `./scripts/install-hooks.sh`。
+见 `docs/TEAM_PLAYBOOK.md`。不要 fork。以 Collaborator 身份 clone → **立刻** `git checkout -b feat/<短名>` → 让自己的 Agent 读 `AGENTS.md` / `law/INFOSEMON.md` 初始化本仓。日常小改也只推自己的分支再开 PR，不要推 `main`。
