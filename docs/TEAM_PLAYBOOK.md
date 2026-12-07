@@ -40,7 +40,7 @@
 1. `git pull` 更新（在你自己的分支上：`git fetch origin && git merge origin/main`，或 rebase，按队伍约定）。
 2. 看 `pheromone/leases.yaml`。别人的 `until` 还没到，就不要改那棵目录。过期的当没人占。
 3. 确认当前不在 `main`：`git branch` 应显示 `feat/...`。若在 `main`，先 `git checkout -b feat/<短名>`。
-4. 接手他人决策：打开 ACTIVE 里的包（当前是协议自举链的 `003`），做 `must_verify_against_code`。对不上就改假设或写 `known_mismatches`，然后继续。不必为骨架阶段的产品约束去翻退役包。
+4. 接手他人决策：打开 ACTIVE 里的包（协议自举链的 `gdc-20261206-003`，以及工具侧并行包 `gdc-20261207-001`），做 `must_verify_against_code`。对不上就改假设或写 `known_mismatches`，然后继续。不必为骨架阶段的产品约束去翻退役包。若要用 PPIO 赞助额度开发，见 `docs/PPIO.md`，不要把密钥写入仓库。
 5. 只是占目录：在 `leases.yaml` 加一条。决策没变就不要新开包。产品选题锁定前，不要另开虚构的产品目标决策上下文包。
 
 ## 交班
@@ -49,6 +49,10 @@
 2. 目录做完了，删掉自己的租约。别为了放手去 supersede。
 3. 在自己的分支上 commit → push → 开 PR。真正拦坏包的是 PR 上的 **pheromone-check**（GitHub Actions）。本地不必为入门去装 hook；Agent 应遵守 `law/INFOSEMON.md`。
 4. 动了 `contracts.yaml` 里 watch 的路径，在 PR 里说一声。
+
+## 开发模型（PPIO）
+
+William 的 Mac 已接入黑客松赞助商 PPIO 的额度，入口是 `claude-ppio`（或 `~/.claude/claude-with.sh ppio`）。主模型 `minimax/minimax-m4`。密钥不进仓库，细节见 `docs/PPIO.md`。这不改变「不要直推 main」和选题未锁定的约定。
 
 ## 常见问题
 

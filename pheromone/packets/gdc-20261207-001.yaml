@@ -1,0 +1,95 @@
+# 工具侧并行包。不取代协议自举链 003，也不等于产品选题锁定。
+packet_id: "gdc-20261207-001"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-07T21:12:38+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "grok"
+supersedes: null
+
+goal: "把黑客松赞助商 PPIO 的模型额度接到本机 Claude Code，并在仓库里留下可交接的调用方式，方便后续直接在本仓指挥开发。"
+
+decision:
+  what: "在 William 的 Mac 新增 Claude Code profile `ppio`（不改终端默认 `claude` / glm51，不改 Claudian，不覆盖个人 MiniMax 订阅 profile `minimax`）。主模型用 `minimax/minimax-m4`，小活用 `deepseek/deepseek-v4.1-flash`，接口为 `https://api.ppio.com/anthropic`。调用入口是 `claude-ppio` 或 `~/.claude/claude-with.sh ppio`。密钥只放本机 `~/.claude/model-configs.json`，不进本仓库。公开说明见 `docs/PPIO.md`。"
+  why: "赞助额度要和日常默认模型、个人 MiniMax 订阅分开，避免误烧错账户。仓库里只交接怎么启动和用哪只模型，不放密钥。"
+
+assumptions:
+  - id: "A1"
+    claim: "本机已有可用的 claude-ppio / ~/.claude/claude-with.sh ppio 入口，且 docs/PPIO.md 写明了该入口。"
+    status: "believed"
+  - id: "A2"
+    claim: "主模型 id 为 minimax/minimax-m4，并已写入 docs/PPIO.md。"
+    status: "believed"
+  - id: "A3"
+    claim: "docs/PPIO.md 不含密钥赋值，只出现字段名说明。"
+    status: "believed"
+  - id: "A4"
+    claim: "队友机器不会自动带上这份密钥；默认 claude 仍是 glm51。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "把终端默认 claude 改成 PPIO / MiniMax M4"
+    why_rejected: "日常默认仍是 GLM-5.3。赞助额度不应变成开机默认，以免误用。"
+  - option: "覆盖已有的 minimax 订阅 profile"
+    why_rejected: "那是个人 MiniMax 订阅，和本次赞助额度必须分开。"
+  - option: "把 API 密钥写入仓库或示例 env 文件"
+    why_rejected: "公开仓不能放密钥。"
+  - option: "按 PPIO 文档示例把默认主模型设为 Kimi K3.1 Pro"
+    why_rejected: "单价明显高于 MiniMax M4，赞助额度更不划算。"
+
+evidence:
+  files:
+    - path: "docs/PPIO.md"
+      role: "exists"
+      note: "公开的调用说明，不含密钥"
+    - path: "pheromone/ACTIVE.yaml"
+      role: "exists"
+    - path: "pheromone/packets/gdc-20261206-003.yaml"
+      role: "exists"
+      note: "协议自举链仍活跃，本包不取代它"
+
+progress:
+  done:
+    - "本机新增 profile ppio 与别名 claude-ppio"
+    - "主模型 MiniMax M4 与小活 DeepSeek V4.1 Flash 已在本机最小调用验证"
+    - "公开说明落到 docs/PPIO.md"
+  not_done:
+    - "选题仍未锁定；产品级目标决策上下文仍以 gdc-20261206-003 为准，待立项后再开并行产品包"
+    - "队友若需使用同一额度，要在自己机器上另行配置，不要把密钥提交进仓库"
+
+known_mismatches: []
+
+risks:
+  - "有人可能把密钥写进仓库或把默认 claude 改掉。发现后先撤出密钥并恢复 glm51 默认。"
+  - "PPIO 模型名或 Anthropic 兼容范围日后可能变化；打不通时先核 docs/PPIO.md 与控制台模型列表，再改本包假设。"
+
+next_agent:
+  must_read:
+    - "docs/PPIO.md"
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/leases.yaml"
+    - "pheromone/packets/gdc-20261206-003.yaml"
+    - "law/INFOSEMON.md"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "打开 docs/PPIO.md，确认写了 claude-ppio 或 claude-with.sh ppio。"
+      check:
+        kind: "contains"
+        path: "docs/PPIO.md"
+        pattern: "claude-ppio"
+    - assumption_id: "A2"
+      how: "打开 docs/PPIO.md，确认主模型 id 仍是 minimax/minimax-m4。"
+      check:
+        kind: "contains"
+        path: "docs/PPIO.md"
+        pattern: "minimax/minimax-m4"
+    - assumption_id: "A3"
+      how: "确认 docs/PPIO.md 没有把密钥写成赋值语句。"
+      check:
+        kind: "absent"
+        path: "docs/PPIO.md"
+        pattern: "ANTHROPIC_AUTH_TOKEN="
+
+notes_for_humans: "后续在本仓指挥开发时，于仓库目录执行 claude-ppio（或 ~/.claude/claude-with.sh ppio）。不要直推 main。本包只交接工具入口，不改变选题状态；产品约束仍看 gdc-20261206-003。"

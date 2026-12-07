@@ -49,3 +49,7 @@ git push -u origin HEAD        # 推的是当前功能分支
 
 - **PR 必过**：`.github/workflows/pheromone-check.yml`（仓库里的 `scripts/run-check.sh` 由 CI 调用）。
 - 本地可选跑同一脚本做预览；**不是**加入仓库或交班的门槛。
+
+## 6. 用 PPIO 赞助额度开发（可选）
+
+在本仓库目录执行 `claude-ppio`，或 `~/.claude/claude-with.sh ppio`。说明见 `docs/PPIO.md`。不要把 API 密钥写入仓库。终端默认的 `claude` 不要改。
