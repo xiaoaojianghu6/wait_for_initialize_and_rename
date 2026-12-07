@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* 关掉 Tailwind 默认色板：组件里只能写 bg-primary / text-text 这类令牌名，
+   写 bg-blue-600 根本不存在，从物理上杜绝「另起一套色」。 */
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --color-primary: rgb(var(--token-color-primary));
+  --color-primary-fg: rgb(var(--token-color-primary-fg));
+  --color-danger: rgb(var(--token-color-danger));
+  --color-surface: rgb(var(--token-color-surface));
+  --color-text: rgb(var(--token-color-text));
+
+  --radius-sm: var(--token-radius-sm);
+  --radius-md: var(--token-radius-md);
+  --radius-lg: var(--token-radius-lg);
+
+  --spacing-xs: var(--token-space-xs);
+  --spacing-sm: var(--token-space-sm);
+  --spacing-md: var(--token-space-md);
+  --spacing-lg: var(--token-space-lg);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}

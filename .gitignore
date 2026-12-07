@@ -5,6 +5,9 @@ __pycache__/
 node_modules/
 dist/
 build/
+.next/
+# OSM 原始 XML 7 MB，可由 pnpm campus:build 重新拉取，不进仓库
+campus/osm.xml
 .env
 .env.*
 !.env.example
