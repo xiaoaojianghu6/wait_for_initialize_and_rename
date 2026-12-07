@@ -14,3 +14,4 @@ campus/osm.xml
 *.log
 .idea/
 .vscode/
+tsconfig.tsbuildinfo
