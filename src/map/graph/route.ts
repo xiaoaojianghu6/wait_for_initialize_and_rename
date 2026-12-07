@@ -7,7 +7,8 @@
 export type Graph = {
   bbox: [number, number, number, number];
   nodes: [number, number][];
-  edges: [number, number, number, number][];
+  /** [a, b, 米, flags, campus]。flags=1 是台阶；campus=1 表示两端都在校园内 */
+  edges: [number, number, number, number, number][];
 };
 
 export type RouteResult = {

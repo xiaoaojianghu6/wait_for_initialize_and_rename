@@ -1,8 +1,10 @@
 /**
- * 把 OSM 原始 XML 转成前端能直接用的两份 JSON。
+ * 把 OSM 原始 XML 转成前端能直接用的几份 JSON。
  *
- *   campus/graph.json   路网图：nodes[[lng,lat]] + edges[[a,b,米,flags]]
- *   campus/places.json  地点：建筑与 POI，含名称与坐标
+ *   campus/graph.json      路网图：nodes[[lng,lat]] + edges[[a,b,米,flags,campus]]
+ *   campus/places.json     地点：建筑与 POI，含名称与坐标
+ *   campus/buildings.json  建筑轮廓多边形
+ *   campus/boundary.json   校园边界多边形（relation 10717498）
  *
  * 用法：pnpm campus:build [osm 文件路径]
  * 不给路径时从 OSM 官方 API 拉华科范围（Overpass 镜像 2026-12-07 实测全部不可用）。
@@ -14,9 +16,20 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "campus");
 
-// 华科主校区。下载用更大的框避免边界截断，统计时再按这个框过滤。
-const CAMPUS = { latMin: 30.505, lonMin: 114.405, latMax: 30.532, lonMax: 114.44 };
-const FETCH_BOX = { latMin: 30.5, lonMin: 114.395, latMax: 30.53, lonMax: 114.44 };
+// 下载用的框，比校园大，避免边界处的数据被截断。真正的过滤靠边界多边形。
+const FETCH_BOX = { latMin: 30.5, lonMin: 114.39, latMax: 30.535, lonMax: 114.445 };
+// 校园边界 relation（amenity=university）。矩形框会切掉边缘建筑，
+// 边缘位置也没法放大居中看，所以用真实多边形。
+const BOUNDARY_RELATION = "10717498";
+
+/**
+ * 镜头硬边界比校园外扩这么多度。
+ *
+ * 校园是横向的、手机是竖的，按整个校园适配会把校园挤在半屏。
+ * 而且边缘的建筑需要能拖到屏幕中央才看得清，所以余量给足——
+ * 遮罩负责不显示校外内容，镜头边界只管别拖到天边去。
+ */
+const CAMERA_MARGIN = 0.02;
 
 // 步行可走的类型。纯 footway 网络碎片化严重（最大分量只占 15-20%），
 // 必须靠 service / residential 这些车行道把网络串起来。
@@ -39,11 +52,101 @@ function haversine(a: [number, number], b: [number, number]): number {
   return 2 * EARTH_R * Math.asin(Math.sqrt(s));
 }
 
+/** 边界拉不到时的兜底矩形。正常情况下用不到。 */
+const CAMPUS = { latMin: 30.508, lonMin: 114.395, latMax: 30.532, lonMax: 114.432 };
+
 function inCampus(lat: number, lon: number): boolean {
-  return (
-    lat >= CAMPUS.latMin && lat <= CAMPUS.latMax &&
-    lon >= CAMPUS.lonMin && lon <= CAMPUS.lonMax
-  );
+  return boundary.length > 0
+    ? inPolygon([lon, lat], boundary)
+    : lat >= CAMPUS.latMin && lat <= CAMPUS.latMax && lon >= CAMPUS.lonMin && lon <= CAMPUS.lonMax;
+}
+
+/** 射线法判断点是否在多边形内 */
+function inPolygon(p: [number, number], ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/** 校园边界外环。拉不到时为空数组，调用方退回矩形框。 */
+let boundary: [number, number][] = [];
+
+async function loadBoundary(): Promise<void> {
+  const cache = join(outDir, "boundary-relation.xml");
+  if (!existsSync(cache)) {
+    const url = `https://api.openstreetmap.org/api/0.6/relation/${BOUNDARY_RELATION}/full`;
+    console.log(`拉取校园边界 ${url}`);
+    const res = await fetch(url);
+    if (!res.ok) {
+      console.warn(`边界拉取失败（${res.status}），退回矩形框过滤`);
+      return;
+    }
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(cache, await res.text());
+  }
+
+  const xml = readFileSync(cache, "utf8");
+  const nodes = new Map<string, [number, number]>();
+  for (const m of xml.matchAll(/<node\b([^>]*?)\/?>/g)) {
+    const id = attr(m[1], "id");
+    const lat = Number(attr(m[1], "lat"));
+    const lon = Number(attr(m[1], "lon"));
+    if (id && !Number.isNaN(lat) && !Number.isNaN(lon)) nodes.set(id, [lon, lat]);
+  }
+
+  // 取出 outer 成员的 way 序列，拼接成闭合环
+  const wayRefs = new Map<string, string[]>();
+  for (const m of xml.matchAll(/<way\b([^>]*)>([\s\S]*?)<\/way>/g)) {
+    const id = attr(m[1], "id");
+    if (!id) continue;
+    wayRefs.set(id, [...m[2].matchAll(/<nd ref="(\d+)"/g)].map((r) => r[1]));
+  }
+
+  const members: string[] = [];
+  for (const m of xml.matchAll(/<member\b([^>]*?)\/?>/g)) {
+    const role = attr(m[1], "role") ?? "";
+    const ref = attr(m[1], "ref");
+    if (ref && attr(m[1], "type") === "way" && role !== "inner") members.push(ref);
+  }
+
+  const segments = members.map((id) => wayRefs.get(id)).filter(Boolean) as string[][];
+  const ring: string[] = [];
+  const pool = [...segments];
+  if (pool.length) {
+    ring.push(...pool.shift()!);
+    let joined = true;
+    while (joined && pool.length) {
+      joined = false;
+      const tail = ring[ring.length - 1];
+      for (let i = 0; i < pool.length; i++) {
+        const seg = pool[i];
+        if (seg[0] === tail) {
+          ring.push(...seg.slice(1));
+          pool.splice(i, 1);
+          joined = true;
+          break;
+        }
+        if (seg[seg.length - 1] === tail) {
+          ring.push(...[...seg].reverse().slice(1));
+          pool.splice(i, 1);
+          joined = true;
+          break;
+        }
+      }
+    }
+  }
+
+  boundary = ring.map((id) => nodes.get(id)).filter(Boolean) as [number, number][];
+  if (boundary.length < 4) {
+    console.warn("边界环拼接失败，退回矩形框过滤");
+    boundary = [];
+  }
 }
 
 async function fetchOsm(): Promise<string> {
@@ -106,6 +209,7 @@ function parse(xml: string) {
 }
 
 async function main() {
+  await loadBoundary();
   const arg = process.argv[2];
   const path = arg ?? (await fetchOsm());
   if (!existsSync(path)) throw new Error(`找不到 ${path}`);
@@ -120,7 +224,7 @@ async function main() {
   // ---- 路网图 ----
   const idx = new Map<string, number>();
   const graphNodes: [number, number][] = [];
-  const edges: [number, number, number, number][] = [];
+  const edges: [number, number, number, number, number][] = [];
 
   const nodeIndex = (id: string): number => {
     let i = idx.get(id);
@@ -138,6 +242,7 @@ async function main() {
     if (!hw || !WALKABLE.has(hw)) continue;
     // 宽松规则：任一节点在范围内就保留。严格规则会砍掉跨边界的路，
     // 人为制造孤岛（实测连通性从 93.9% 掉到 69.1%）。
+    // 但路由需要这些连接，显示不需要——所以保留在图里，另打标记。
     if (!w.refs.some((r) => inside.has(r))) continue;
     keptWays++;
     const flags = STEPS.has(hw) ? 1 : 0;
@@ -146,7 +251,9 @@ async function main() {
       if (!nodes.has(a) || !nodes.has(b)) continue;
       const ia = nodeIndex(a), ib = nodeIndex(b);
       if (ia === ib) continue;
-      edges.push([ia, ib, Math.round(haversine(nodes.get(a)!, nodes.get(b)!)), flags]);
+      // campus=1 表示两端都在校园范围内，画图层时只画这些
+      const campus = inside.has(a) && inside.has(b) ? 1 : 0;
+      edges.push([ia, ib, Math.round(haversine(nodes.get(a)!, nodes.get(b)!)), flags, campus]);
     }
   }
 
@@ -202,29 +309,74 @@ async function main() {
     addPlace(w.tags.name, "road", lon, lat);
   }
 
+  // ---- 建筑轮廓 ----
+  // 通用底图把校园建筑综合成灰块、楼名不渲染。自己拿 OSM 原始轮廓画，
+  // 建筑就是矢量的，能点、能高亮、能标名字。
+  type Building = {
+    type: "Feature";
+    properties: { name: string | null; kind: string };
+    geometry: { type: "Polygon"; coordinates: [number, number][][] };
+  };
+  const buildings: Building[] = [];
+  for (const w of ways) {
+    if (!w.tags.building) continue;
+    const pts = w.refs.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
+    if (pts.length < 4) continue;
+    if (!pts.every(([lon, lat]) => inCampus(lat, lon))) continue;
+    buildings.push({
+      type: "Feature",
+      properties: { name: w.tags.name ?? null, kind: w.tags.building },
+      geometry: { type: "Polygon", coordinates: [pts] },
+    });
+  }
+
   // ---- 写盘 ----
+  const blng = boundary.length ? boundary.map((p) => p[0]) : [CAMPUS.lonMin, CAMPUS.lonMax];
+  const blat = boundary.length ? boundary.map((p) => p[1]) : [CAMPUS.latMin, CAMPUS.latMax];
+  const bbox: [number, number, number, number] = [
+    Math.min(...blng), Math.min(...blat), Math.max(...blng), Math.max(...blat),
+  ];
+
+  // 初始视角用建筑范围，不是校园边界。校园北部是喻家山，没有建筑；
+  // 按边界取中心会把镜头放到山上。
+  const bx = buildings.flatMap((b) => b.geometry.coordinates[0].map((p) => p[0]));
+  const by = buildings.flatMap((b) => b.geometry.coordinates[0].map((p) => p[1]));
+  const view: [number, number, number, number] = bx.length
+    ? [Math.min(...bx), Math.min(...by), Math.max(...bx), Math.max(...by)]
+    : bbox;
+
   mkdirSync(outDir, { recursive: true });
   writeFileSync(
     join(outDir, "graph.json"),
     JSON.stringify({
-      bbox: [CAMPUS.lonMin, CAMPUS.latMin, CAMPUS.lonMax, CAMPUS.latMax],
+      bbox,
       mainRoot,
       nodes: graphNodes.map(([lon, lat]) => [Number(lon.toFixed(6)), Number(lat.toFixed(6))]),
       edges,
     }),
   );
   writeFileSync(join(outDir, "places.json"), JSON.stringify(places));
+  writeFileSync(
+    join(outDir, "buildings.json"),
+    JSON.stringify({ type: "FeatureCollection", features: buildings }),
+  );
+  writeFileSync(
+    join(outDir, "boundary.json"),
+    JSON.stringify({ bbox, view, margin: CAMERA_MARGIN, ring: boundary }),
+  );
 
   const kinds = new Map<string, number>();
   for (const p of places) kinds.set(p.kind, (kinds.get(p.kind) ?? 0) + 1);
+  const namedBuildings = buildings.filter((b) => b.properties.name).length;
 
   console.log(`\n路网：${keptWays} 条 way → ${graphNodes.length} 节点，${edges.length} 边`);
   console.log(`连通分量 ${sizes.size} 个，主分量 ${largest}/${graphNodes.length} = ${mainPct.toFixed(1)}%`);
+  console.log(`建筑 ${buildings.length} 栋，其中有名字 ${namedBuildings} 栋`);
   console.log(`地点 ${places.length} 个：`);
   for (const [k, n] of [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 10)) {
     console.log(`  ${k.padEnd(16)} ${n}`);
   }
-  console.log(`\n写入 campus/graph.json 与 campus/places.json`);
+  console.log(`\n写入 campus/graph.json、places.json、buildings.json`);
 }
 
 main().catch((e) => {
