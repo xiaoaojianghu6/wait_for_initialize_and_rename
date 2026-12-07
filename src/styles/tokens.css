@@ -1,15 +1,16 @@
 /* 由 design/tokens/base.tokens.yaml 生成，勿手改。改令牌后跑 pnpm tokens:gen */
+/* 前缀用 --token-，避开 Tailwind 主题的 --color-* 命名空间 */
 :root {
-  --color-primary: 47 111 237;
-  --color-primary-fg: 255 255 255;
-  --color-danger: 217 45 32;
-  --color-surface: 247 248 250;
-  --color-text: 26 26 26;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 16px;
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
+  --token-color-primary: 47 111 237;
+  --token-color-primary-fg: 255 255 255;
+  --token-color-danger: 217 45 32;
+  --token-color-surface: 247 248 250;
+  --token-color-text: 26 26 26;
+  --token-radius-sm: 4px;
+  --token-radius-md: 8px;
+  --token-radius-lg: 16px;
+  --token-space-xs: 4px;
+  --token-space-sm: 8px;
+  --token-space-md: 16px;
+  --token-space-lg: 24px;
 }

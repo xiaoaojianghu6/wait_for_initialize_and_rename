@@ -65,3 +65,16 @@ export function gcj02ToWgs84(lng: number, lat: number): [number, number] {
   }
   return [wLng, wLat];
 }
+
+/** 射线法判断点是否在多边形环内 */
+export function pointInPolygon(p: [number, number], ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}

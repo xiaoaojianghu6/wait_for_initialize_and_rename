@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { planRoute } from "@/map/graph/load";
+import { planRoute, loadGraph } from "@/map/graph/load";
 
 function parsePoint(s: string | null): [number, number] | null {
   if (!s) return null;
@@ -15,6 +15,17 @@ export async function GET(req: Request) {
   if (!from || !to) {
     return NextResponse.json(
       { error: "需要 from 和 to，格式 lng,lat" },
+      { status: 400 },
+    );
+  }
+
+  // 只做校内。地图是有界的，起终点出了校园范围直接拒绝，
+  // 不然会被静默吸附到校外的路上去，给出一条不该走的路线。
+  const [w, s, e, n] = loadGraph().graph.bbox;
+  const outside = (p: [number, number]) => p[0] < w || p[0] > e || p[1] < s || p[1] > n;
+  if (outside(from) || outside(to)) {
+    return NextResponse.json(
+      { error: "只能选校内的点" },
       { status: 400 },
     );
   }
