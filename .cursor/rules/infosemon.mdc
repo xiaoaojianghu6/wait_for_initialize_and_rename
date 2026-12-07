@@ -9,6 +9,6 @@ alwaysApply: true
 - 先读 `pheromone/ACTIVE.yaml` 和 `leases.yaml`，再做 `must_verify_against_code`。核对未过先改包，不挡这次提交。
 - 代码优先于叙事。决策变了才 supersede。
 - **禁止直推 main。** 日常小改也在 `feat/...` 分支上提交并开 PR。
-- 初始化本仓 = 读 `AGENTS.md` + `law/INFOSEMON.md` + ACTIVE；不要要求用户跑 `install-hooks.sh`。
+- 第一次进仓读 `AGENTS.md` + `law/INFOSEMON.md` + ACTIVE；之后只读这次用得上的，豁免见 `AGENTS.md`。不要要求用户跑 `install-hooks.sh`。
 - UI/设计资产遵守 `law/UPLOAD.md`。
 - 合入门槛是 PR 上的 `pheromone-check`（CI）。
