@@ -22,11 +22,30 @@ edits:
     target:
       id: way/1484333085
     to: 韵苑体育馆
+  - action: set
+    target:
+      id: way/1487063534
+    to: 附中食堂
+    category: public
+    ts: '2026-12-08T11:18:33.512Z'
+  - action: set
+    target:
+      id: way/1487063534
+    category: staff
+    ts: '2026-12-08T11:18:59.669Z'
+  - action: set
+    target:
+      id: way/98869684
+    category: staff
+    ts: '2026-12-08T11:19:49.387Z'
   - action: delete
     target:
-      id: '472'
-    ts: '2026-12-08T11:13:02.697Z'
-  - action: delete
+      id: '10'
+    ts: '2026-12-08T11:20:45.103Z'
+  - action: set
     target:
-      id: '578'
-    ts: '2026-12-08T11:13:02.699Z'
+      id: way/103495755
+    category: canteen
+    tags:
+      college: 西一食堂
+    ts: '2026-12-08T11:21:17.610Z'

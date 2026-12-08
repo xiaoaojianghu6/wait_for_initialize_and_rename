@@ -65,6 +65,15 @@ function fmtMeters(m?: number): string | null {
   return m < 1000 ? `距 ${m} 米` : `距 ${(m / 1000).toFixed(1)} 公里`;
 }
 
+/**
+ * 浮动面板的高度约束：面板都贴在右侧工具栏上方（bottom 13rem），
+ * 高度最多占到距顶部 1rem 为止，超出就在面板内部滚动。
+ * 新加面板必须带上这两个类之一，否则内容一多就会被裁到屏幕外
+ * （src/components/panels.test.ts 会检查）。
+ */
+const PANEL_SCROLL = "max-h-[calc(100dvh-14rem)] overflow-y-auto";
+const CARD_SCROLL = "max-h-[calc(100dvh-20rem)] overflow-y-auto";
+
 export default function MapView() {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -1332,7 +1341,7 @@ export default function MapView() {
 
       {/* 我的车：只在本机记录，不联网 */}
       {showCar && (
-        <div className="absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+        <div className={`absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <p className="px-sm pb-xs text-xs text-text/50">我的车 · 只记在这台设备</p>
           {myCar ? (
             <>
@@ -1386,7 +1395,7 @@ export default function MapView() {
 
       {/* 开发者模式：一个面板，里面分裁剪 / 地点 / 显示三页 */}
       {devMode && (
-        <div className="absolute bottom-52 right-16 z-30 w-[23rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+        <div className={`absolute bottom-52 right-16 z-30 w-[23rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <div className="flex items-baseline justify-between px-sm pb-xs">
             <p className="text-xs text-text/50">
               开发者模式{devQueue.length ? ` · 待保存 ${devQueue.length}` : ""}
@@ -1647,7 +1656,7 @@ export default function MapView() {
       )}
 
       {showLayers && (
-        <div className="absolute bottom-52 right-16 z-30 w-44 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+        <div className={`absolute bottom-52 right-16 z-30 w-44 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <p className="px-sm pb-xs text-xs text-text/50">图层</p>
           {allLayers().map((spec) => (
             <label
@@ -1683,7 +1692,7 @@ export default function MapView() {
 
       {/* 标注列表：确认与删除 */}
       {showList && (
-        <div className="absolute bottom-52 right-16 z-30 max-h-80 w-64 overflow-auto rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+        <div className={`absolute bottom-52 right-16 z-30 w-64 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <p className="px-sm pb-xs text-xs text-text/50">标注（{annotations.length}）</p>
           {annotations.length === 0 && (
             <p className="px-sm py-sm text-sm text-text/40">还没有标注。点右侧图钉添加。</p>
@@ -1716,7 +1725,7 @@ export default function MapView() {
 
       {/* 建筑 / 生活点信息卡 */}
       {card && (
-        <div className="absolute inset-x-md top-32 z-30 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10">
+        <div className={`absolute inset-x-md top-32 z-30 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10 ${CARD_SCROLL}`}>
           <div className="flex items-start gap-sm">
             <span className="mt-xs h-3 w-3 shrink-0 rounded-sm ring-1 ring-text/20"
               style={{ background: (POI_CATEGORIES as readonly string[]).includes(card.category)
@@ -1767,7 +1776,7 @@ export default function MapView() {
       )}
 
       {draft && (
-        <div className="absolute inset-x-md top-32 z-30 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10">
+        <div className={`absolute inset-x-md top-32 z-30 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10 ${CARD_SCROLL}`}>
           <p className="text-sm font-medium text-text">新标注</p>
           <select
             value={draftCategory}
@@ -1806,7 +1815,7 @@ export default function MapView() {
       )}
 
       {/* 底部结果面板 */}
-      <div className="absolute inset-x-0 bottom-14 z-20 bg-surface px-md pb-md pt-md shadow-lg">
+      <div className="absolute inset-x-0 bottom-14 z-20 max-h-[45dvh] overflow-y-auto bg-surface px-md pb-md pt-md shadow-lg">
         <div className="flex gap-sm">
           <button
             onClick={() => setMode("walk")}
