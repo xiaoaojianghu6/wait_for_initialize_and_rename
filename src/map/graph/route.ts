@@ -7,9 +7,11 @@
 export type Graph = {
   bbox: [number, number, number, number];
   nodes: [number, number][];
-  /** [a, b, 米, flags, campus]。flags=1 是台阶；campus=1 表示两端都在校园内 */
+  /** [a, b, 米, mode, campus]。mode=0 只能步行，1 骑行可走；campus=1 两端都在校园内 */
   edges: [number, number, number, number, number][];
 };
+
+export type TravelMode = "walk" | "ride";
 
 export type RouteResult = {
   /** 途经节点下标序列 */
@@ -17,12 +19,15 @@ export type RouteResult = {
   /** 路线坐标 [lng, lat][]，可直接画到地图上 */
   coords: [number, number][];
   meters: number;
-  /** 按步行速度估算的分钟数 */
+  /** 按所选通行方式估算的分钟数 */
   minutes: number;
   /** 起点被吸附到路网时偏了多少米 */
   snapFrom: number;
   /** 终点被吸附到路网时偏了多少米 */
   snapTo: number;
+  mode: TravelMode;
+  /** 路线里有几段是只能步行的（骑行模式下要下车推） */
+  walkOnlyMeters: number;
 };
 
 const EARTH_R = 6371000;
@@ -37,19 +42,19 @@ export function haversine(a: [number, number], b: [number, number]): number {
   return 2 * EARTH_R * Math.asin(Math.sqrt(s));
 }
 
-/** 步行速度，米每秒。校园里正常走约 1.3。 */
-export const WALK_SPEED = 1.3;
+/** 速度，米每秒。校园里正常走约 1.3，电动车约 4。 */
+export const SPEED: Record<TravelMode, number> = { walk: 1.3, ride: 4 };
 
-export function buildAdjacency(g: Graph): Map<number, { to: number; meters: number }[]> {
-  const adj = new Map<number, { to: number; meters: number }[]>();
-  const push = (a: number, b: number, meters: number) => {
+export function buildAdjacency(g: Graph): Map<number, { to: number; meters: number; mode: number }[]> {
+  const adj = new Map<number, { to: number; meters: number; mode: number }[]>();
+  const push = (a: number, b: number, meters: number, mode: number) => {
     let list = adj.get(a);
     if (!list) adj.set(a, (list = []));
-    list.push({ to: b, meters });
+    list.push({ to: b, meters, mode });
   };
-  for (const [a, b, meters] of g.edges) {
-    push(a, b, meters);
-    push(b, a, meters);
+  for (const [a, b, meters, mode] of g.edges) {
+    push(a, b, meters, mode);
+    push(b, a, meters, mode);
   }
   return adj;
 }
@@ -114,20 +119,27 @@ class MinHeap {
 }
 
 /**
- * A* 最短路。找不到路时返回 null——图里有孤岛（主分量占 93.9%），
+ * A* 最短路。找不到路时返回 null——图里有孤岛（主分量占 97.9%），
  * 起终点落在不同分量上就是走不通，如实返回，不假装能到。
+ *
+ * 骑行模式下，只能步行的路段按步行速度算（要下车推），
+ * 并累计到 walkOnlyMeters 里，让界面能告诉用户「这段要下车」。
  */
 export function route(
   g: Graph,
-  adj: Map<number, { to: number; meters: number }[]>,
+  adj: Map<number, { to: number; meters: number; mode: number }[]>,
   from: [number, number],
   to: [number, number],
+  mode: TravelMode = "walk",
 ): RouteResult | null {
   const fromSnap = nearestNode(g, from[0], from[1]);
   const toSnap = nearestNode(g, to[0], to[1]);
   const start = fromSnap.index;
   const goal = toSnap.index;
   if (start < 0 || goal < 0) return null;
+
+  const walkSpeed = SPEED.walk;
+  const rideSpeed = SPEED.ride;
 
   const gScore = new Map<number, number>([[start, 0]]);
   const cameFrom = new Map<number, number>();
@@ -142,13 +154,16 @@ export function route(
     closed.add(cur);
 
     const curG = gScore.get(cur)!;
-    for (const { to: next, meters } of adj.get(cur) ?? []) {
-      if (closed.has(next)) continue;
-      const tentative = curG + meters;
-      if (tentative < (gScore.get(next) ?? Infinity)) {
-        gScore.set(next, tentative);
-        cameFrom.set(next, cur);
-        open.push(tentative + haversine(g.nodes[next], g.nodes[goal]), next);
+    for (const edge of adj.get(cur) ?? []) {
+      if (closed.has(edge.to)) continue;
+      // 代价按时间算，不是按距离：骑行快，同样的路用时短
+      const rideable = mode === "ride" && edge.mode === 1;
+      const seconds = edge.meters / (rideable ? rideSpeed : walkSpeed);
+      const tentative = curG + seconds;
+      if (tentative < (gScore.get(edge.to) ?? Infinity)) {
+        gScore.set(edge.to, tentative);
+        cameFrom.set(edge.to, cur);
+        open.push(tentative + haversine(g.nodes[edge.to], g.nodes[goal]) / rideSpeed, edge.to);
       }
     }
   }
@@ -162,13 +177,23 @@ export function route(
   }
   path.reverse();
 
-  const meters = gScore.get(goal)!;
+  let meters = 0;
+  let walkOnlyMeters = 0;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const e = (adj.get(path[i]) ?? []).find((x) => x.to === path[i + 1]);
+    if (!e) continue;
+    meters += e.meters;
+    if (e.mode === 0) walkOnlyMeters += e.meters;
+  }
+
   return {
     path,
     coords: path.map((i) => g.nodes[i]),
     meters,
-    minutes: meters / WALK_SPEED / 60,
+    minutes: gScore.get(goal)! / 60,
     snapFrom: fromSnap.meters,
     snapTo: toSnap.meters,
+    mode,
+    walkOnlyMeters,
   };
 }
