@@ -157,7 +157,34 @@ async function loadBoundary(): Promise<void> {
   if (boundary.length < 4) {
     console.warn("边界环拼接失败，退回矩形框过滤");
     boundary = [];
+    return;
   }
+
+  // 裁掉北边凸出去的一块：喻家湖。
+  //
+  // OSM 的 relation 10717498 把校园北侧的喻家湖也包进来了，湖在校外。
+  // 用户 2026-12-08 裁决：沿华中科技大学附属中学食堂上面那条近乎水平的线
+  // （约 lat 30.5226）整段裁平，线以上全部去掉。
+  //
+  // 做法是保留线上及以下的节点，线的两端自然连成一条直线——不重新算交点，
+  // 因为那条线本身就是边界上的一段水平边。
+  const CUT_LAT = 30.5226;
+  const before = boundary.length;
+  const kept: [number, number][] = [];
+  for (let i = 0; i < boundary.length; i++) {
+    const p = boundary[i];
+    if (p[1] > CUT_LAT) continue;
+    // 被裁掉的节点和下一个保留节点之间补一个同纬度的点，让边界沿直线走
+    const prev = boundary[(i - 1 + boundary.length) % boundary.length];
+    if (prev[1] > CUT_LAT) kept.push([p[0], CUT_LAT]);
+    kept.push(p);
+  }
+  // 环的首尾如果都在线上方，补上收尾点
+  if (kept.length && kept[0][1] !== kept[kept.length - 1][1]) {
+    kept.push([kept[0][0], Math.min(kept[0][1], CUT_LAT)]);
+  }
+  boundary = kept;
+  console.log(`边界裁切：${before} → ${boundary.length} 节点（去掉 lat > ${CUT_LAT} 的喻家湖）`);
 }
 
 async function fetchOsm(): Promise<string> {
@@ -413,9 +440,15 @@ async function main() {
     area: AreaKind,
   ) => {
     if (pts.length < 4) return;
-    // 任一节点在校园内就收。要求全部节点都在校内会把跨边界的建筑整条丢掉
-    // （紫菘学生公寓就是这么没的）。
-    if (!pts.some(([lon, lat]) => inCampus(lat, lon))) return;
+    // 用质心判定，不能用「任一节点在校内」。
+    //
+    // 任一节点的话，紧贴边界的东西会被收进来——中国地质大学就在西边界外侧，
+    // 它的建筑有节点落在边界内，结果地大的楼和楼名全被画进我们的地图。
+    // 质心判定既排除了校外的东西，又不会像「全部节点在校内」那样把
+    // 跨边界的校内建筑整条丢掉（紫菘学生公寓就是这么没的）。
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+    const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    if (!inCampus(cy, cx)) return;
     buildings.push({
       type: "Feature",
       properties: { name, kind, area },

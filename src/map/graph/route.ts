@@ -122,8 +122,12 @@ class MinHeap {
  * A* 最短路。找不到路时返回 null——图里有孤岛（主分量占 97.9%），
  * 起终点落在不同分量上就是走不通，如实返回，不假装能到。
  *
- * 骑行模式下，只能步行的路段按步行速度算（要下车推），
- * 并累计到 walkOnlyMeters 里，让界面能告诉用户「这段要下车」。
+ * 骑行模式按标准导航的做法：**起点终点那段走路，中间骑车**。
+ * 车不能骑进教学楼，也不能停在别人宿舍楼门口，所以起终点各有一段是步行的。
+ * 中间路段只走骑行可走的路（实线），不走步行道（虚线）——那不是「下车推」，
+ * 是压根不该骑进去。
+ *
+ * 步行模式所有路都能走。
  */
 export function route(
   g: Graph,
@@ -140,6 +144,8 @@ export function route(
 
   const walkSpeed = SPEED.walk;
   const rideSpeed = SPEED.ride;
+  /** 骑行模式下，起终点各这么远的一段按步行算 */
+  const ACCESS_METERS = 120;
 
   const gScore = new Map<number, number>([[start, 0]]);
   const cameFrom = new Map<number, number>();
@@ -156,7 +162,15 @@ export function route(
     const curG = gScore.get(cur)!;
     for (const edge of adj.get(cur) ?? []) {
       if (closed.has(edge.to)) continue;
-      // 代价按时间算，不是按距离：骑行快，同样的路用时短
+
+      // 骑行模式下：只能步行的路段一律不走（除了起终点附近那段）
+      if (mode === "ride" && edge.mode === 0) {
+        const nearEndpoints =
+          haversine(g.nodes[cur], g.nodes[start]) < ACCESS_METERS ||
+          haversine(g.nodes[cur], g.nodes[goal]) < ACCESS_METERS;
+        if (!nearEndpoints) continue;
+      }
+
       const rideable = mode === "ride" && edge.mode === 1;
       const seconds = edge.meters / (rideable ? rideSpeed : walkSpeed);
       const tentative = curG + seconds;
