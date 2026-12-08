@@ -8,6 +8,15 @@ color:
   danger: "#D92D20"
   surface: "#F7F8FA"
   text: "#1A1A1A"
+  # 建筑功能分类色（地图按类上色与图例用）。低饱和，不抢路线的蓝。
+  cat_dorm: "#F5E6CC"
+  cat_teaching: "#DCE7F7"
+  cat_college: "#E5DEF2"
+  cat_sports: "#E8F0E4"
+  cat_canteen: "#F9E2D6"
+  cat_public: "#D9ECE7"
+  cat_staff: "#EDEAE4"
+  cat_other: "#FFFFFF"
 radius:
   sm: "4px"
   md: "8px"

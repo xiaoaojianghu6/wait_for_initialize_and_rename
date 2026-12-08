@@ -3,8 +3,12 @@
  *
  * 地图上画什么由这里声明，不写死在组件里。加图层、调样式、开关默认可见性
  * 都只改这张表，UI 不用动。这是「界面可自定义扩展」的基础。
+ *
+ * 颜色一律从 design/tokens 派生（src/styles/tokens.ts），不在这里写色值。
  */
 import type { LayerSpecification } from "maplibre-gl";
+import { colors } from "@/styles/tokens";
+import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/map/category";
 
 export type LayerGroup = "campus" | "annotation" | "route";
 
@@ -19,6 +23,19 @@ export type LayerSpec = {
   dataUrl: string;
   layers: LayerSpecification[];
 };
+
+/** 分类 → 令牌色。图例和上色共用这一份映射。 */
+export const CATEGORY_COLORS: Record<Category, string> = Object.fromEntries(
+  CATEGORIES.map((c) => [c, colors[`cat_${c}` as keyof typeof colors]]),
+) as Record<Category, string>;
+
+/** 按 category 属性取色的 MapLibre 表达式，未命中归 other。 */
+const categoryColorExpr = [
+  "match",
+  ["get", "category"],
+  ...CATEGORIES.flatMap((c) => [c, CATEGORY_COLORS[c]]),
+  CATEGORY_COLORS.other,
+] as unknown as string;
 
 /** 校园图层。数据来自 campus/*.json，由 scripts/build-campus.ts 生成 */
 export const CAMPUS_LAYERS: LayerSpec[] = [
@@ -36,7 +53,7 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         filter: ["==", ["get", "area"], "ground"],
         paint: {
           // 球场、跑道这类铺装地面：淡绿，和楼区分开
-          "fill-color": "#E8F0E4",
+          "fill-color": CATEGORY_COLORS.sports,
           "fill-opacity": 0.9,
         },
       },
@@ -46,7 +63,8 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         source: "buildings",
         filter: ["!=", ["get", "area"], "ground"],
         paint: {
-          "fill-color": "#FFFFFF",
+          // 按功能分类上色：宿舍暖黄、教学蓝、学院紫、食堂橙……
+          "fill-color": categoryColorExpr as never,
           "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.9, 16, 1],
         },
       },
@@ -55,7 +73,7 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "line",
         source: "buildings",
         paint: {
-          "line-color": "#1A1A1A",
+          "line-color": colors.text,
           "line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.3, 16, 0.55],
           "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 17, 1.4],
         },
@@ -73,8 +91,8 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           "text-allow-overlap": false,
         },
         paint: {
-          "text-color": "#1A1A1A",
-          "text-halo-color": "#FFFFFF",
+          "text-color": colors.text,
+          "text-halo-color": colors.primary_fg,
           "text-halo-width": 1.6,
           "text-opacity": 0.85,
         },
@@ -95,7 +113,7 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         filter: ["==", ["get", "ride"], true],
         paint: {
           // 骑行可走的路：实线
-          "line-color": "#1A1A1A",
+          "line-color": colors.text,
           "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.6, 19, 4.5],
           "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.4, 17, 0.62],
         },
@@ -107,7 +125,7 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         filter: ["==", ["get", "ride"], false],
         paint: {
           // 只能步行的：虚线。一眼能看出哪里骑车过不去
-          "line-color": "#1A1A1A",
+          "line-color": colors.text,
           "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.6, 19, 4.5],
           "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.5, 17, 0.72],
           "line-dasharray": [2, 2],
@@ -127,17 +145,19 @@ export const ROUTE_LAYERS: LayerSpecification[] = [
     type: "line",
     source: "route",
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#FFFFFF", "line-width": 9, "line-opacity": 0.9 },
+    paint: { "line-color": colors.primary_fg, "line-width": 9, "line-opacity": 0.9 },
   },
   {
     id: "route-line",
     type: "line",
     source: "route",
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#2F6FED", "line-width": 5 },
+    paint: { "line-color": colors.primary, "line-width": 5 },
   },
 ];
 
 export function allLayers(): LayerSpec[] {
   return CAMPUS_LAYERS;
 }
+
+export { CATEGORY_LABELS };
