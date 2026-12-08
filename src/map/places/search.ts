@@ -15,6 +15,7 @@ export type Place = {
   category?: string;
   source?: string;
   aliases?: string[];
+  note?: string;
 };
 
 export function loadPlaces(): Place[] {

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { gcj02ToWgs84, pointInPolygon } from "@/map/locate/geo";
-import { allLayers, ROUTE_LAYERS, CATEGORY_COLORS, CATEGORY_LABELS } from "@/map/layers/registry";
-import { CATEGORIES, type Category } from "@/map/category";
+import { allLayers, ROUTE_LAYERS, CATEGORY_COLORS, CATEGORY_LABELS, POI_COLORS, POI_LABELS } from "@/map/layers/registry";
+import { CATEGORIES, POI_CATEGORIES, type Category, type PoiCategory } from "@/map/category";
 import { colors } from "@/styles/tokens";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
 
@@ -209,6 +209,7 @@ export default function MapView() {
         // 校内图层必须盖在遮罩之上。
         for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
                           "buildings-label", "ways-ride", "ways-foot",
+                          "pois-circle", "pois-label",
                           "annotations-circle", "annotations-label"]) {
           if (m.getLayer(id)) m.moveLayer(id);
         }
@@ -273,6 +274,20 @@ export default function MapView() {
       if (!boundary || !pointInPolygon([lng, lat], boundary.ring)) return;
       if (annotating) {
         setDraft({ lng, lat });
+        return;
+      }
+      // 命中生活点 → 信息卡（带来源与可信度说明）
+      const poiHits = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
+      if (poiHits.length) {
+        const p = poiHits[0].properties as Record<string, unknown>;
+        const [plng, plat] = (poiHits[0].geometry as { coordinates: [number, number] }).coordinates;
+        setCard({
+          name: (p.name as string) || "未命名地点",
+          category: (p.category as string) || "other",
+          lng: plng, lat: plat,
+          note: (p.note as string) || undefined,
+          source: (p.source as string) || undefined,
+        });
         return;
       }
       // 命中建筑 → 信息卡（不直接设终点，卡上有「到这里」）
@@ -717,21 +732,25 @@ export default function MapView() {
         </div>
       )}
 
-      {/* 建筑信息卡 */}
+      {/* 建筑 / 生活点信息卡 */}
       {card && (
         <div className="absolute inset-x-md top-32 z-30 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10">
           <div className="flex items-start gap-sm">
             <span className="mt-xs h-3 w-3 shrink-0 rounded-sm ring-1 ring-text/20"
-              style={{ background: CATEGORY_COLORS[(card.category as Category)] ?? CATEGORY_COLORS.other }} />
+              style={{ background: (POI_CATEGORIES as readonly string[]).includes(card.category)
+                ? POI_COLORS[card.category as PoiCategory]
+                : CATEGORY_COLORS[(card.category as Category)] ?? CATEGORY_COLORS.other }} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-text">{card.name}</p>
               <p className="text-xs text-text/50">
-                {CATEGORY_LABELS[(card.category as Category)] ?? "其他"}
+                {(POI_CATEGORIES as readonly string[]).includes(card.category)
+                  ? POI_LABELS[card.category as PoiCategory]
+                  : CATEGORY_LABELS[(card.category as Category)] ?? "其他"}
                 {card.tags?.college ? ` · ${card.tags.college}` : ""}
                 {card.tags?.dorm ? ` · ${card.tags.dorm}` : ""}
               </p>
               {card.note && <p className="mt-xs text-xs text-text/60">{card.note}</p>}
-              {card.source && <p className="mt-xs text-xs text-text/30">来源：{card.source}</p>}
+              {card.source && <p className="mt-xs break-all text-xs text-text/30">来源：{card.source}</p>}
             </div>
             <button onClick={() => setCard(null)} aria-label="关闭" className="text-text/40">×</button>
           </div>
