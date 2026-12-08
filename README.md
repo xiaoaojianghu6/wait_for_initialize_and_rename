@@ -65,6 +65,7 @@ pnpm demo       # 起开发服务器，打印三条演示深链（找充电/找�
 - 自建 POI 多数无精确坐标，挂锚点建筑落点，note 标「位置近似，待实地核实」
 - 室内教室级导航未做（学校平面图锁在 ArcGIS token 后）；东九楼 A/B/C/D 只有别名无栋级轮廓
 - 标注匿名自报，未接统一认证；运行时标注存 `campus/annotations.json`（不进 git）
+- 喻家湖那块（附中正上方）靠开发者模式标线裁的，裁切线在 `campus/cuts.json`，改线要重跑 `pnpm campus:build`
 
 `scripts/run-check.sh` 只检查信息素包与租约，与应用是否可运行无关，不是部署步骤。
 

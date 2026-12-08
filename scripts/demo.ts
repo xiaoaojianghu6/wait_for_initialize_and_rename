@@ -18,26 +18,35 @@ if (!existsSync(join(root, "campus/places.json"))) {
   process.exit(1);
 }
 
-const child = spawn("pnpm", ["dev", "--port", String(PORT)], {
-  cwd: root,
-  stdio: "inherit",
-});
-process.on("SIGINT", () => child.kill("SIGINT"));
-process.on("SIGTERM", () => child.kill("SIGTERM"));
-
-// 等服务器就绪（Next 首次编译可能要几十秒）
-const deadline = Date.now() + 120_000;
-let ready = false;
-while (Date.now() < deadline) {
+async function probe(): Promise<boolean> {
   try {
-    const res = await fetch(`${BASE}/api/places?q=南大门`);
-    if (res.ok) { ready = true; break; }
-  } catch { /* 还没起来 */ }
-  await new Promise((r) => setTimeout(r, 1000));
+    const res = await fetch(`${BASE}/api/places?q=南大门`, { signal: AbortSignal.timeout(3000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// 端口上已经有一个开发服务器就不重复起（演示时常常先 pnpm dev 了）
+let child: ReturnType<typeof spawn> | null = null;
+let ready = await probe();
+if (ready) {
+  console.log(`demo: ${BASE} 已有服务在跑，直接用它`);
+} else {
+  child = spawn("pnpm", ["dev", "--port", String(PORT)], { cwd: root, stdio: "inherit" });
+  const stop = () => child?.kill("SIGINT");
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+  // 等服务器就绪（Next 首次编译可能要几十秒）
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    if (await probe()) { ready = true; break; }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
 }
 if (!ready) {
   console.error("demo: 120 秒内服务器没就绪，看上面的日志");
-  child.kill("SIGINT");
+  child?.kill("SIGINT");
   process.exit(1);
 }
 

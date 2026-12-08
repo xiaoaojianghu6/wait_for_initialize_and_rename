@@ -223,11 +223,21 @@ function applyDevCuts(): void {
         continue;
       }
       const sorted = [...parts].sort((a, b) => ringArea(b) - ringArea(a));
-      boundary = sorted[0].slice(0, -1) as [number, number][];
-      console.log(
-        `裁切线 [${seg.from}]→[${seg.to}]：边界 ${boundary.length} 节点` +
-          (parts.length > 1 ? `（切成 ${parts.length} 块，只保留最大一块）` : ""),
-      );
+      const kept = sorted[0];
+      boundary = kept.slice(0, -1) as [number, number][];
+      console.log(`裁切线 [${seg.from}]→[${seg.to}]：边界 ${boundary.length} 节点`);
+      // 切下来的零碎块会一起消失，必须说清楚切掉了哪一块，不能悄悄丢
+      const keptArea = ringArea(kept);
+      for (const dropped of sorted.slice(1)) {
+        const xs = dropped.map((p) => p[0]);
+        const ys = dropped.map((p) => p[1]);
+        const share = (ringArea(dropped) / keptArea) * 100;
+        console.warn(
+          `  连带切掉一块：经度 ${Math.min(...xs).toFixed(5)}~${Math.max(...xs).toFixed(5)}、` +
+            `纬度 ${Math.min(...ys).toFixed(5)}~${Math.max(...ys).toFixed(5)}（占 ${share.toFixed(1)}%）` +
+            (share > 5 ? "——超过 5%，确认这里没有要保留的地物" : ""),
+        );
+      }
     } catch (err) {
       console.warn(`裁切线处理失败，跳过：${(err as Error).message}`);
     }

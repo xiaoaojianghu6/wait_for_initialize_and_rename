@@ -1,0 +1,106 @@
+# 地利层第二个产品包：喻家湖裁切改为「开发者模式标线」，不再靠改代码猜坐标。
+# 与 gdc-20261208-001（地利第一轮）并行，协议规则仍以 003 为准。
+packet_id: "gdc-20261208-002"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-08T18:05:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "other"
+supersedes: null
+
+goal: "把校园边界上多余的水域/校外地块裁干净，裁法由 william 在地图上点两个点决定，且不影响其他地物。"
+
+decision:
+  what: "不再用手写经纬度做局部裁切。加开发者模式：地图上点两个点，程序把「两点连线以上、两点经度之间」的区域从校园边界和伸出边界的建筑里减掉，裁切线存 campus/cuts.json 随仓库提交，构建时自动应用。线上接口只在开发环境开放（生产 403）。当前仓库里的那条线是 william 自己标的：经度 114.4224~114.4273、纬度 30.5203~30.5210 之间斜线，方向东低西高。 做法：裁切区域 = 两点经度区间（垂直带）∩ 线段北侧半平面，横向各延长 0.5 度避免斜线切角，竖着点两个点直接报错。只有存在裁切线时才裁建筑多边形，没有裁切线时构建输出与历史数据一致。一条线把边界切成多块时保留最大一块，连带切掉的块在构建日志打印经纬度 bbox 与面积占比，不静默丢弃。"
+  why: "第一次按 30.5226 整条纬线裁平（aed6bf7）看似有效其实无效，真正原因是建筑图层里有一块覆盖全校的 relation/10717498 多边形带着未裁切的原始环，画在遮罩之上；补裁建筑后又会连带改动建筑 id、湖边边的 campus 标志与地点数，william 判定「把其他东西搞坏了，也没裁干净」。把裁切权交给他在地图上标线，机器只负责几何，能一次说清裁了哪块、连带切掉什么。"
+
+assumptions:
+  - id: "A1"
+    claim: "campus/cuts.json 的线段能被构建脚本应用，边界与建筑随之裁切。"
+    status: "believed"
+  - id: "A2"
+    claim: "没有裁切线时构建结果与上一次提交的数据一致（不引入无关改动）。"
+    status: "believed"
+  - id: "A3"
+    claim: "当前这条线连带切掉的东侧湖岸块里没有有名建筑与地点。"
+    status: "believed"
+  - id: "A4"
+    claim: "开发者接口只在开发环境开放，生产环境返回 403。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "继续在代码里写死裁切窗口（LAKE_CUT 常量）"
+    why_rejected: "william 要求的边界只有他看图才说得清；写死常量改一次错一次，还容易切断东北角那条臂。"
+  - option: "保留 aed6bf7 的整边界建筑裁回策略，不加裁切线也改数据"
+    why_rejected: "会让每次构建都产生无关的数据差异（大地块顶点、地点数），无法判断裁切是否只动了目标区域。"
+  - option: "裁切把边界切成多块时自动拼接成一个环"
+    why_rejected: "disjoint 的多边形不能用一个环表达，遮罩洞只支持单环；宁可保留最大块并把切掉的块报出来。"
+
+evidence:
+  files:
+    - path: "src/map/dev/cut.ts"
+      role: "exists"
+      note: "cutRegion / subtractRegion / ringArea，纯几何，前后端与构建脚本共用"
+    - path: "src/map/dev/cut.test.ts"
+      role: "exists"
+      note: "6 个单测：东西向、斜线、竖线报错、减法、不误伤西侧高层小区"
+    - path: "src/app/api/dev/cut/route.ts"
+      role: "exists"
+      note: "GET/POST/DELETE，写 cuts.json 后重建；生产 403"
+    - path: "scripts/build-campus.ts"
+      role: "exists"
+      note: "applyDevCuts 读 cuts.json 裁边界；有裁切线时把伸出边界的建筑裁回；连带块日志"
+    - path: "campus/cuts.json"
+      role: "exists"
+      note: "william 标的裁切线（一条）"
+    - path: "campus/boundary.json"
+      role: "exists"
+      note: "裁后 173 节点"
+  commits:
+    - "1acf35e 开发者模式：标线裁切 + 裁切 API + 单测"
+  prs: []
+
+progress:
+  done:
+    - "裁切几何与单测（35 个测试全过）"
+    - "开发者模式 UI：扳手按钮、两点预览红线与待裁区域、应用后自动重建刷新"
+    - "william 实标一条线并确认「非常完美」，数据已按该线裁好"
+    - "无裁切线时构建输出与提交数据一致；有裁切线时连带块会打印 bbox 与占比"
+    - "相机深链 ?lng=&lat=&z= 与 demo 复用已在跑的端口"
+  not_done:
+    - "东侧那条被连带切掉的 1.5% 湖岸，若 william 认为不该切，需要把线往东延长重标"
+    - "裁切线只支持一条；多条线段依次减，UI 目前每次替换为一条"
+    - "P0 剩余：6 项楼栋确认、校车 5 站、教育超市、体育馆细化、柏景阁别名"
+
+known_mismatches:
+  - "campus/ANNOTATIONS.md 与 STATUS 里旧的「整条纬线裁平」描述已改为两级裁切（纬线裁平 + 标线裁切）。"
+
+risks:
+  - "标线把校园切成两块时只保留最大块，剩余块会消失；日志有 bbox 与占比，演示前应复核东侧湖岸是否可接受。"
+  - "裁切线随仓库提交，别人 clone 后 pnpm seed 会得到同一形状；改线必须重跑 campus:build 并提交数据。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/packets/gdc-20261208-002.yaml"
+    - "campus/cuts.json"
+    - "docs/STATUS.md"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "读 campus/cuts.json 应有一条线段；campus/boundary.json 的环应比 191 节点少，且两点经度区间内没有纬度高于线段的节点。"
+      check:
+        kind: "contains"
+        path: "campus/cuts.json"
+        pattern: "segments"
+    - assumption_id: "A2"
+      how: "把 cuts.json 清空后跑 pnpm campus:build，campus/*.json 应与清空前一次提交一致（git status 无数据文件改动）。"
+    - assumption_id: "A4"
+      how: "读 src/app/api/dev/cut/route.ts，应有 NODE_ENV === production 的 403 分支。"
+      check:
+        kind: "contains"
+        path: "src/app/api/dev/cut/route.ts"
+        pattern: "production"
+
+notes_for_humans: "裁切线已经按你标的线应用并落盘，仓库里 committed 的数据还是旧的，等你确认东侧切掉的那 1.5% 湖岸可接受，我一起提交。"
