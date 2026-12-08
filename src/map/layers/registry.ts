@@ -190,7 +190,12 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "circle",
         source: "pois",
         // 只画 POI 类别，建筑和道路不进这层
-        filter: ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+        filter: [
+          "all",
+          ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+          // 和楼同名的点不再画：楼本身已经把这件事说清楚了，多一个点看着像重复数据
+          ["!", ["has", "dupOfBuilding"]],
+        ] as never,
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 3, 17, 5.5, 19, 8],
           "circle-color": poiColorExpr as never,
@@ -204,7 +209,12 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "symbol",
         source: "pois",
         minzoom: 16,
-        filter: ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+        filter: [
+          "all",
+          ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+          // 和楼同名的点不再画：楼本身已经把这件事说清楚了，多一个点看着像重复数据
+          ["!", ["has", "dupOfBuilding"]],
+        ] as never,
         layout: {
           "text-field": ["get", "name"],
           "text-font": ["Noto Sans Regular"],

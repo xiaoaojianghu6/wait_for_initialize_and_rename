@@ -28,7 +28,7 @@ const CUTS = path.join(process.cwd(), "campus", "cuts.json");
 type EditAction = "rename" | "hide" | "delete" | "set" | "add";
 type EditEntry = {
   action: EditAction;
-  target: { id?: number | string; name?: string };
+  target: { id?: number | string; name?: string; kind?: "point" | "building" };
   to?: string;
   /** set 用：改归类 / 补标签 / 写备注 / 挪位置 */
   category?: string;
@@ -144,8 +144,18 @@ function normalize(raw: unknown, bump = 0): EditEntry | string {
   }
   const hasId = b.id !== undefined && b.id !== null && b.id !== "";
   const name = typeof b.name === "string" ? b.name : "";
+  const kind =
+    b.kind === "point" || b.kind === "building" ? (b.kind as "point" | "building") : undefined;
+  // 隐藏/删除时带上 kind：「只删点」不能顺着名字把同名的楼一起删掉
+  const entry: EditEntry = {
+    action,
+    target: {
+      ...(hasId ? { id: b.id as number | string } : {}),
+      ...(name ? { name } : {}),
+      ...(kind && (action === "hide" || action === "delete") ? { kind } : {}),
+    },
+  };
   if (!hasId && !name) return "target 要给出 id 或 name";
-  const entry: EditEntry = { action, target: hasId ? { id: b.id as number | string } : { name } };
   if (action === "add") {
     if (!name.trim()) return "新增地点要有名字";
     if (!isLngLat(b.coords)) return "新增地点要有 coords: [经度, 纬度]";
