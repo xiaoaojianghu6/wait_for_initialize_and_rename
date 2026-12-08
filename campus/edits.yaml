@@ -149,3 +149,348 @@ edits:
     to: 学一学二学生食堂
     category: canteen
     ts: '2026-12-08T12:43:17.708Z'
+  - action: set
+    target:
+      id: way/1023153562
+    to: 东二区
+    ts: '2026-12-08T13:03:12.839Z'
+  - action: set
+    target:
+      id: way/1023153561
+    to: 东二区
+    ts: '2026-12-08T13:03:12.840Z'
+  - action: set
+    target:
+      id: way/1023153560
+    to: 东二区
+    ts: '2026-12-08T13:03:12.841Z'
+  - action: set
+    target:
+      id: way/1023153559
+    to: 东二区
+    ts: '2026-12-08T13:03:12.842Z'
+  - action: set
+    target:
+      id: way/1023153558
+    to: 东二区
+    ts: '2026-12-08T13:03:12.843Z'
+  - action: set
+    target:
+      id: way/1023153557
+    to: 东二区
+    ts: '2026-12-08T13:03:12.844Z'
+  - action: set
+    target:
+      id: way/1023153556
+    to: 东二区
+    ts: '2026-12-08T13:03:12.845Z'
+  - action: set
+    target:
+      id: way/1023153555
+    to: 东二区
+    ts: '2026-12-08T13:03:12.846Z'
+  - action: set
+    target:
+      id: way/1023153554
+    to: 东二区
+    ts: '2026-12-08T13:03:12.847Z'
+  - action: set
+    target:
+      id: way/1023153529
+    to: 东二区
+    ts: '2026-12-08T13:03:12.848Z'
+  - action: set
+    target:
+      id: way/1023153528
+    to: 东二区
+    ts: '2026-12-08T13:03:12.849Z'
+  - action: set
+    target:
+      id: way/1023153527
+    to: 东二区
+    ts: '2026-12-08T13:03:12.850Z'
+  - action: set
+    target:
+      id: way/1023153526
+    to: 东二区
+    ts: '2026-12-08T13:03:12.851Z'
+  - action: set
+    target:
+      id: way/1023153525
+    to: 东二区
+    ts: '2026-12-08T13:03:12.852Z'
+  - action: set
+    target:
+      id: way/1023153524
+    to: 东二区
+    ts: '2026-12-08T13:03:12.853Z'
+  - action: set
+    target:
+      id: way/1023153523
+    to: 东二区
+    ts: '2026-12-08T13:03:12.854Z'
+  - action: set
+    target:
+      id: way/1023153522
+    to: 东二区
+    ts: '2026-12-08T13:03:12.855Z'
+  - action: set
+    target:
+      id: way/1023153553
+    to: 东二区
+    ts: '2026-12-08T13:03:12.856Z'
+  - action: set
+    target:
+      id: way/1023153552
+    to: 东二区
+    ts: '2026-12-08T13:03:12.857Z'
+  - action: set
+    target:
+      id: way/1023153551
+    to: 东二区
+    ts: '2026-12-08T13:03:12.858Z'
+  - action: set
+    target:
+      id: way/1023153550
+    to: 东二区
+    ts: '2026-12-08T13:03:12.859Z'
+  - action: set
+    target:
+      id: way/1023153549
+    to: 东二区
+    ts: '2026-12-08T13:03:12.860Z'
+  - action: set
+    target:
+      id: way/1023153548
+    to: 东二区
+    ts: '2026-12-08T13:03:12.861Z'
+  - action: set
+    target:
+      id: way/1023153547
+    to: 东二区
+    ts: '2026-12-08T13:03:12.862Z'
+  - action: set
+    target:
+      id: way/1023153546
+    to: 东二区
+    ts: '2026-12-08T13:03:12.863Z'
+  - action: set
+    target:
+      id: way/1023153545
+    to: 东二区
+    ts: '2026-12-08T13:03:12.864Z'
+  - action: set
+    target:
+      id: way/1023153544
+    to: 东二区
+    ts: '2026-12-08T13:03:12.865Z'
+  - action: set
+    target:
+      id: way/1023153543
+    to: 东二区
+    ts: '2026-12-08T13:03:12.866Z'
+  - action: set
+    target:
+      id: way/1023153542
+    to: 东二区
+    ts: '2026-12-08T13:03:12.867Z'
+  - action: set
+    target:
+      id: way/1023153541
+    to: 东二区
+    ts: '2026-12-08T13:03:12.868Z'
+  - action: set
+    target:
+      id: way/1023153540
+    to: 东二区
+    ts: '2026-12-08T13:03:12.869Z'
+  - action: set
+    target:
+      id: way/1023153539
+    to: 东二区
+    ts: '2026-12-08T13:03:12.870Z'
+  - action: set
+    target:
+      id: way/1023153519
+    to: 东二区
+    ts: '2026-12-08T13:03:12.871Z'
+  - action: set
+    target:
+      id: way/1023153518
+    to: 东二区
+    ts: '2026-12-08T13:03:12.872Z'
+  - action: set
+    target:
+      id: way/1023153562
+    category: staff
+    ts: '2026-12-08T13:04:08.410Z'
+  - action: set
+    target:
+      id: way/1023153561
+    category: staff
+    ts: '2026-12-08T13:04:08.411Z'
+  - action: set
+    target:
+      id: way/1023153560
+    category: staff
+    ts: '2026-12-08T13:04:08.412Z'
+  - action: set
+    target:
+      id: way/1023153559
+    category: staff
+    ts: '2026-12-08T13:04:08.413Z'
+  - action: set
+    target:
+      id: way/1023153558
+    category: staff
+    ts: '2026-12-08T13:04:08.414Z'
+  - action: set
+    target:
+      id: way/1023153557
+    category: staff
+    ts: '2026-12-08T13:04:08.415Z'
+  - action: set
+    target:
+      id: way/1023153556
+    category: staff
+    ts: '2026-12-08T13:04:08.416Z'
+  - action: set
+    target:
+      id: way/1023153555
+    category: staff
+    ts: '2026-12-08T13:04:08.417Z'
+  - action: set
+    target:
+      id: way/1023153554
+    category: staff
+    ts: '2026-12-08T13:04:08.418Z'
+  - action: set
+    target:
+      id: way/1023153529
+    category: staff
+    ts: '2026-12-08T13:04:08.419Z'
+  - action: set
+    target:
+      id: way/1023153528
+    category: staff
+    ts: '2026-12-08T13:04:08.420Z'
+  - action: set
+    target:
+      id: way/1023153527
+    category: staff
+    ts: '2026-12-08T13:04:08.422Z'
+  - action: set
+    target:
+      id: way/1023153526
+    category: staff
+    ts: '2026-12-08T13:04:08.423Z'
+  - action: set
+    target:
+      id: way/1023153525
+    category: staff
+    ts: '2026-12-08T13:04:08.424Z'
+  - action: set
+    target:
+      id: way/1023153524
+    category: staff
+    ts: '2026-12-08T13:04:08.425Z'
+  - action: set
+    target:
+      id: way/1023153523
+    category: staff
+    ts: '2026-12-08T13:04:08.426Z'
+  - action: set
+    target:
+      id: way/1023153522
+    category: staff
+    ts: '2026-12-08T13:04:08.427Z'
+  - action: set
+    target:
+      id: way/1023153553
+    category: staff
+    ts: '2026-12-08T13:04:08.428Z'
+  - action: set
+    target:
+      id: way/1023153552
+    category: staff
+    ts: '2026-12-08T13:04:08.429Z'
+  - action: set
+    target:
+      id: way/1023153551
+    category: staff
+    ts: '2026-12-08T13:04:08.430Z'
+  - action: set
+    target:
+      id: way/1023153550
+    category: staff
+    ts: '2026-12-08T13:04:08.431Z'
+  - action: set
+    target:
+      id: way/1023153549
+    category: staff
+    ts: '2026-12-08T13:04:08.432Z'
+  - action: set
+    target:
+      id: way/1023153548
+    category: staff
+    ts: '2026-12-08T13:04:08.433Z'
+  - action: set
+    target:
+      id: way/1023153547
+    category: staff
+    ts: '2026-12-08T13:04:08.434Z'
+  - action: set
+    target:
+      id: way/1023153546
+    category: staff
+    ts: '2026-12-08T13:04:08.435Z'
+  - action: set
+    target:
+      id: way/1023153545
+    category: staff
+    ts: '2026-12-08T13:04:08.436Z'
+  - action: set
+    target:
+      id: way/1023153544
+    category: staff
+    ts: '2026-12-08T13:04:08.437Z'
+  - action: set
+    target:
+      id: way/1023153543
+    category: staff
+    ts: '2026-12-08T13:04:08.438Z'
+  - action: set
+    target:
+      id: way/1023153542
+    category: staff
+    ts: '2026-12-08T13:04:08.439Z'
+  - action: set
+    target:
+      id: way/1023153541
+    category: staff
+    ts: '2026-12-08T13:04:08.440Z'
+  - action: set
+    target:
+      id: way/1023153540
+    category: staff
+    ts: '2026-12-08T13:04:08.441Z'
+  - action: set
+    target:
+      id: way/1023153539
+    category: staff
+    ts: '2026-12-08T13:04:08.442Z'
+  - action: set
+    target:
+      id: way/1023153519
+    category: staff
+    ts: '2026-12-08T13:04:08.443Z'
+  - action: set
+    target:
+      id: way/1023153518
+    category: staff
+    ts: '2026-12-08T13:04:08.444Z'
+  - action: set
+    target:
+      id: way/1023153517
+    category: staff
+    ts: '2026-12-08T13:04:08.445Z'

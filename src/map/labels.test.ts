@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { labelTierFor, parseLabelsConfig, tierForBuilding, DEFAULT_LABELS } from "./labels";
+import { labelTierFor, parseLabelsConfig, tierForBuilding, DEFAULT_LABELS, pickGroupOwner } from "./labels";
 
 test("默认层级：教学一进来就有，体育放大一些，其他最后", () => {
   assert.equal(labelTierFor("teaching", true), 0);
@@ -39,4 +39,12 @@ test("坏输入不炸：null、字符串、非法 zoom 都能收住", () => {
   }
   const cfg = parseLabelsConfig({ tiers: [{ zoom: 999, categories: ["other"] }] });
   assert.ok(cfg.tiers[2].includes("other"));
+});
+
+test("同名一片里选离重心最近的一栋显示名字", () => {
+  // 四栋排成一条，重心在 3 附近；第三栋（索引 2）离重心最近
+  const pts: [number, number][] = [[0, 0], [1, 0.1], [5, 0], [6, 0]];
+  assert.equal(pickGroupOwner(pts), 2);
+  assert.equal(pickGroupOwner([[114.41, 30.51]]), 0);
+  assert.equal(pickGroupOwner([]), -1);
 });
