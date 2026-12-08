@@ -265,6 +265,87 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
     ],
   },
   {
+    id: "events",
+    label: "活动与热帖",
+    group: "campus",
+    defaultVisible: true,
+    dataUrl: "/api/events",
+    layers: [
+      {
+        id: "events-halo",
+        type: "circle",
+        source: "events",
+        paint: {
+          // 正在发生的给一圈淡光晕：强色只在小面积上出现，不铺满屏
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 9, 17, 16],
+          "circle-color": [
+            "match",
+            ["get", "status"],
+            "live", colors.act_live,
+            "soon", colors.act_soon,
+            colors.act_done,
+          ] as never,
+          "circle-opacity": [
+            "match",
+            ["get", "status"],
+            "live", 0.22,
+            "soon", 0.14,
+            0.06,
+          ] as never,
+        },
+      },
+      {
+        id: "events-circle",
+        type: "circle",
+        source: "events",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 4.5, 17, 7.5, 19, 9],
+          "circle-color": [
+            "match",
+            ["get", "status"],
+            "live", colors.act_live,
+            "soon", colors.act_soon,
+            "later", colors.primary,
+            colors.act_done,
+          ] as never,
+          "circle-stroke-color": colors.primary_fg,
+          "circle-stroke-width": 2,
+          "circle-opacity": 0.95,
+        },
+      },
+      {
+        id: "events-label",
+        type: "symbol",
+        source: "events",
+        minzoom: 15,
+        layout: {
+          "text-field": ["get", "title"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": 11,
+          "text-offset": [0, 1.4],
+          "text-anchor": "top",
+          "text-max-width": 7,
+          "text-allow-overlap": false,
+          // 正在发生的先占位，然后是快开始的
+          "symbol-sort-key": [
+            "match",
+            ["get", "status"],
+            "live", 1000,
+            "soon", 2000,
+            "later", 3000,
+            "unknown", 4000,
+            5000,
+          ] as never,
+        },
+        paint: {
+          "text-color": colors.text,
+          "text-halo-color": colors.primary_fg,
+          "text-halo-width": 1.8,
+        },
+      },
+    ],
+  },
+  {
     id: "groups",
     label: "群组名",
     group: "campus",

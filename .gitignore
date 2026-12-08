@@ -24,3 +24,4 @@ campus/annotations.export.yaml
 data/
 # 本地语义模型（可选，见 pnpm semantic:setup）
 .semantic/
+campus/raw/

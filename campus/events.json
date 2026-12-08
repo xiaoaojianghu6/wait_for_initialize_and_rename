@@ -1,0 +1,1359 @@
+{
+ "generatedAt": "2026-12-08T15:51:47.313Z",
+ "sources": {
+  "hot": {
+   "ok": true,
+   "posts": 60
+  },
+  "badminton": {
+   "ok": false,
+   "matches": 0
+  }
+ },
+ "stats": {
+  "total": 60,
+  "placed": 7,
+  "withTime": 24,
+  "explicit": 6
+ },
+ "events": [
+  {
+   "id": "hot:6ae3347d501674c2e85f1e05",
+   "source": "hot",
+   "title": "■的日记",
+   "excerpt": "8月30日 星期日 天气：晴 今天天气真好，如果明天还是假期就更好了。 Day1 8月30日 星期日 天气：晴 怎么回事？今天不应该开学了吗？为什么…… Day2 8月30日 星期日 天气：晴 又是这样……为什么还没有到31号？ Day3 8月〼〼日 星期日 天气：晴 …… Day5 〼月〼〼日 星期〼 天气：晴 今天",
+   "publisher": "华小科Official",
+   "publishTime": "2026-10-29T19:56:45+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2027-08-30T00:00:00+08:00",
+   "timeText": "8月30日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/10/29/1793275046_预热.jpg",
+     "width": 729,
+     "height": 972
+    }
+   ],
+   "likes": 16,
+   "comments": 1
+  },
+  {
+   "id": "hot:6a8836e745e76dda89e65012",
+   "source": "hot",
+   "title": "",
+   "excerpt": "【校级勤工助学岗位送餐岗秋季协管员招聘】 应学校餐饮公司需求，现面向全校在校本科生进行本学期送餐岗协管员招聘。具体要求如下: 1.工作内容:在午餐、晚餐时段为学校退休老教师送餐。【仅招聘23级24级25级】【有电动车者优先、空闲时间多者优先】 【需要工作认真，长期工作】 2.工作时间：上午10:30 下午5:00开始 ",
+   "publisher": "华中大勤工",
+   "publishTime": "2026-08-21T19:30:47+08:00",
+   "place": null,
+   "timeKind": "explicit",
+   "start": "2027-07-05T10:30:00+08:00",
+   "end": "2027-07-05T12:30:00+08:00",
+   "timeText": "10:30",
+   "confidence": 0.44,
+   "media": [],
+   "likes": 8,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a48bb7debe9621e8c579d38",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯#【华科网安学院开放原子开源俱乐部发布分析报告：Claude Code命令行客户端被发现存在隐蔽环境标记机制隐秘追踪中国用户】 近期Reddit上一篇帖子爆料：自2.1.91版本以来，也就是2026 年4月2日发布的版本开始，Claude Code会检查用户是否启用代理。如果启用了，它会通过对 system pr",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-04T15:45:34+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2027-02-01T00:00:00+08:00",
+   "timeText": "2.1",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/04/1783151481_8c70ddaf-5ed1-409c-992f-3e6a9ba68781.jpg",
+     "width": 1084,
+     "height": 1808
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
+   "id": "hot:6b16bdf0da707a93b7981afb",
+   "source": "hot",
+   "title": "今日大雪",
+   "excerpt": "银河倾泻呈祥瑞，玉烛调和兆太平",
+   "publisher": "华小科Official",
+   "publishTime": "2026-12-07T22:08:47+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/12/07/1796652524_2026大雪.jpg",
+     "width": 1815,
+     "height": 1500
+    }
+   ],
+   "likes": 4,
+   "comments": 0
+  },
+  {
+   "id": "hot:6b101c76d219378ac726115f",
+   "source": "hot",
+   "title": "小科校园Vlog素材征集！",
+   "excerpt": "小禾斗们眼中的校园，会是什么颜色的呢~ 是玉兰的粉黛，夏空的蔚蓝，秋枫高挂的绯红，还是雪后西操的一片洁白——这些颜色构成了真实的华中大，构成了每一名HUSTer校园生活的点点滴滴，也构成了屏幕另一端的小科心中向往的世界 如果小禾斗带着小科的分身去过武汉的别处，站在江滩、老街或某个不起眼的角落，那也是一段属于小禾斗们的独",
+   "publisher": "华小科Official",
+   "publishTime": "2026-12-02T21:26:13+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/12/02/1796216818_素材征集.jpg",
+     "width": 1080,
+     "height": 1080
+    }
+   ],
+   "likes": 7,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a47a635ebe9621e8c579d35",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【中国铁路昆明局集团有限公司洛羊镇站“11·27”重大铁路交通事故调查报告公布】 2025年11月27日，云南省昆明市呈贡区洛羊街道辖区内，中国铁路昆明局集团有限公司（以下简称“昆明局集团公司”）55537次检测列车行至洛羊镇站内时，与昆明南工务段施工作业人员相撞，造成11人死亡、2人受伤，直接经济损失145",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-03T20:01:27+08:00",
+   "place": {
+    "id": 343,
+    "name": "工会",
+    "lng": 114.40786652222222,
+    "lat": 30.515839988888885
+   },
+   "placeText": "工会",
+   "timeKind": "inferred",
+   "start": "2026-11-27T00:00:00+08:00",
+   "timeText": "11月27日",
+   "confidence": 0.82,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/03/1783080500_989b0790-7c26-4fce-a08d-a77fb3cbea4d.jpg",
+     "width": 1600,
+     "height": 2932
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6af7f9afd219378ac7261116",
+   "source": "hot",
+   "title": "在这里，把想过变成做过",
+   "excerpt": "一个想法从产品到设计到开发，单看每步都有人会做 但让这几步在同一段时间里互相承接，是另一回事 这一次，把它摆到台面上，走完一个产品从0到1的完整周期 不论产品、设计、开发，这里都有属于你的位置 一段时间不长，但足够让一个想法离开备忘录了",
+   "publisher": "冰岩作坊",
+   "publishTime": "2026-11-14T14:03:26+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/11/14/1794636202_20261114-140309.jpg",
+     "width": 2048,
+     "height": 2896
+    }
+   ],
+   "likes": 9,
+   "comments": 1
+  },
+  {
+   "id": "hot:6aeab72d501674c2e85f1e54",
+   "source": "hot",
+   "title": "📢📢📢【11.8--风蓝动漫社萌歌会--正式定档】📢📢📢",
+   "excerpt": "૮₍ ˃̶ ꇴ ˂̶ ₎ა 当当当当！风蓝动漫社一年一度的萌歌会正式定档啦！将于11月8日晚18:30~21:30举办！ ૮ ˙Ⱉ˙ ა 唱歌、宅舞、wota艺、乐器、相声、xxx...今年的节目种类也是大饱眼福呢！民那是不是也和兰枫一起期待满满了呢！！ ˃ 𖥦 ˂ 兰枫也将会和大家见面哦！为了这次的节目，兰枫可是准",
+   "publisher": "风蓝动漫社",
+   "publishTime": "2026-11-04T12:40:13+08:00",
+   "place": null,
+   "timeKind": "explicit",
+   "start": "2026-11-08T18:30:00+08:00",
+   "end": "2026-11-08T21:30:00+08:00",
+   "timeText": "18:30~21:30",
+   "confidence": 0.44,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/11/04/1793767289_406FDC2E4EF7033D38C54FF4B84D72A2_compressed.png",
+     "width": 8819,
+     "height": 4961
+    }
+   ],
+   "likes": 23,
+   "comments": 2
+  },
+  {
+   "id": "hot:6aef17c7d219378ac726108b",
+   "source": "hot",
+   "title": "今日立冬",
+   "excerpt": "毛绒的物品、甜的饮料，也许它们本身并不是热的，却总能使科感到温暖呢🥰 小科和怀里的小小科，也想要把这份柔软的温度分你一份。穿上毛绒的衣服，换上厚厚的被子吧，明天 明天又是新的一天🍓",
+   "publisher": "华小科Official",
+   "publishTime": "2026-11-07T20:21:27+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/11/07/1794053356_2026立冬.png",
+     "width": 1149,
+     "height": 942
+    }
+   ],
+   "likes": 38,
+   "comments": 0
+  },
+  {
+   "id": "hot:6ae9cb99501674c2e85f1e40",
+   "source": "hot",
+   "title": "“找到你了。”",
+   "excerpt": "是你把我推进青年园水池的...对吧👽",
+   "publisher": "华小科Official",
+   "publishTime": "2026-11-03T19:55:05+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/11/03/1793706895_找到你了.jpg",
+     "width": 1500,
+     "height": 2158
+    }
+   ],
+   "likes": 33,
+   "comments": 5
+  },
+  {
+   "id": "hot:6ae32f3b501674c2e85f1e03",
+   "source": "hot",
+   "title": "「要是能再多放一天假就好了」",
+   "excerpt": "这句话，你是不是也说过？ 说完以后，世界并没有什么不同。 走廊里的脚步声，手机屏幕的微光，还有一句脱口而出的「明天见」。 你把没做完的事，留给明天。 可有那么一瞬间，你觉得这一切，熟悉得有些过分。 像一段没读完的消息。像一个还没散去的梦。 像有人听见了那句玩笑，却没有把它当作玩笑。 先别急着闭上眼睛。 如果那个愿望，真",
+   "publisher": "冰岩作坊",
+   "publishTime": "2026-10-29T19:34:19+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/10/29/1793273643_img_v3_0216u_9a5b8c09-7e9b-4dce-8b0e-ef42a505dd2g.jpg",
+     "width": 1357,
+     "height": 1920
+    }
+   ],
+   "likes": 13,
+   "comments": 0
+  },
+  {
+   "id": "hot:6adb54c97825fee3cf0fc535",
+   "source": "hot",
+   "title": "今日霜降",
+   "excerpt": "霜降水痕收，浅碧鳞鳞露远洲。 酒力渐消风力软，飕飕，破帽多情却恋头。",
+   "publisher": "华小科Official",
+   "publishTime": "2026-10-23T20:36:25+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/10/23/1792758979_2026霜降.jpg",
+     "width": 1351,
+     "height": 1923
+    }
+   ],
+   "likes": 52,
+   "comments": 5
+  },
+  {
+   "id": "hot:6acccd6c7825fee3cf0fc4cf",
+   "source": "hot",
+   "title": "【笛箫协会】百团大战招新",
+   "excerpt": "笛箫悠悠，舞姿绰绰 百团大战【笛箫协会】来啦！！ 我们欢迎每一个热爱民乐的你 我们期待每一个热衷古典舞的你 ️我们可以为想要走进笛箫艺术的你提供免费的教学 我们可以为热爱传统文化的你搭建广阔的舞台 【笛队，箫队，民乐队，舞蹈队】期待你的加入！ 我们还为大家准备了精美的小礼品～ 特等奖：敦煌琵琶木雕灯 一等奖：古风书本折",
+   "publisher": "笛箫协会",
+   "publishTime": "2026-10-12T20:07:06+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-10-17T00:00:00+08:00",
+   "timeText": "10.17",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/10/12/1791806715_8d578400e8f16cc5ee44c72ef10e8c7c.jpg",
+     "width": 1200,
+     "height": 1200
+    }
+   ],
+   "likes": 12,
+   "comments": 3
+  },
+  {
+   "id": "hot:6ac790787825fee3cf0fc434",
+   "source": "hot",
+   "title": "今日寒露",
+   "excerpt": "暖阳 黄叶 咖啡 秋日最幸福的一切就在这里！",
+   "publisher": "华小科Official",
+   "publishTime": "2026-10-08T20:45:44+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/10/08/1791463532_2026寒露.png",
+     "width": 1181,
+     "height": 1786
+    }
+   ],
+   "likes": 66,
+   "comments": 0
+  },
+  {
+   "id": "hot:6ae47c99501674c2e85f1e0e",
+   "source": "hot",
+   "title": "ARG入侵现实游戏「尾日回响」现已上线！",
+   "excerpt": "「叮，你于2026年10月8日8时许下的愿望——“一直呆在国庆假期”已生效， 祝你假期愉快!」 ARG入侵现实游戏「尾日回响」已上线 出品方； 「@华小科Official​ X @冰岩作坊​ 」 作为玩家，你要扮演一名厌倦了枯燥课业的普通大学生（好像不用演） 总盼望着自己能够一直在假期中度过 假如再次回到国庆，最后一天",
+   "publisher": "华小科Official",
+   "publishTime": "2026-10-30T19:16:40+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-10-08T00:00:00+08:00",
+   "timeText": "10月8日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/10/30/1793358974_arg海报.png",
+     "width": 869,
+     "height": 1232
+    }
+   ],
+   "likes": 34,
+   "comments": 0
+  },
+  {
+   "id": "hot:6aabdf0d7825fee3cf0fc2da",
+   "source": "hot",
+   "title": "MoBiUs游戏开发集训营&挑战赛报名启动！",
+   "excerpt": "🏆本次活动由来自Memo、冰岩、联创的成员共同主办，邀请大家共同揭秘游戏设计与开发，亲自体验游戏创作的快乐。 🎁参与即可获得精美周边，还有丰厚奖金等你挑战！ 🎓集训营：10月3日-10月5日的三天时间里，带你了解游戏设计，进一步探索感兴趣的游戏开发职能。 🔥挑战赛：10月5日-10月7日的48小时内，创作出一款",
+   "publisher": "冰岩作坊",
+   "publishTime": "2026-09-17T20:37:33+08:00",
+   "place": {
+    "id": 326,
+    "name": "亮胜楼",
+    "lng": 114.42524073846155,
+    "lat": 30.511235061538457
+   },
+   "placeText": "亮胜楼",
+   "timeKind": "inferred",
+   "start": "2026-10-03T00:00:00+08:00",
+   "timeText": "10月3日",
+   "confidence": 0.82,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/17/1789648703_7686ac5180ffd103949c56f459ac71b1.png",
+     "width": 1086,
+     "height": 1448
+    }
+   ],
+   "likes": 10,
+   "comments": 0
+  },
+  {
+   "id": "hot:6ab3b5617825fee3cf0fc37a",
+   "source": "hot",
+   "title": "FOCUS电路培训-画出你的第一块电路板",
+   "excerpt": "想做硬件，却不知道第一脚该踩在哪？ 10月1日，FOCUS团队带你在一天内走完从想法到实物的完整链路——画原理图、布PCB、领券下单打板、亲手焊接。零基础可参加，不需要数模电知识，也不用自己买材料。 一天结束，你收获的不只是笔记，还有一块你自己设计的、正在工厂生产的电路板。 10月1日 9:00—16:00｜东一楼11",
+   "publisher": "Focus",
+   "publishTime": "2026-09-23T19:18:03+08:00",
+   "place": {
+    "id": 160,
+    "name": "东一楼",
+    "lng": 114.41036566923077,
+    "lat": 30.514844607692314
+   },
+   "room": "117-118",
+   "placeText": "东一楼117",
+   "timeKind": "explicit",
+   "start": "2026-10-01T09:00:00+08:00",
+   "end": "2026-10-01T16:00:00+08:00",
+   "timeText": "9:00—16:00",
+   "confidence": 0.89,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/23/1790162226_Image (5).png",
+     "width": 1504,
+     "height": 2000
+    }
+   ],
+   "likes": 22,
+   "comments": 0
+  },
+  {
+   "id": "hot:6ab3c9077825fee3cf0fc37d",
+   "source": "hot",
+   "title": "今日秋分",
+   "excerpt": "碧云天，黄叶地，秋色连波，波上寒烟翠",
+   "publisher": "华小科Official",
+   "publishTime": "2026-09-23T20:41:43+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/23/1790167293_二十四节气-2026秋分.jpg",
+     "width": 1500,
+     "height": 2160
+    }
+   ],
+   "likes": 87,
+   "comments": 4
+  },
+  {
+   "id": "hot:6aae87e77825fee3cf0fc30e",
+   "source": "hot",
+   "title": "「冰岩作坊2026秋季招新报名即将截止！」",
+   "excerpt": "大家好喵，距离冰岩作坊本学期的秋季招新报名截止只剩一天啦，对互联网产品和游戏制作感兴趣的Huster千万不要错过，招新Q群「1040350132」，招新系统网址「join.bingyan.net」",
+   "publisher": "冰岩作坊",
+   "publishTime": "2026-09-19T21:02:51+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [],
+   "likes": 16,
+   "comments": 0
+  },
+  {
+   "id": "hot:6aad0b527825fee3cf0fc2f7",
+   "source": "hot",
+   "title": "OpenDay｜Memo工作室 秋季开放日，等你来玩！",
+   "excerpt": "“初秋赴新，热爱登场。” 想近距离了解游戏开发、体验原创游戏作品？ Memo 游戏工作室 2026 秋季开放日正式开启！ 零基础也能玩！欢迎所有游戏爱好者前来打卡！ 在OpenDay当天，任何同学都可以前往Memo工作室现场，参观工作室环境，体验工作室游戏作品，还有免费小零食~ ⏰时间：2026 年 9 月 19 日（",
+   "publisher": "MEMO工作室",
+   "publishTime": "2026-09-18T17:58:42+08:00",
+   "place": {
+    "id": 48,
+    "name": "启明学院",
+    "lng": 114.4249384,
+    "lat": 30.5113808
+   },
+   "placeText": "启明学院",
+   "timeKind": "explicit",
+   "start": "2026-09-19T10:00:00+08:00",
+   "end": "2026-09-19T18:00:00+08:00",
+   "timeText": "10:00-18:00",
+   "confidence": 0.94,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/18/1789725516_IMG_6222(20260918-175808).PNG",
+     "width": 1239,
+     "height": 522
+    }
+   ],
+   "likes": 14,
+   "comments": 0
+  },
+  {
+   "id": "hot:6aac011c7825fee3cf0fc2e2",
+   "source": "hot",
+   "title": "华中科技大学喻家山围棋社招新~",
+   "excerpt": "你是否向往着纵横经纬，驰骋于变幻莫测的黑白世界？ 你是否期盼着登峰造极，构思出匠心独运的神之一手？ 你是否正寻觅着二三棋友，共同踏上探索弈道的旅程？ 加入我们吧。 华中科技大学喻家山围棋社，欢迎每一个热爱围棋的你。",
+   "publisher": "喻家山围棋社",
+   "publishTime": "2026-09-17T23:03:12+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/17/1789657366_喻家山围棋社海报.png",
+     "width": 1587,
+     "height": 2245
+    }
+   ],
+   "likes": 19,
+   "comments": 3
+  },
+  {
+   "id": "hot:6a9914fa7825fee3cf0fc1be",
+   "source": "hot",
+   "title": "",
+   "excerpt": "【招生宣传联合会2026秋季招新】 华中科技大学招生宣传联合会是本科生院招生工作办公室指导下的有志投身于华中科技大学招生宣传工作的在校学生组成的学生组织，简称华科大招联。 华科大招联目前下设综合事务中心、媒体宣传中心两大部门，分别统筹负责与招生宣传工作相关的活动策划与开展事务和媒体宣传事务。目前，华科大招联正面向全校学",
+   "publisher": "招生宣传联合会",
+   "publishTime": "2026-09-03T14:34:34+08:00",
+   "place": null,
+   "timeKind": "explicit",
+   "start": "2026-09-17T12:00:00+08:00",
+   "end": "2026-09-17T14:00:00+08:00",
+   "timeText": "12:00",
+   "confidence": 0.44,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/03/1788416887_招新海报 正面.png",
+     "width": 1587,
+     "height": 2245
+    }
+   ],
+   "likes": 20,
+   "comments": 2
+  },
+  {
+   "id": "hot:6aaa867b7825fee3cf0fc2ba",
+   "source": "hot",
+   "title": "能源萤烛合唱团招新啦！",
+   "excerpt": "你是否热爱音乐、喜欢歌唱？如果答案是肯定的，能源萤烛合唱团欢迎你的到来！ 我们是温暖有爱的大家庭，面向全校各院系招新，无需基础，只求热爱！ 招新QQ群：1101406720",
+   "publisher": "能源荧烛合唱团",
+   "publishTime": "2026-09-16T20:07:23+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/16/1789560290_微信图片_20260916193359_109_2.jpg",
+     "width": 1587,
+     "height": 2245
+    }
+   ],
+   "likes": 10,
+   "comments": 0
+  },
+  {
+   "id": "hot:6aaa2ef77825fee3cf0fc2b4",
+   "source": "hot",
+   "title": "「Hustoday最新用户群来啦！」",
+   "excerpt": "加入用户反馈QQ群，你可以 在这里反馈问题 在这里提出建议 在这里获取Hustoday版本更新公告 在这里获取冰岩最新资讯",
+   "publisher": "冰岩作坊",
+   "publishTime": "2026-09-16T13:54:08+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/16/1789538036_3748DF458643679ED6941BB889CE3E0A.png",
+     "width": 400,
+     "height": 400
+    }
+   ],
+   "likes": 8,
+   "comments": 0
+  },
+  {
+   "id": "hot:6aa2314c7825fee3cf0fc250",
+   "source": "hot",
+   "title": "【Memo工作室】2026 秋季招新启动！一起来做游戏吧！！",
+   "excerpt": "🎮「幻想闪耀时 · Memo 游戏工作室 2026 秋季招新启动！！」 🏆 加入我们，你将有机会亲手制作独立游戏，作品登陆 Steam、TapTap、AppStore；参与 GameJam、腾讯游戏创作大赛等国内外赛事，斩获二十余项大奖。 我们已产出《横行纵队》《LambLab》《六尺之下》《聊斋：尘世录》等多款游",
+   "publisher": "MEMO工作室",
+   "publishTime": "2026-09-10T12:25:48+08:00",
+   "place": {
+    "id": 48,
+    "name": "启明学院",
+    "lng": 114.4249384,
+    "lat": 30.5113808
+   },
+   "placeText": "启明学院",
+   "timeKind": "publish_only",
+   "confidence": 0.7,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/10/1789014284_26秋.png",
+     "width": 2877,
+     "height": 4073
+    }
+   ],
+   "likes": 19,
+   "comments": 4
+  },
+  {
+   "id": "hot:6aa0ff417825fee3cf0fc215",
+   "source": "hot",
+   "title": "【2026华科笛箫协会招新】",
+   "excerpt": "华中科技大学笛箫协会成立于1994年，挂靠于华中科技大学国家大学生文化素质教育基地。 我们的社团融合了【 笛队、箫队、民乐队与舞蹈队 】，可以提供笛箫零基础教学、中国舞的专业老师指导以及民乐、舞蹈的训练场地。 在这里，你将有机会与志同道合的伙伴一起探讨音乐之道，共同感受笛箫艺术的深沉与博大。你将有机会参加各种演出和比赛",
+   "publisher": "笛箫协会",
+   "publishTime": "2026-09-09T14:40:00+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/09/1788935929_27bff518127368e4b7acc2499a1667e9.jpg",
+     "width": 1280,
+     "height": 2556
+    }
+   ],
+   "likes": 11,
+   "comments": 5
+  },
+  {
+   "id": "hot:6a9830597825fee3cf0fc1b0",
+   "source": "hot",
+   "title": "",
+   "excerpt": "【Memo工作室】在研游戏开发长期项目 - 成员招募 Memo工作室的部分长期项目现面向全校招募社外开发人员，欢迎华科各路人才菁英加入！ 【注意】本推文并非Memo工作室招新推文，系工作室内部项目向社外招募开发成员，请勿混淆。Memo工作室的官方招新预计于9月中旬进行。 ———————————— 项目一：《冥河，冥河！",
+   "publisher": "MEMO游戏工作室",
+   "publishTime": "2026-09-02T22:19:05+08:00",
+   "place": {
+    "id": 48,
+    "name": "启明学院",
+    "lng": 114.4249384,
+    "lat": 30.5113808
+   },
+   "placeText": "启明学院",
+   "timeKind": "publish_only",
+   "confidence": 0.7,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/02/1788358622_《冥河，冥河！》宣传图.png",
+     "width": 1935,
+     "height": 1083
+    }
+   ],
+   "likes": 16,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a97b18d7825fee3cf0fc194",
+   "source": "hot",
+   "title": "",
+   "excerpt": "华科普通生龙舟队招新啦！ 你是否畅想过轻舟荡过群山，是否想要和大家一起锻炼身体强健体魄，是否愿代表学校奔赴祖国各地为校争光，那就来我们华中科技大学普通生龙舟队吧！ 不论你当前体质如何，是否接触过水上运动，都可以来看一看，更具体信息可以进招新群查看，龙舟队随时欢迎大家！ 招新QQ群：983896261",
+   "publisher": "龙舟协会",
+   "publishTime": "2026-09-02T13:18:04+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/02/1788325956_微信图片_20260830110743_641_3.png",
+     "width": 1678,
+     "height": 2245
+    }
+   ],
+   "likes": 14,
+   "comments": 1
+  },
+  {
+   "id": "hot:6a967bc57825fee3cf0fc163",
+   "source": "hot",
+   "title": "2026虚拟华中大秋季招新！",
+   "excerpt": "一年两度的小科吃人事件（划掉） 无论是在直播/切片/美术/视频/技术/文案方面有相关经验，还是怀有充足的学习动力、想要为虚拟华中大拓展边界，小科都欢迎大家一同建设这个世界！ 【注意】 1、中之人要求主校区剩余学习时间≥两年的同学~ 2、有问题欢迎在招新群内交流，小科和staff们会第一时间解答！ 3、报名请进https",
+   "publisher": "华小科Official",
+   "publishTime": "2026-09-01T15:16:21+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/01/1788247189_2026秋招新海报.png",
+     "width": 458,
+     "height": 648
+    }
+   ],
+   "likes": 30,
+   "comments": 4
+  },
+  {
+   "id": "hot:6a966c017825fee3cf0fc15b",
+   "source": "hot",
+   "title": "",
+   "excerpt": "冰岩作坊现已开启秋季招新，欢迎进入招新Q群1040350132",
+   "publisher": "冰岩作坊",
+   "publishTime": "2026-09-01T14:09:00+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/01/1788242861_Group 1_metool_1.png",
+     "width": 2634,
+     "height": 3230
+    }
+   ],
+   "likes": 17,
+   "comments": 1
+  },
+  {
+   "id": "hot:6a9639b87825fee3cf0fc13b",
+   "source": "hot",
+   "title": "",
+   "excerpt": "诶？风蓝！ 华中科技大学风蓝动漫社欢迎大家的加入～ 风蓝动漫社官方Q群：948365565 海报：枝冬",
+   "publisher": "风蓝动漫社",
+   "publishTime": "2026-09-01T10:34:38+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/09/01/1788230224_2C2F3C40C55E78CDA2FC247AAEEFBBED_metool.png",
+     "width": 1109,
+     "height": 1569
+    }
+   ],
+   "likes": 24,
+   "comments": 9
+  },
+  {
+   "id": "hot:6a958c077825fee3cf0fc133",
+   "source": "hot",
+   "title": "",
+   "excerpt": "2026年秋季学期校勤工助学岗位招聘 为确保学期勤工助学工作的顺利进行，并帮助家庭困难的学生解决部分生活费问题，学生工作部资助中心勤工助学部在2026秋季学期期间安排学生勤工助学工作，有关招聘事宜现通知如下： 1、 招聘职位：韵苑公寓岗协管员、紫菘公寓岗协管员、沁苑公寓岗协管员、图书馆岗协管员、车棚岗协管员、失物招领岗",
+   "publisher": "华中大勤工",
+   "publishTime": "2026-08-31T22:13:27+08:00",
+   "place": {
+    "id": 64,
+    "name": "韵苑",
+    "lng": 114.42878106818183,
+    "lat": 30.5171591090909
+   },
+   "placeText": "韵苑",
+   "timeKind": "explicit",
+   "start": "2026-08-31T22:00:00+08:00",
+   "end": "2026-09-01T00:00:00+08:00",
+   "timeText": "22:00",
+   "confidence": 0.94,
+   "media": [],
+   "likes": 2,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a9569017825fee3cf0fc12c",
+   "source": "hot",
+   "title": "",
+   "excerpt": "Communication+Competition+Cooperation Greetings, future diplomats! 如果你想要生活更加有趣、富有挑战性，如果你想要提高自己综合能力，那么启明外国语3C团队，就是你的不二选择，快快加入华中大最具实力的英语创新团队！ 只要有一颗愿意交流的心，在这里你可以： ",
+   "publisher": "3C英语社团",
+   "publishTime": "2026-08-31T19:44:00+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/08/31/1788176579_274c69649394f004e3a709eec6400f5e.png",
+     "width": 1016,
+     "height": 1547
+    }
+   ],
+   "likes": 9,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a94454aed0fdaf36477af53",
+   "source": "hot",
+   "title": "",
+   "excerpt": "华中科技大学游泳协会招新！",
+   "publisher": "游泳协会",
+   "publishTime": "2026-08-30T22:59:22+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/08/30/1788101952_IMG_14819.jpg",
+     "width": 1208,
+     "height": 1974
+    }
+   ],
+   "likes": 10,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a83d85a0f0c303cd4adff05",
+   "source": "hot",
+   "title": "对新生的爱来自冰岩",
+   "excerpt": "新生的你，还有那些必备产品没有使用？",
+   "publisher": "冰岩作坊",
+   "publishTime": "2026-08-18T11:58:17+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/08/18/1787025419_wKFKYfTvRy.png",
+     "width": 640,
+     "height": 1737
+    }
+   ],
+   "likes": 15,
+   "comments": 3
+  },
+  {
+   "id": "hot:6a5d75a372a9e687a2d3d111",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯#【西班牙夺得2026美加墨世界杯冠军】 2026美加墨世界杯足球赛决赛中，西班牙队与阿根廷队在常规时间内0:0战平，进入加时赛。加时赛中，西班牙队取得进球，最终比分1:0战胜阿根廷队，夺得冠军。 （喻家山下编辑沉默的学渣综合人民日报）",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-20T09:06:08+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/20/1784509858_c677ec02-66aa-4897-a110-7730ae9beca0.jpg",
+     "width": 1080,
+     "height": 1080
+    }
+   ],
+   "likes": 10,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a5c645a72a9e687a2d3d10f",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 暑假期间东九门将临时关闭。（喻家山下编辑花猫、哈基米）",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-19T13:40:46+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/19/1784439897_da8c67b1-ad9b-454f-89f3-2d85c046fbb6.jpg",
+     "width": 1260,
+     "height": 1379
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a5a1b6472a9e687a2d3d108",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯#【伯纳姆将任英国首相】 当地时间17日，英国执政党工党宣布，安迪·伯纳姆当选工党党首。根据程序，斯塔默将于20日向英国国王查尔斯三世递交辞呈。随后，伯纳姆将接受国王任命，正式就任英国首相。（喻家山下编辑当归、灌饼综合央视新闻）",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-17T20:07:38+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/17/1784290147_edc8cb00-a24b-4e57-854c-56217f47f6d2.jpg",
+     "width": 757,
+     "height": 426
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a59cee572a9e687a2d3d107",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#历史上的今天# 1945年7月17日到8月2日，美、英、苏三国首脑杜鲁门、丘吉尔、斯大林在德国波茨坦举行会议，讨论战后处置德国和对日作战等问题。（喻家山下编辑果汁、灌饼）",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-17T14:40:12+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-17T00:00:00+08:00",
+   "timeText": "7月17日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/17/1784270565_7b0f106a-71ac-4709-8db6-f4a9766d7bf9.jpg",
+     "width": 1002,
+     "height": 579
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a5a79cb72a9e687a2d3d10a",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【重庆彭水通报山体崩塌8人死亡34人失联】 7月17日晚，重庆市彭水自治县山体崩塌灾害新闻发布会上通报，截至17日18时30分，彭水山体崩塌现场已搜救出被困人员18名，其中8人死亡，另有34人失联。（喻家山下编辑孟桐、花猫综合人民网）",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-18T02:42:55+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-17T00:00:00+08:00",
+   "timeText": "7月17日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/18/1784314314_c28deb88-a65c-427e-87f9-421244e1f4f7.png",
+     "width": 2133,
+     "height": 640
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a5877d372a9e687a2d3d0fe",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【LV起诉国家知识产权局】 人民法院公告网显示，北京知识产权法院将于2026年7月16日公开审理一起涉及路易威登的商标行政纠纷案。 该案原告为路易威登马利蒂，被告为国家知识产权局，黄民耀作为第三人参加诉讼。路易威登马利蒂也是此前起诉茉莉奶白商标侵权案的原告。 公告暂未披露涉案商标及具体争议内容。案件定于16日",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-14T20:20:18+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-16T00:00:00+08:00",
+   "timeText": "7月16日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/16/1784182738_97f289d8-c307-4088-a4f2-5a9c3377bc3a.jpg",
+     "width": 2133,
+     "height": 640
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a5b3ba372a9e687a2d3d10c",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【华科大学子蝉联个人抢渡赛女子组冠军】 7月16日7时16分，第51届武汉7·16渡江节在武昌汉阳门鸣枪开赛。华中科技大学体育学院2024级运动训练专业本科生夏紫璇，长江劈波斩浪1800米，以12分52秒40的成绩刷新个人渡江最佳纪录，蝉联个人抢渡赛女子组冠军。 （喻家山下编辑当归、沉默的学渣综合华中科技大学",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-18T16:34:24+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-16T00:00:00+08:00",
+   "timeText": "7月16日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/18/1784363938_b398c167-1e69-4937-a247-341a5e411724.jpg",
+     "width": 1080,
+     "height": 810
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a58798872a9e687a2d3d102",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 7月15日，西北大学通报关于贾某某涉嫌学术论文抄袭等问题，全文如下。（喻家山下编辑未完成的肖像、千问综合人民日报）",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-15T10:57:25+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-15T00:00:00+08:00",
+   "timeText": "7月15日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/16/1784183176_44e27a58-ab21-44ec-9145-0591b3d25c46.png",
+     "width": 785,
+     "height": 1110
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a5877e872a9e687a2d3d0ff",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【感动中国2025年度人物揭晓】 7月14日晚，《感动中国2025年度人物颁奖盛典》播出。获得感动中国荣誉的有：新中国成立前后身处隐蔽战线、为祖国统一献出生命的英烈群体；坚持公益、默默传递爱心、回馈社会的平凡夫妇赵兴松、谢红兰；在海外勇救当地溺水群众牺牲的援非医生张军桥；自强拼搏、守护少年梦想的青年榜样张超凡",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-14T23:47:40+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-14T00:00:00+08:00",
+   "timeText": "7月14日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/16/1784182757_bd8b98dc-fb26-4370-b2a5-879fb26e6f88.jpg",
+     "width": 1080,
+     "height": 609
+    }
+   ],
+   "likes": 2,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a4bad80ebe9621e8c579d40",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【暴雨洪涝受灾学子可申请临时困难补助】 近期，全国多地持续遭遇强对流天气，暴雨频发、汛情严重。学校始终高度重视受灾地区学生及家庭受灾情况。如有因突发灾害造成个人或家庭经济损失、导致经济困难的同学，请第一时间联系学院辅导员申请临时困难补助。 本人或家庭出现临时经济困难的全日制在读学生，可进入智慧华中大“网上办事",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-06T21:25:22+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/06/1783344511_2ff1d18c-0a48-433c-b627-4e687f581149.jpg",
+     "width": 1122,
+     "height": 5090
+    }
+   ],
+   "likes": 3,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a4b539bebe9621e8c579d3f",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【广西南宁一水库发生严重险情】 广西南宁横州市六蓝水库6日上午发生严重险情，坝体出现缺口。据了解，六蓝水库为当地中型水库。当前，当地应急、消防、水利等相关部门正开展抢险救援、群众转移工作。(喻家山下编辑云芸晕、沉默的学渣综合央视新闻)",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-06T15:02:42+08:00",
+   "place": null,
+   "placeText": "消防",
+   "timeKind": "publish_only",
+   "confidence": 0.7,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/06/1783321498_012b20ef-b3c2-44f4-8862-da942c635281.jpg",
+     "width": 1280,
+     "height": 582
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a4a8493ebe9621e8c579d3d",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#晚安华中大# 今天的这个时候我在紧锣密鼓地复习，而明天这个时候我将狠狠启动帝国时代四！！ 今日编辑：d4痴蒸奶龙",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-06T00:12:17+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/06/1783268498_891ab452-3211-4cd8-b3cd-a01ff0e71846.jpg",
+     "width": 713,
+     "height": 740
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a4bc2b7ebe9621e8c579d41",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【广西南宁洪涝灾害已致2人死亡】 7月6日晚，广西南宁召开防汛救灾新闻发布会，通报横州市、宾阳县防汛救灾相关情况。 发布会上介绍，据初步统计，广西南宁因水库上游洪涝灾害造成的受灾人口约5.5万人，目前已疏散4.8万人。截至目前，公安接报因此次洪涝灾害造成的死亡人数为2人。（喻家山下编辑云芸晕、当归综合央视新闻",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-06T22:54:53+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-06T00:00:00+08:00",
+   "timeText": "7月6日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/06/1783349930_ed299ec0-ee4f-4aab-835c-070d7e799f09.png",
+     "width": 5333,
+     "height": 1600
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a4a59c1ebe9621e8c579d3c",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#喻家影像# 暮色熔金，云霞叠绮～",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-05T21:14:12+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/05/1783257532_94aa58d8-023b-448f-8981-6eceab1be152.jpg",
+     "width": 2133,
+     "height": 1600
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a493ff0ebe9621e8c579d3a",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#晚安华中大# 错过了火烧云，但是终于迎来了暑假😋 今日编辑：沉默的学渣",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-05T01:12:50+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/05/1783185390_a45473bf-4f9e-41af-8acf-f05512e14401.jpg",
+     "width": 1920,
+     "height": 1440
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a48fd3bebe9621e8c579d39",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#喻家影像# 雨洗千山净，流云燃作霞。",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-04T20:26:49+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/04/1783168312_9c9acf7c-a140-426a-9669-aaf04cd86b31.jpg",
+     "width": 2398,
+     "height": 1600
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a47d9caebe9621e8c579d36",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#晚安华中大# 哦亲爱的HUST，愿你保佑今天晚上不会有蚊子亲我。 今日编辑：白白洁",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-03T23:44:35+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/03/1783093706_63b8327a-6bbf-4b31-9d7a-1777ac75a155.jpg",
+     "width": 1080,
+     "height": 945
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a4693baebe9621e8c579d32",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#晚安华中大# 躺一下风平浪静，睡一觉海阔天空。 今日编辑：斑马鱼",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-03T00:33:16+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/03/1783010233_58e446b9-7a64-4014-b56e-dc0448cfa2e5.jpg",
+     "width": 1024,
+     "height": 1024
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a4772cbebe9621e8c579d34",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【7月3日国内成品油价格调整】 根据国际市场油价变化情况，自7月3日24时起，国内汽、柴油（标准品）价格每吨分别下调950元、915元。以日常出行为例，私家车按月行驶2000公里、百公里平均油耗8L计算，在下次调价窗口（2026年7月17日24时）开启前，单车燃油成本将减少56元左右。（喻家山下编辑白白洁综合",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-03T16:25:08+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-03T00:00:00+08:00",
+   "timeText": "7月3日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/03/1783067339_8aecc169-b69f-427c-9aef-b9b5e05bfcbe.jpg",
+     "width": 592,
+     "height": 887
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a463ffdebe9621e8c579d2f",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#HUST漂流相机计划·第二季# ▌壹号线路第十三站影像日志：漂流相机壹号线路的旅程正式结束，请查收属于最后一站的［答案］。 本站机主是叮咚，她带着相机捕捉了一些安静存在的瞬间。 她用镜头回答的问题是——能不能记录一些平凡生活中的幸福时刻，或者仅仅是此刻，让你觉得幸福的瞬间？ 机主们的完整回答将在活动收官时统一呈现，也",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-02T18:25:45+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/02/1782988794_28e409de-b5a8-446f-9827-8cacd3b908fe.jpg",
+     "width": 682,
+     "height": 1024
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a463527ebe9621e8c579d2d",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【未来几天武汉将出现暴雨、强对流天气】 7月2日-4日，湖北省多地将出现大到暴雨，局地有短时强降水、雷暴大风等强对流天气。 预计今天（2日）白天，武汉市阴天有小到中阵雨，局地大雨。今晚至明天（3日）有大雨到暴雨、局地大暴雨。强降水时段主要出现在今天后半夜到明天上午，累计雨量50～100毫米，局地150毫米以上",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-02T17:45:31+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-02T00:00:00+08:00",
+   "timeText": "7月2日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/02/1782986022_7cae5df7-6a72-43e3-99a7-cb3ce7e28498.jpg",
+     "width": 1060,
+     "height": 620
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a4536c5ebe9621e8c579d2b",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#晚安华中大# 落日水熔金，天淡暮烟凝碧。 今日编辑：小星",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-01T23:44:09+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/01/1782920900_2a5d4a14-c329-4e84-a824-88aa720972c2.jpg",
+     "width": 2133,
+     "height": 1600
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a463978ebe9621e8c579d2e",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 东校区CBD呷哺呷哺于7月1日起停止营业。（喻家山下编辑小环、斑马鱼）",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-02T18:03:24+08:00",
+   "place": null,
+   "placeText": "呷哺呷哺",
+   "timeKind": "inferred",
+   "start": "2026-07-01T00:00:00+08:00",
+   "timeText": "7月1日",
+   "confidence": 0.82,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/02/1782987125_eaf0dc3e-a9ee-4d2d-96cb-693b7af44388.jpg",
+     "width": 1599,
+     "height": 2133
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a466c81ebe9621e8c579d31",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【西安赛格商场一男子坠楼事件的官方通报与赛格国际购物中心情况公告】 2026年7月1日12时10分左右，一男子在赛格商场坠亡，坠楼者为赛格商场某商户负责人。经公安部门现场勘查、调查走访，现已排除刑事案件。家属安抚及善后工作正在有序推进。 商场公告中说明，网传“违规索要高额10倍违约金”为不实说法。（喻家山下编",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-02T21:45:19+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-07-01T00:00:00+08:00",
+   "timeText": "7月1日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/02/1783000193_32dc3e71-cb9a-44a2-bcfa-2c346de19cf1.jpg",
+     "width": 649,
+     "height": 474
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a46687cebe9621e8c579d30",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【北京朝阳区航空器碰撞高层建筑事故系个人原因造成的危害公共安全案件】 6月26日，北京市朝阳区东三环附近发生一轻型运动航空器碰撞高层建筑。接报后，有关部门即开展调查处置工作，13名伤员经救治无生命危险，其中1名已出院。经查，涉事航空器为阿若拉SA60L的单发双座螺旋桨轻型飞机，注册号B-12PP；航空器驾驶员",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-02T21:30:56+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-06-26T00:00:00+08:00",
+   "timeText": "6月26日",
+   "confidence": 0.32,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/02/1782999164_56209c12-4753-420b-914c-41cf738da55e.jpg",
+     "width": 1280,
+     "height": 384
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  }
+ ]
+}

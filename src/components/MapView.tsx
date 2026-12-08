@@ -25,6 +25,8 @@ import { colors } from "@/styles/tokens";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
 import { cutRegion, type LngLat } from "@/map/dev/cut";
 import { LABEL_MIN_ZOOM, LABEL_STEPS, tierIndexForZoom, type LabelTier } from "@/map/labels";
+import { eventStatus, formatEventTime, statusRank, TIME_KIND_LABEL } from "@/map/events/status";
+import type { EventItem } from "@/map/events/types";
 import {
   loadMyCar,
   saveMyCar,
@@ -192,6 +194,10 @@ export default function MapView() {
   const [formQ, setFormQ] = useState("");
   const [formCat, setFormCat] = useState<Category | "">("");
   const [formTierFilter, setFormTierFilter] = useState<number | "">("");
+  // 活动：数据由 scripts/events/sync.ts 生成，前端只读 /api/events
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [showEvents, setShowEvents] = useState(false);
+  const [evSel, setEvSel] = useState<EventItem | null>(null);
   const [formSel, setFormSel] = useState<string | null>(null);
   const [formMsg, setFormMsg] = useState<string | null>(null);
   const [formUnnamed, setFormUnnamed] = useState(false);
@@ -379,6 +385,7 @@ export default function MapView() {
                           "buildings-label", "buildings-label-1", "buildings-label-2", "buildings-label-3",
                           "ways-ride", "ways-foot",
                           "pois-circle", "pois-label", "groups-label",
+                          "events-halo", "events-circle", "events-label",
                           "annotations-circle", "annotations-label"]) {
           if (m.getLayer(id)) m.moveLayer(id);
         }
@@ -574,6 +581,15 @@ export default function MapView() {
         return;
       }
       if (!boundary || !pointInPolygon([lng, lat], boundary.ring)) return;
+      // 命中活动点 → 活动卡（比楼与生活点优先：活动是「现在有事」）
+      const evHits = m.queryRenderedFeatures(ev.point, { layers: ["events-circle"] });
+      if (evHits.length) {
+        const raw = evHits[0].properties as Record<string, unknown>;
+        const found = events.find((e) => e.id === raw.id) ?? (raw as unknown as EventItem);
+        setEvSel(found);
+        setCard(null);
+        return;
+      }
       if (annotating) {
         setDraft({ lng, lat });
         return;
@@ -936,6 +952,21 @@ export default function MapView() {
   };
 
   // ---- 表单模式：读全部楼、改层级与属性 ----
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const data = (await fetch("/api/events").then((r) => r.json())) as { events?: EventItem[] };
+        if (alive) setEvents(data.events ?? []);
+      } catch {
+        if (alive) setEvents([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!devForm) return;
     let alive = true;
@@ -1621,6 +1652,28 @@ export default function MapView() {
       <div className="absolute bottom-52 right-md z-20 flex flex-col gap-sm">
         <button
           onClick={() => {
+            setShowEvents((v) => !v);
+            setShowCar(false);
+            setShowLayers(false);
+            setShowList(false);
+            setDevMode(false);
+            setAnnotating(false);
+          }}
+          aria-label="活动"
+          title="最近三天与将来要发生的事"
+          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+            showEvents ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+          }`}
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 6h16v14H4z" strokeLinejoin="round" />
+            <path d="M4 10h16M9 3v4M15 3v4" strokeLinecap="round" />
+            <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none" />
+            <circle cx="13" cy="14" r="1" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+        <button
+          onClick={() => {
             setShowCar((v) => !v);
             setCarMsg(null);
             setShowLayers(false);
@@ -1704,7 +1757,71 @@ export default function MapView() {
         </button>
       </div>
 
-      {/* 我的车：只在本机记录，不联网 */}
+      {/* 活动与热帖：只读 /api/events（数据由 pnpm events:sync 生成） */}
+      {showEvents && (() => {
+        const now = Date.now();
+        const ranked = [...events]
+          .map((e) => ({ e, status: eventStatus(e, now) }))
+          .sort((a, b) => statusRank(a.status) - statusRank(b.status)
+            || (a.e.start ?? a.e.publishTime).localeCompare(b.e.start ?? b.e.publishTime));
+        const groups: { key: string; title: string; rows: typeof ranked }[] = [
+          { key: "live", title: "正在发生", rows: ranked.filter((r) => r.status === "live") },
+          { key: "soon", title: "三天内", rows: ranked.filter((r) => r.status === "soon") },
+          { key: "later", title: "以后", rows: ranked.filter((r) => r.status === "later") },
+          { key: "unknown", title: "没写时间的热帖", rows: ranked.filter((r) => r.status === "unknown") },
+          { key: "done", title: "已经结束", rows: ranked.filter((r) => r.status === "done") },
+        ].filter((g) => g.rows.length > 0);
+        const tone = (status: string) => (status === "live" ? colors.act_live
+          : status === "soon" ? colors.act_soon
+          : status === "later" ? colors.primary : colors.act_done);
+        return (
+          <div className={`absolute bottom-52 right-16 z-30 w-[23rem] rounded-lg bg-surface shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
+            <div className="flex items-baseline justify-between px-sm pb-xs pt-sm">
+              <p className="text-xs text-text/50">活动与热帖 · {events.length} 条</p>
+              {events.length === 0 && <p className="text-[11px] text-text/40">先跑 pnpm events:sync</p>}
+            </div>
+            {groups.map((g) => (
+              <div key={g.key}>
+                <p className="border-t border-text/10 px-sm py-xs text-[11px] text-text/40">
+                  {g.title} · {g.rows.length}
+                </p>
+                <ul>
+                  {g.rows.slice(0, g.key === "unknown" || g.key === "done" ? 4 : 8).map(({ e, status }) => (
+                    <li key={e.id}>
+                      <button
+                        onClick={() => {
+                          setEvSel(e);
+                          if (e.place) {
+                            map.current?.flyTo({
+                              center: [e.place.lng, e.place.lat],
+                              zoom: Math.max(map.current.getZoom(), 16),
+                            });
+                          }
+                        }}
+                        className="flex w-full items-start gap-sm border-b border-text/5 px-sm py-xs text-left last:border-b-0 active:bg-text/5"
+                      >
+                        <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: tone(status) }} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm text-text">
+                            {e.title?.trim() || e.excerpt.slice(0, 26) || "（只有图片）"}
+                          </span>
+                          <span className="block truncate text-xs text-text/45">
+                            {e.place ? e.place.name : "没落到地点"}
+                            {formatEventTime(e) && ` · ${formatEventTime(e)}`}
+                            {e.timeKind !== "explicit" && ` · ${TIME_KIND_LABEL[e.timeKind]}`}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
+      {/* 我的车：只记在这台设备，不联网 */}
       {showCar && (
         <div className={`absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <p className="px-sm pb-xs text-xs text-text/50">我的车 · 只记在这台设备</p>
@@ -2765,6 +2882,65 @@ export default function MapView() {
       )}
 
       {/* 建筑 / 生活点信息卡 */}
+      {/* 活动卡：时间带着「有多可信」的标注，不把推算写成官方 */}
+      {evSel && (
+        <div className={`absolute inset-x-md top-32 z-40 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10 ${CARD_SCROLL}`}>
+          <div className="flex items-start gap-sm">
+            <span className="mt-xs h-3 w-3 shrink-0 rounded-full ring-1 ring-text/20"
+              style={{ background: eventStatus(evSel) === "live" ? colors.act_live
+                : eventStatus(evSel) === "soon" ? colors.act_soon
+                : eventStatus(evSel) === "later" ? colors.primary : colors.act_done }} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-text">{evSel.title || "（没有标题）"}</p>
+              <p className="mt-xs text-xs text-text/50">
+                {evSel.place ? evSel.place.name : "没落到地点"}
+                {evSel.room ? ` · ${evSel.room}` : ""}
+                {formatEventTime(evSel) ? ` · ${formatEventTime(evSel)}` : ""}
+              </p>
+              <p className="mt-xs text-[11px] text-text/40">
+                时间：{TIME_KIND_LABEL[evSel.timeKind]}
+                {" · "}{evSel.source === "badminton" ? "羽球场地" : "Hustoday 热帖"}
+                {evSel.publisher ? ` · ${evSel.publisher}` : ""}
+                {" · "}把握 {Math.round(evSel.confidence * 100)}%
+              </p>
+              {evSel.excerpt && (
+                <p className="mt-xs line-clamp-4 text-xs leading-relaxed text-text/60">{evSel.excerpt}</p>
+              )}
+              {evSel.timeKind !== "explicit" && (
+                <p className="mt-xs text-[11px] text-text/35">
+                  这个时间不是正文原话，别当官方报名时间用
+                </p>
+              )}
+            </div>
+            <button onClick={() => setEvSel(null)} aria-label="关闭" className="text-text/40">×</button>
+          </div>
+          {evSel.place && (
+            <div className="mt-md flex gap-sm">
+              <button
+                onClick={() => {
+                  const p = evSel.place as { lng: number; lat: number; name: string };
+                  setEnd({ lng: p.lng, lat: p.lat, label: p.name });
+                  setEvSel(null);
+                }}
+                className="flex-1 rounded-md bg-primary py-sm text-sm text-primary-fg"
+              >
+                导航到这个地点
+              </button>
+              <button
+                onClick={() => {
+                  const p = evSel.place as { lng: number; lat: number; name: string };
+                  setStart({ lng: p.lng, lat: p.lat, label: p.name });
+                  setEvSel(null);
+                }}
+                className="rounded-md border border-text/15 px-md py-sm text-sm text-text/70"
+              >
+                从这里出发
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {card && (
         <div className={`absolute inset-x-md top-32 z-30 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10 ${CARD_SCROLL}`}>
           <div className="flex items-start gap-sm">
