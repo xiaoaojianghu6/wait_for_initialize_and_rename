@@ -25,7 +25,7 @@ execFileSync("pnpm", ["tokens:gen"], { cwd: root, stdio: "inherit" });
 execFileSync("pnpm", ["campus:build"], { cwd: root, stdio: "inherit" });
 
 // 核对产出：缺文件或数字明显不对就报错，别让 demo 带着坏数据起跑
-const need = ["graph.json", "places.json", "buildings.json", "boundary.json"];
+const need = ["graph.json", "places.json", "buildings.json", "boundary.json", "group-labels.json"];
 for (const f of need) {
   if (!existsSync(join(root, "campus", f))) {
     console.error(`seed: 缺少 campus/${f}`);

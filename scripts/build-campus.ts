@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
 import { CATEGORIES, categorize, poiFromTags, type Category } from "../src/map/category";
-import { parseLabelsConfig, pickGroupOwner, tierForBuilding } from "../src/map/labels";
+import { parseLabelsConfig, tierForBuilding } from "../src/map/labels";
 import { deleteScope } from "../src/map/dev/edits";
 import { POI_LABELS } from "../src/map/category";
 import polygonClipping from "polygon-clipping";
@@ -1125,23 +1125,32 @@ async function main() {
   }
   let groupedNames = 0;
   let groupedHidden = 0;
+  const groupLabels: { name: string; lng: number; lat: number }[] = [];
   for (const [nm, list] of byName) {
     if (list.length < 2) continue;
-    const owner = pickGroupOwner(list.map((v) => v.c));
     groupedNames++;
-    list.forEach((v, i) => {
-      const bp = v.b.properties as unknown as BuildingProps;
-      if (i === owner) {
-        bp.labelOwner = true;
-        if (bp.labelTier === 2 && nm) bp.labelTier = 1;
-      } else {
-        bp.labelTier = 99; // 99 不落在 14/16/18 任何一层，等于不画字
-        groupedHidden++;
-      }
+    // 名字画在整片的几何中心，不挂在任何一栋楼上：挂在某栋楼上会因为那栋楼
+    // 偏心而看着像那栋楼的名字。楼本身一律不画字（tier 99），
+    // 由单独的 group-labels 图层在每个群组的重心写一次。
+    let gx = 0;
+    let gy = 0;
+    for (const v of list) {
+      gx += v.c[0];
+      gy += v.c[1];
+    }
+    groupLabels.push({
+      name: nm,
+      lng: Number((gx / list.length).toFixed(6)),
+      lat: Number((gy / list.length).toFixed(6)),
     });
+    for (const v of list) {
+      const bp = v.b.properties as unknown as BuildingProps;
+      bp.labelTier = 99; // 99 不落在 14/16/18 任何一层，等于不画字
+      groupedHidden++;
+    }
   }
   if (groupedNames) {
-    console.log(`同名楼 ${groupedNames} 组：每组只画一次名字，共少画 ${groupedHidden} 个重复楼名`);
+    console.log(`同名楼 ${groupedNames} 组：名字画在整片重心，共 ${groupedHidden} 栋不再各画一遍`);
   }
 
   // ---- 写盘 ----
@@ -1166,6 +1175,17 @@ async function main() {
     : bbox;
 
   mkdirSync(outDir, { recursive: true });
+  writeFileSync(
+    join(outDir, "group-labels.json"),
+    JSON.stringify({
+      type: "FeatureCollection",
+      features: groupLabels.map((g) => ({
+        type: "Feature",
+        properties: { name: g.name },
+        geometry: { type: "Point", coordinates: [g.lng, g.lat] },
+      })),
+    }),
+  );
   writeFileSync(
     join(outDir, "graph.json"),
     JSON.stringify({

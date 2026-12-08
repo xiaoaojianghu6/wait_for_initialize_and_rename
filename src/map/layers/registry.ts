@@ -232,6 +232,35 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
       },
     ],
   },
+  {
+    id: "groups",
+    label: "群组名",
+    group: "campus",
+    defaultVisible: true,
+    dataUrl: "/api/group-labels",
+    layers: [
+      {
+        id: "groups-label",
+        type: "symbol",
+        source: "groups",
+        minzoom: 14,
+        layout: {
+          // 一个点就是一个群组名，点落在这一片楼的几何中心
+          "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 14, 11, 18, 15] as never,
+          "text-max-width": 8,
+          "text-allow-overlap": false,
+        },
+        paint: {
+          "text-color": colors.text,
+          "text-halo-color": colors.primary_fg,
+          "text-halo-width": 1.8,
+          "text-opacity": 0.9,
+        },
+      },
+    ],
+  },
 ];
 
 /**
