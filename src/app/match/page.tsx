@@ -15,7 +15,7 @@ import { EditProfileScreen } from "./edit";
 import { HomeScreen, NEW_IDENTITY } from "./home";
 import { PublishWizard } from "./publish";
 import { ResultsScreen } from "./results";
-import { Avatar, Icon, Sheet } from "./ui";
+import { Avatar, Icon, Sheet, typeScale } from "./ui";
 
 type Screen = "home" | "edit" | "publish" | "results";
 
@@ -213,11 +213,11 @@ export default function MatchPage() {
       {screen === "home" && (
         <>
           <header className="sticky top-0 z-10 flex items-center justify-between bg-surface px-md py-sm">
-            <h1 className="text-base font-medium">人和</h1>
+            <h1 className={typeScale.title}>Match</h1>
             <button
               type="button"
               onClick={() => setIdentityOpen(true)}
-              className="flex items-center gap-xs rounded-full border border-text/10 bg-card px-sm py-xs text-xs text-text/60"
+              className="flex items-center gap-xs rounded-md border border-text/10 bg-card px-sm py-xs text-xs leading-4 text-text/60"
             >
               <Icon name="switch" className="h-4 w-4" />
               切换身份
@@ -288,7 +288,7 @@ export default function MatchPage() {
           className={`fixed inset-x-0 bottom-20 z-30 mx-auto max-w-[28rem] px-md`}
         >
           <p
-            className={`rounded-md px-sm py-sm text-xs shadow-sm ${
+            className={`rounded-md px-sm py-sm text-xs leading-4 ${
               notice.error ? "bg-danger text-primary-fg" : "bg-text text-primary-fg"
             }`}
           >
@@ -308,11 +308,11 @@ export default function MatchPage() {
                 <button
                   type="button"
                   onClick={() => switchIdentity(profile.id)}
-                  className={`flex w-full items-center gap-sm rounded-md px-sm py-xs text-left ${
+                  className={`flex min-h-14 w-full items-center gap-sm rounded-md px-sm text-left ${
                     profile.id === viewer ? "bg-primary/10" : ""
                   }`}
                 >
-                  <Avatar id={profile.id} name={profile.name} size="sm" />
+                  <Avatar id={profile.id} name={profile.name} />
                   <span className="min-w-0 flex-1 truncate text-sm">
                     {profile.name}
                     <span className="text-text/50">
@@ -327,9 +327,9 @@ export default function MatchPage() {
               <button
                 type="button"
                 onClick={() => switchIdentity(NEW_IDENTITY)}
-                className="flex w-full items-center gap-sm rounded-md px-sm py-xs text-left text-sm text-primary"
+                className="flex min-h-14 w-full items-center gap-sm rounded-md px-sm text-left text-sm text-primary"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-primary">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-primary">
                   <Icon name="plus" className="h-4 w-4" />
                 </span>
                 换成新身份（空白）

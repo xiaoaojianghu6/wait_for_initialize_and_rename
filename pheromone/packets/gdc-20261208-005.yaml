@@ -1,0 +1,164 @@
+# 人和层界面打磨包：接替 003（信息架构、打分、数据模型、语义通道全部沿用 003，本包只改呈现）。
+# 003 的入口名、卡片画法和视觉规则在本包被改写：入口和页签改英文，Message 页改成两张卡复用，
+# 我自己发的条目默认只显示标题，视觉按轻社交 App 的规则收敛。
+packet_id: "gdc-20261208-005"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-08T21:25:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "dsh"
+supersedes: "gdc-20261208-003"
+
+goal: "人和界面往高级感打磨：Message 页不再堆信息，只放两张卡（信息卡、条目卡）并到处复用；我自己发的条目默认只显示标题，点开才看详情；入口与页签改英文 Match / Message / Map；视觉按轻社交 App 的规则收敛，让页面不臃肿、更好看。"
+
+decision:
+  what: "信息架构沿用 003（首屏信息卡加三入口、四步发布、Message 两段），只改呈现。命名：底部页签 Map / Match；首页两个入口 Match（发一条，找人）和 Message（人选与申请）；首页、发布向导、Message 页的标题都跟入口名。卡片只做两张并到处复用，不按场景各画一套：PersonCard（对方是谁）和 ItemCard（对方发的条目，按他写的原样放）；候选卡等于对方信息卡加对方条目卡，场景只决定信息卡要不要放标签和自我介绍（组队这类和人有关的才放，失物招领和场地转让只放头像名字年级专业）；申请卡同样复用这两张卡。我自己发的条目是列表行，56 高，默认只有标题，右侧箭头展开详情和操作（200ms 过渡，收起时详情不可聚焦、不可读屏）。候选卡去掉联系方式闸门那一行，只在撮合成功后才显示联系方式。视觉规则：字号只有 12 / 14 / 16 / 20 四档，字重只有 400 / 500；全站零投影，分隔只用 1px 描边和底色微差；卡片圆角 16、内嵌块和标签圆角 8；头像 40（首屏大头像 64）并用页面底色挖一圈；小标签最多 3 个、多的收成 +N，全用中性灰，颜色只留给头像；自我介绍左边缘对齐名字；卡片间距 12；底部页签高 64、图标 24、选中态主色 10% 胶囊底；英文标签字距 0.02em；按钮按下态 150ms 缩到 0.98；图标线宽统一 1.5。颜色仍只派生自 design/tokens，不新增色值。"
+  why: "william 原话：有一些细节，要往高级感去优化，首先例如，底下两个，地图/匹配，为什么不改成map/match?类似这种，然后发布和信息结果叫match/message，然后message里面不要信息太冗杂了，建议改成这样，比如失物招领，直接放对方的招领卡（发布的匹配，别人咋写的咋放）看电影啥的这种和人有关的，直接放对方信息卡+电影发布卡，类似的，其他的都是这样，你不要单独去做，按照卡片的形式，复用啊，然后不要自己的发布卡不要显示详情，显示标题就行了（可以展开，但默认不展开）这样页面就不会臃肿，信息太多，我们的核心还是想让UI更好看一点，你可以去参考例如Boujour！等轻社交软件他们内部，就很好看！去学习，模仿做高级一点。调研结论：卡片圆角 16、左右内边距 16、卡片间距 8 到 12（Material 3 Cards）；分隔用 1px 描边不用阴影（Ant Design Mobile Card）；人物卡头像 40、名字 17、身份 13、meta 12、整行 72（Apple HIG 与 Material 3 Lists）；正文左边缘对齐头像右缘；同质条目退回列表行，只有对方条目用卡片（NN/g Cards）；折叠展开 200 到 250ms、层级最多 3（NN/g 渐进式披露、Material 3 Motion）；字号只留四档、字重只用 400 / 500 / 700；底部页签高 64、图标 24、标签 12、间距 4、选中态主色（Material 3 Navigation bar、Apple Tab bars）；一屏加粗或变色不超过 5 处、用底色微差代替分割线。Bonjour! 公开资料没有色值和字号规范，只读出行为：个人描述可展开且带动画、帖子正文对齐头像与描述、分割线与边框样式统一、顶部标题因毛玻璃被删、点赞 icon 放大。"
+
+assumptions:
+  - id: "A1"
+    claim: "我自己发的条目默认只显示标题，详情和操作要点开才看。"
+    status: "believed"
+  - id: "A2"
+    claim: "两张卡（信息卡、条目卡）覆盖候选、申请、我的条目三种位置，没有按场景另画一套。"
+    status: "believed"
+  - id: "A3"
+    claim: "入口与页签用英文短词（Map / Match / Message）不影响理解，william 要的就是这个。"
+    status: "believed"
+  - id: "A4"
+    claim: "字号四档、字重两档、零投影、中性灰标签会让界面显得克制高级。"
+    status: "believed"
+  - id: "A5"
+    claim: "界面仍不显示匹配分数、逐条理由和被拦候选，只在撮合成功后显示联系方式。"
+    status: "believed"
+  - id: "A6"
+    claim: "界面颜色只用令牌派生（bg-card、bg-tint-*、primary、text、danger），不改 design/tokens。"
+    status: "believed"
+  - id: "A7"
+    claim: "失物招领和场地转让的候选卡不放对方的标签和自我介绍，只放对方发的条目。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "每个场景各画一套候选卡（失物招领卡、电影卡、场地卡）"
+    why_rejected: "william 明确要求按卡片形式复用，不要单独去做。"
+  - option: "我自己发的条目默认展开详情"
+    why_rejected: "william 明确要求只显示标题，默认不展开，页面才不臃肿。"
+  - option: "小标签用八个浅分类色上色"
+    why_rejected: "调研建议，但一屏变色会超过 5 处；颜色只留给头像，其余用中性灰。"
+  - option: "卡片加轻投影提升层次"
+    why_rejected: "仓库没有阴影令牌，全站零投影，层次靠描边和底色微差。"
+  - option: "保留候选卡上的联系方式闸门提示行"
+    why_rejected: "信息冗杂；撮合成功后直接显示联系方式就够了。"
+
+evidence:
+  files:
+    - path: "src/app/match/cards.tsx"
+      role: "exists"
+      note: "两张卡：PersonCard、ItemCard，以及我自己条目的列表行 MyItemRow"
+    - path: "src/app/match/results.tsx"
+      role: "exists"
+      note: "Message 页：我的条目列表行、候选卡、申请卡都由 cards.tsx 拼出"
+    - path: "src/app/match/home.tsx"
+      role: "exists"
+      note: "信息卡平涂头带、中性灰标签、Match / Message 两个入口"
+    - path: "src/app/match/ui.tsx"
+      role: "exists"
+      note: "typeScale 四档字号、tag 中性灰标签、头像尺寸与描边、零投影按钮按下态"
+    - path: "src/app/match/page.tsx"
+      role: "exists"
+      note: "首页标题 Match，身份面板行高 56"
+    - path: "src/app/match/publish.tsx"
+      role: "exists"
+      note: "发布向导标题改 Match，四步不变"
+    - path: "src/matching/scenes/index.ts"
+      role: "exists"
+      note: "SceneConfig 加 personLead：组队才在信息卡里放标签和自我介绍"
+    - path: "src/components/TabBar.tsx"
+      role: "exists"
+      note: "页签改 Map / Match，高 64、图标 24、选中态主色胶囊底"
+    - path: "docs/STATUS.md"
+      role: "exists"
+      note: "匹配页说明改成新命名与两张卡复用"
+  commits: []
+  prs:
+    - "https://github.com/xiaoaojianghu6/wait_for_initialize_and_rename/pull/7"
+
+progress:
+  done:
+    - "调研：Material 3 卡片、列表、导航栏、动效；Apple HIG 人物行与标签栏；NN/g 卡片与渐进式披露；Ant Design Mobile 卡片描边；Bonjour! 的行为线索"
+    - "两张卡落地：信息卡、条目卡、我的条目列表行，候选卡和申请卡全部复用"
+    - "命名改英文：页签 Map / Match，入口 Match / Message，页面标题跟入口名"
+    - "视觉规则落地：字号四档、字重两档、零投影、圆角 16 / 8、头像 40、标签上限 3、卡片间距 12、页签 64、图标线宽 1.5"
+    - "Playwright 55 项断言全过：首屏与结果页字号字重合规、无投影、圆角与头像尺寸、条目行默认收起且高度为 0、失物招领候选卡不放自我介绍、看电影候选卡有信息卡和发布卡、自我介绍对齐名字、候选卡间距 12、无分数无相似度无被拦、四步发布、控制台无报错"
+    - "pnpm typecheck 通过"
+  not_done:
+    - "界面观感只核对了结构与计算样式，没有人工看图（当前模型不接收图片）"
+    - "轻社交 App 的微交互（点赞放大、描述展开动画）没有做"
+    - "URL 同步与硬件返回键"
+    - "合入 feat/mvp-map 的 PR（PR #7 目标分支就是它）"
+
+known_mismatches:
+  - "调研规则说正文左边缘对齐头像右缘（40）；实现里对齐的是名字左缘（头像 40 加间距 8 = 48），这样正文和名字在同一列，视觉上更整。"
+  - "调研规则说字重可用 400 / 500 / 700；实现只用 400 / 500，没有用 700。"
+
+risks:
+  - "两个窗口各起一个 dev server 会抢 3000：Next 遇到端口被占会自动顺延到下一个端口。仓库现在的约定是两个工作区合成一个服务（默认 3000，被占自动往后找），人和窗口的 worktree 已合入 feat/mvp-map 的全部提交，可以直接起这个服务。"
+  - "字号只有四档，以后想加介于两档之间的字号要先改 ui.tsx 的 typeScale，不要在组件里写 text-[13px]。"
+  - "小标签上限 3 个是我按克制定的，william 觉得不够可以调 MAX_TAGS。"
+  - "收起状态的详情仍在文档里（高度 0、inert），读屏和键盘不可达，但打印或复制整页文本会带上。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/packets/gdc-20261208-005.yaml"
+    - "pheromone/leases.yaml"
+    - "src/app/match/cards.tsx"
+    - "src/app/match/ui.tsx"
+    - "law/UPLOAD.md"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "我的条目列表行收起时详情折叠成 0 行。"
+      check:
+        kind: "contains"
+        path: "src/app/match/cards.tsx"
+        pattern: "grid-rows-\\[0fr\\]"
+    - assumption_id: "A2"
+      how: "结果页应从 cards.tsx 引入两张卡和列表行。"
+      check:
+        kind: "contains"
+        path: "src/app/match/results.tsx"
+        pattern: "from \"./cards\""
+    - assumption_id: "A3"
+      how: "页签标签是英文 Map / Match。"
+      check:
+        kind: "contains"
+        path: "src/components/TabBar.tsx"
+        pattern: "label: \"Map\""
+    - assumption_id: "A4"
+      how: "界面代码不应出现越档字号、越档字重和投影。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "text-lg|text-2xl|font-semibold|shadow-"
+    - assumption_id: "A5"
+      how: "界面代码不应引用分数、被拦字段和拦截字样。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "\\.score|blockedBy|被拦|拦截"
+    - assumption_id: "A6"
+      how: "界面代码不应写六位 hex 色值。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "#[0-9a-fA-F]{6}"
+    - assumption_id: "A7"
+      how: "场景配置里只有组队把信息卡放开。"
+      check:
+        kind: "contains"
+        path: "src/matching/scenes/index.ts"
+        pattern: "personLead"
+
+notes_for_humans: "人和界面打磨包，接替 003。PR 目标分支 feat/mvp-map（PR #7）。端口：两个工作区合成一个服务，默认 3000，被占自动往后找。"
