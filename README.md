@@ -54,12 +54,12 @@ product/       PRD；可选的流程图与原型图
 ```bash
 pnpm i          # 装依赖
 pnpm seed       # 离线构建校园数据（建筑/路网/地点/POI），核对关键数字
-pnpm demo       # 起开发服务器（默认 3100，被占自动往后找），打印三条演示深链
+pnpm demo       # 起开发服务器（默认 3000，被占自动往后找），打印四条演示深链
 pnpm annotations:export  # 把地图上标的点导出成 yaml，确认后合并进 campus/pois.yaml
 ```
 
-访问 `http://localhost:3100`。手机同 Wi-Fi 用 `pnpm dev --hostname 0.0.0.0 --port 3100`
-后访问 `http://<局域网IP>:3100`。演示深链形如
+访问 `http://localhost:3000`。手机同 Wi-Fi 用 `pnpm dev --hostname 0.0.0.0 --port 3000`
+后访问 `http://<局域网IP>:3000`。演示深链形如
 `/?from=南大门&to=南二舍电动车充电棚`，打开即预设起终点并算路线。
 
 生产构建：`pnpm build && pnpm start`。
@@ -78,7 +78,7 @@ pnpm dev --port 3000   # 打开 http://localhost:3000/match
 - 室内教室级导航未做（学校平面图锁在 ArcGIS token 后）；东九楼 A/B/C/D 只有别名无栋级轮廓
 - 标注匿名自报，未接统一认证；运行时标注存 `campus/annotations.json`（不进 git）
 - 喻家湖那块（附中正上方）靠开发者模式标线裁的，裁切线在 `campus/cuts.json`，改线要重跑 `pnpm campus:build`
-- 两个工作区各起一个服务时（地利 3100 / 人和 3000），开发者模式的改动只落在起服务那个目录；
+- 人和与地利在同一分支、同一个服务里；开发者模式的改动只会落在起服务那个仓库目录（面板上写着是哪个）；
   面板顶部会显示目标目录，`/api/health` 返回 `{app:"dili", root:"云端仓库"}`，用它确认端口上是哪个应用
 
 `scripts/run-check.sh` 只检查信息素包与租约，与应用是否可运行无关，不是部署步骤。

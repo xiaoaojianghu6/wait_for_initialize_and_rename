@@ -821,8 +821,10 @@ async function main() {
 
   // ---- 人工修订单 ----
   // campus/edits.yaml：开发者模式里改的名字、隐藏掉或删掉的点都落在这里。
-  // 每次构建重新应用，所以重跑 campus:build 不会把改动冲掉；
-  // 想撤销就删掉对应那条再重建。
+  // 每次构建重新应用，所以重跑 campus:build 不会把改动冲掉；想撤销就删掉对应那条。
+  //
+  // 匹配按 id（places.json 的数字 id 或 buildings.json 的 way/relation id）或名字。
+  // 名字一改，同名的地点与建筑一起改——搜索列表和地图文字不能各说各话。
   type EditEntry = {
     action: "rename" | "hide" | "delete";
     target: { id?: number | string; name?: string };
@@ -846,41 +848,56 @@ async function main() {
     : [];
   const editLog: string[] = [];
   const editMiss: string[] = [];
-  const matches = (t: EditEntry["target"]) => {
-    const out: { kind: "place" | "building"; name: string; index: number }[] = [];
-    places.forEach((p, i) => {
-      const hit = t.id !== undefined ? String(p.id) === String(t.id) : p.name === t.name;
-      if (hit) out.push({ kind: "place", name: p.name, index: i });
-    });
-    buildings.forEach((b, i) => {
-      const bp = b.properties as unknown as BuildingProps;
-      const hit = t.id !== undefined ? bp.id === String(t.id) : bp.name === t.name;
-      if (hit) out.push({ kind: "building", name: bp.name ?? bp.id, index: i });
-    });
-    return out;
-  };
+
   for (const e of edits) {
     if (!e || !e.target) continue;
-    const hits = matches(e.target);
-    if (!hits.length) {
+    const wantId = e.target.id !== undefined && e.target.id !== null && e.target.id !== "";
+    const wantName = e.target.name;
+    const idHit = (id: number | string) => wantId && String(id) === String(e.target.id);
+
+    // 先收集命中的名字：id 直接命中，或者名字命中
+    const names = new Set<string>();
+    let found = 0;
+    for (const p of places) {
+      if (idHit(p.id) || (!wantId && wantName !== undefined && p.name === wantName)) {
+        names.add(p.name);
+        found++;
+      }
+    }
+    for (const b of buildings) {
+      const bp = b.properties as unknown as BuildingProps;
+      if (idHit(bp.id) || (!wantId && wantName !== undefined && bp.name === wantName)) {
+        if (bp.name) names.add(bp.name);
+        found++;
+      }
+    }
+    if (!found) {
       editMiss.push(`${e.action} ${e.target.id ?? e.target.name}`);
       continue;
     }
-    // 改名同时改到地点与同名建筑，搜索列表和地图文字才不会各说各话
-    for (const hit of hits) {
-      if (e.action === "rename") {
-        if (!e.to) continue;
-        if (hit.kind === "place") places[hit.index].name = e.to;
-        else (buildings[hit.index].properties as unknown as BuildingProps).name = e.to;
-        editLog.push(`改名 ${hit.name} → ${e.to}`);
-      } else {
-        // hide 与 delete 对输出没区别（都不出现在地图和搜索里），
-        // 分开记是为了以后能把 hide 的点再放出来
-        if (hit.kind === "place") places.splice(hit.index, 1);
-        else buildings.splice(hit.index, 1);
-        editLog.push(`${e.action === "hide" ? "隐藏" : "删除"} ${hit.name}`);
+
+    if (e.action === "rename") {
+      if (!e.to) continue;
+      for (const old of names) {
+        for (const p of places) if (p.name === old) p.name = e.to;
+        for (const b of buildings) {
+          const bp = b.properties as unknown as BuildingProps;
+          if (bp.name === old) bp.name = e.to;
+        }
+        editLog.push(`改名 ${old} → ${e.to}`);
       }
+      continue;
     }
+
+    // 隐藏与删除：从输出里去掉（地图与搜索都不再出现），分开记是为了以后能把隐藏的放回来
+    for (let i = places.length - 1; i >= 0; i--) {
+      if (names.has(places[i].name) || idHit(places[i].id)) places.splice(i, 1);
+    }
+    for (let i = buildings.length - 1; i >= 0; i--) {
+      const bp = buildings[i].properties as unknown as BuildingProps;
+      if ((bp.name && names.has(bp.name)) || idHit(bp.id)) buildings.splice(i, 1);
+    }
+    editLog.push(`${e.action === "hide" ? "隐藏" : "删除"} ${[...names].join("、") || e.target.id}`);
   }
 
   // ---- 楼名显示层级 ----
