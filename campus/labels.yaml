@@ -8,16 +8,19 @@
 tiers:
   - zoom: 14
     note: 一进来就看得到：上课、吃饭、办事、回宿舍要找的地方
-    categories: [teaching, college, canteen, public, dorm]
+    categories:
+      - teaching
+      - college
+      - canteen
+      - public
+      - dorm
   - zoom: 16
     note: 放大一些再出现：体育馆、操场、教职工住宅
-    categories: [sports, staff]
+    categories:
+      - sports
+      - staff
   - zoom: 18
     note: 凑近了才出现：其他、以及所有没名字的楼
-    categories: [other]
-
-# 单栋覆盖：楼名 → 层级对应 zoom（14 / 16 / 18）。
-# 开发者模式里对某栋调的层级也会写到这里。
+    categories:
+      - other
 overrides: {}
-#  光谷体育馆: 14
-#  喻园餐厅: 14

@@ -143,6 +143,7 @@ export default function MapView() {
       | { kind: "edit"; key: string; label: string; entry: Record<string, unknown> }
       | { kind: "cut"; key: string; label: string; from: [number, number]; to: [number, number] }
       | { kind: "remove"; key: string; label: string; ts: string }
+      | { kind: "label"; key: string; label: string; name: string; tier: number | null }
     )[]
   >([]);
   /** 开发者模式面板里当前在哪个页：裁剪 / 地点 / 显示 */
@@ -162,6 +163,13 @@ export default function MapView() {
   const [devPos, setDevPos] = useState<{ from: [number, number] | null; to: [number, number] | null }>({
     from: null,
     to: null,
+  });
+  /** 新增地点：点了「新增一个点」之后，下一次点地图就是它的位置 */
+  const [devAdd, setDevAdd] = useState<{ on: boolean; at: [number, number] | null; name: string; cat: string }>({
+    on: false,
+    at: null,
+    name: "",
+    cat: "parcel",
   });
   const [devEdits, setDevEdits] = useState<
     {
@@ -446,6 +454,12 @@ export default function MapView() {
         return;
       }
       if (devMode && devTab === "place" && devBoxOn) return;
+      if (devMode && devTab === "place" && devAdd.on) {
+        // 新增地点：点哪就是哪，位置进了面板再填名字和归类
+        setDevAdd((a) => ({ ...a, at: [lng, lat] }));
+        setDevMsg(null);
+        return;
+      }
       if (devMode && devTab === "place") {
         // 地点页：点谁选中谁，改名/属性/移动都针对它
         const poi = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
@@ -743,6 +757,9 @@ export default function MapView() {
           cuts: devQueue
             .filter((i) => i.kind === "cut")
             .map((i) => ({ from: i.from, to: i.to })),
+          labels: devQueue
+            .filter((i) => i.kind === "label")
+            .map((i) => ({ name: i.name, tier: i.tier })),
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -1475,6 +1492,75 @@ export default function MapView() {
                   {devBoxOn ? "框选中：在地图上拖一个矩形" : "框选多个点"}
                 </button>
               </div>
+              <div className="mt-sm border-t border-text/10 px-sm pt-sm">
+                <div className="flex items-center gap-sm">
+                  <button
+                    onClick={() => {
+                      setDevAdd((a) => ({ on: !a.on, at: a.on ? null : a.at, name: a.name, cat: a.cat }));
+                      setDevMsg(null);
+                    }}
+                    className={`rounded-md px-sm py-xs text-xs ${
+                      devAdd.on ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                    }`}
+                  >
+                    {devAdd.on ? "新增中：点地图选位置" : "新增一个点"}
+                  </button>
+                  {devAdd.on && (
+                    <span className="text-xs text-text/50">
+                      {devAdd.at ? `${devAdd.at[0].toFixed(5)}, ${devAdd.at[1].toFixed(5)}` : "还没点位置"}
+                    </span>
+                  )}
+                </div>
+                {devAdd.on && (
+                  <div className="mt-xs space-y-xs">
+                    <input
+                      value={devAdd.name}
+                      onChange={(e) => setDevAdd((a) => ({ ...a, name: e.target.value }))}
+                      placeholder="这里叫什么（如：韵苑三栋菜鸟驿站）"
+                      className="w-full rounded-md px-xs py-xs text-xs ring-1 ring-text/15"
+                    />
+                    <div className="flex flex-wrap gap-xs">
+                      {POI_CATEGORIES.map((c) => (
+                        <button
+                          key={c}
+                          onClick={() => setDevAdd((a) => ({ ...a, cat: c }))}
+                          className={`rounded px-xs py-1 text-xs ${
+                            devAdd.cat === c ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/60"
+                          }`}
+                        >
+                          {POI_LABELS[c]}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      disabled={!devAdd.at || !devAdd.name.trim()}
+                      onClick={() => {
+                        const at = devAdd.at;
+                        if (!at || !devAdd.name.trim()) return;
+                        setDevQueue((q) => [
+                          ...q,
+                          {
+                            kind: "edit",
+                            key: `add-${Date.now()}`,
+                            label: `新增「${devAdd.name.trim()}」（${POI_LABELS[devAdd.cat as PoiCategory]}）`,
+                            entry: {
+                              action: "add",
+                              name: devAdd.name.trim(),
+                              coords: at,
+                              category: devAdd.cat,
+                            },
+                          },
+                        ]);
+                        setDevAdd({ on: false, at: null, name: "", cat: "parcel" });
+                        setDevMsg("已加入待保存");
+                      }}
+                      className="w-full rounded-md bg-primary px-sm py-xs text-xs text-primary-fg disabled:opacity-40"
+                    >
+                      加入待保存
+                    </button>
+                  </div>
+                )}
+              </div>
               {devMulti.length > 0 && (
                 <div className="mt-xs rounded-lg bg-text/[0.03] px-sm py-sm">
                   <p className="text-xs text-text/70">框到 {devMulti.length} 个点</p>
@@ -1632,9 +1718,59 @@ export default function MapView() {
                 <li>16 级：体育、教职工住宅（78 栋）</li>
                 <li>18 级：其他、所有没名字的（422 栋）</li>
               </ul>
-              <p className="px-sm pt-sm text-xs text-text/50">
-                要按单栋调，在 labels.yaml 的 overrides 里写「楼名: 14」，然后重跑 pnpm campus:build。
-              </p>
+              <div className="mt-sm border-t border-text/10 px-sm pt-sm">
+                <p className="text-xs text-text/60">
+                  单栋调整
+                  {devSel?.name ? `「${devSel.name}」` : "（先在地点页选中一栋楼）"}
+                </p>
+                <div className="mt-xs flex flex-wrap gap-xs">
+                  {[14, 16, 18].map((tier) => (
+                    <button
+                      key={tier}
+                      disabled={!devSel?.name}
+                      onClick={() => {
+                        const name = devSel?.name?.trim();
+                        if (!name) return;
+                        setDevQueue((q) => [
+                          ...q,
+                          {
+                            kind: "label",
+                            key: `label-${name}-${tier}-${Date.now()}`,
+                            label: `「${name}」楼名 ${tier} 级显示`,
+                            name,
+                            tier,
+                          },
+                        ]);
+                        setDevMsg("已加入待保存");
+                      }}
+                      className="rounded-md px-sm py-xs text-xs ring-1 ring-text/15 text-text/70 disabled:opacity-40"
+                    >
+                      {tier} 级
+                    </button>
+                  ))}
+                  <button
+                    disabled={!devSel?.name}
+                    onClick={() => {
+                      const name = devSel?.name?.trim();
+                      if (!name) return;
+                      setDevQueue((q) => [
+                        ...q,
+                        {
+                          kind: "label",
+                          key: `label-${name}-reset-${Date.now()}`,
+                          label: `「${name}」楼名恢复按类别`,
+                          name,
+                          tier: null,
+                        },
+                      ]);
+                      setDevMsg("已加入待保存");
+                    }}
+                    className="rounded-md px-sm py-xs text-xs ring-1 ring-text/15 text-text/70 disabled:opacity-40"
+                  >
+                    恢复默认
+                  </button>
+                </div>
+              </div>
             </>
           )}
 

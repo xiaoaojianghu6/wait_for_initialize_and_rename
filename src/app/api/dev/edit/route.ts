@@ -15,15 +15,17 @@ import { readFile, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import path from "node:path";
 import { dump, load } from "js-yaml";
+import { POI_CATEGORIES } from "@/map/category";
 import { cutRegion, type CutSegment, type LngLat } from "@/map/dev/cut";
 
 export const dynamic = "force-dynamic";
 
 const run = promisify(execFile);
 const EDITS = path.join(process.cwd(), "campus", "edits.yaml");
+const LABELS = path.join(process.cwd(), "campus", "labels.yaml");
 const CUTS = path.join(process.cwd(), "campus", "cuts.json");
 
-type EditAction = "rename" | "hide" | "delete" | "set";
+type EditAction = "rename" | "hide" | "delete" | "set" | "add";
 type EditEntry = {
   action: EditAction;
   target: { id?: number | string; name?: string };
@@ -33,6 +35,8 @@ type EditEntry = {
   tags?: Record<string, string>;
   note?: string;
   move?: [number, number];
+  /** add 用：新地点的坐标，名字放 target.name，归类放 category */
+  coords?: [number, number];
   /** 追加时间，撤销时用它定位，避免按下标删错（下标会随新增/删除漂移） */
   ts?: string;
 };
@@ -69,6 +73,35 @@ async function writeCuts(segments: CutSegment[]) {
   await writeFile(CUTS, `${JSON.stringify({ segments }, null, 2)}\n`, "utf8");
 }
 
+type LabelsOverride = { name: string; tier: number | null };
+
+const LABELS_HEADER = `# 楼名什么时候出现在地图上。
+#
+# 一屏塞满名字等于没有名字：主要建筑一进来就该看得到，教职工住宅和无名楼栋
+# 等放大到走得近了再出现。这里按类别给层级，层级对应固定的最小缩放级别
+# （14 / 16 / 18），构建时写进每栋楼的 labelTier 属性，地图上叠三层同名图层。
+#
+# 改完这个文件要重跑 pnpm campus:build。
+`;
+
+async function readLabels(): Promise<{ tiers: unknown; overrides: Record<string, number> }> {
+  try {
+    const parsed = load(await readFile(LABELS, "utf8")) as {
+      tiers?: unknown;
+      overrides?: Record<string, number>;
+    } | null;
+    return { tiers: parsed?.tiers ?? [], overrides: parsed?.overrides ?? {} };
+  } catch {
+    return { tiers: [], overrides: {} };
+  }
+}
+
+async function writeLabels(overrides: Record<string, number>) {
+  const { tiers } = await readLabels();
+  const body = dump({ tiers, overrides }, { lineWidth: 200 });
+  await writeFile(LABELS, `${LABELS_HEADER}${body}`, "utf8");
+}
+
 async function rebuild(): Promise<string[]> {
   const { stdout, stderr } = await run("pnpm", ["campus:build"], {
     cwd: process.cwd(),
@@ -100,13 +133,29 @@ function normalize(raw: unknown, bump = 0): EditEntry | string {
   if (!raw || typeof raw !== "object") return "修订要不是对象";
   const b = raw as Record<string, unknown>;
   const action = b.action;
-  if (action !== "rename" && action !== "hide" && action !== "delete" && action !== "set") {
-    return "action 只能是 rename / hide / delete / set";
+  if (
+    action !== "rename" &&
+    action !== "hide" &&
+    action !== "delete" &&
+    action !== "set" &&
+    action !== "add"
+  ) {
+    return "action 只能是 rename / hide / delete / set / add";
   }
   const hasId = b.id !== undefined && b.id !== null && b.id !== "";
   const name = typeof b.name === "string" ? b.name : "";
   if (!hasId && !name) return "target 要给出 id 或 name";
   const entry: EditEntry = { action, target: hasId ? { id: b.id as number | string } : { name } };
+  if (action === "add") {
+    if (!name.trim()) return "新增地点要有名字";
+    if (!isLngLat(b.coords)) return "新增地点要有 coords: [经度, 纬度]";
+    entry.coords = [b.coords[0], b.coords[1]];
+    if (b.category !== undefined) {
+      if (typeof b.category !== "string" || !(POI_CATEGORIES as readonly string[]).includes(b.category)) {
+        return `新增地点的 category 只能是 ${POI_CATEGORIES.join(" / ")}`;
+      }
+    }
+  }
   if (action === "rename" && (typeof b.to !== "string" || !b.to.trim())) return "改名要给出 to";
   if (b.to !== undefined) {
     if (typeof b.to !== "string" || !b.to.trim()) return "to 要是非空字符串";
@@ -139,7 +188,11 @@ function normalize(raw: unknown, bump = 0): EditEntry | string {
 
 export async function GET() {
   if (process.env.NODE_ENV === "production") return denied();
-  return NextResponse.json({ edits: await readEdits(), cuts: await readCuts() });
+  return NextResponse.json({
+    edits: await readEdits(),
+    cuts: await readCuts(),
+    labels: (await readLabels()).overrides,
+  });
 }
 
 /**
@@ -161,7 +214,12 @@ export async function POST(req: Request) {
     : typeof body.action === "string"
       ? [body]
       : [];
-  if (!rawEntries.length && !Array.isArray(body.cuts) && !Array.isArray(body.remove)) {
+  if (
+    !rawEntries.length &&
+    !Array.isArray(body.cuts) &&
+    !Array.isArray(body.remove) &&
+    !Array.isArray(body.labels)
+  ) {
     return bad("没有要提交的内容");
   }
 
@@ -192,6 +250,21 @@ export async function POST(req: Request) {
     if (freshCuts.length) await writeCuts([...cuts, ...freshCuts]);
   }
 
+  let labelCount = 0;
+  if (Array.isArray(body.labels)) {
+    const { overrides } = await readLabels();
+    for (const raw of body.labels) {
+      const l = raw as { name?: unknown; tier?: unknown };
+      const nm = typeof l.name === "string" ? l.name.trim() : "";
+      if (!nm) return bad("楼层级覆盖要有 name");
+      if (l.tier === null || l.tier === undefined) delete overrides[nm];
+      else if (l.tier === 14 || l.tier === 16 || l.tier === 18) overrides[nm] = l.tier;
+      else return bad("楼层级覆盖的 tier 只能是 14 / 16 / 18，或者 null 恢复默认");
+      labelCount++;
+    }
+    if (labelCount) await writeLabels(overrides);
+  }
+
   const edits = (await readEdits()).filter((e) => !(e.ts && dropTs.has(e.ts)));
   edits.push(...fresh);
   await writeEdits(edits);
@@ -203,6 +276,7 @@ export async function POST(req: Request) {
     added: fresh.length,
     removed: dropTs.size,
     addedCuts: freshCuts.length,
+    labels: labelCount,
     log,
   });
 }

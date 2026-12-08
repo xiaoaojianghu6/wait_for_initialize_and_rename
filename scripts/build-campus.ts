@@ -16,6 +16,7 @@ import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
 import { CATEGORIES, categorize, poiFromTags, type Category } from "../src/map/category";
 import { parseLabelsConfig, tierForBuilding } from "../src/map/labels";
+import { POI_LABELS } from "../src/map/category";
 import polygonClipping from "polygon-clipping";
 import { cutRegion, subtractRegion, ringArea, type CutSegment, type LngLat } from "../src/map/dev/cut";
 
@@ -463,6 +464,7 @@ async function main() {
     category?: string;
     source?: string;
     aliases?: string[];
+    note?: string;
   };
   const places: Place[] = [];
   const seen = new Set<string>();
@@ -826,8 +828,10 @@ async function main() {
   // 匹配按 id（places.json 的数字 id 或 buildings.json 的 way/relation id）或名字。
   // 名字一改，同名的地点与建筑一起改——搜索列表和地图文字不能各说各话。
   type EditEntry = {
-    action: "rename" | "hide" | "delete" | "set";
+    action: "rename" | "hide" | "delete" | "set" | "add";
     target: { id?: number | string; name?: string };
+    /** add 用：新地点的坐标 [经度, 纬度]，名字写在 target.name */
+    coords?: [number, number];
     to?: string;
     /** set 用：改归类 / 补 tags / 写备注，楼栋属性不写在代码里 */
     category?: string;
@@ -855,8 +859,43 @@ async function main() {
   const editLog: string[] = [];
   const editMiss: string[] = [];
 
+  // 补地点：OSM 里没有、但实地存在的（车棚、快递点、后来新建的楼），
+  // 以「新增」写进修订清单，重建后就是一个正常地点，可搜、可导航、成图层上的点。
+  for (const e of edits) {
+    if (e?.action !== "add") continue;
+    const nm = (e.target?.name ?? "").trim();
+    const c = e.coords;
+    if (!nm || !c || c.length !== 2) {
+      editMiss.push("add：缺名字或坐标");
+      continue;
+    }
+    if (!inCampus(c[1], c[0])) {
+      editMiss.push(`add ${nm}：坐标不在校园边界内`);
+      continue;
+    }
+    const key = `${nm}|${c[0].toFixed(4)}|${c[1].toFixed(4)}`;
+    if (seen.has(key)) {
+      editMiss.push(`add ${nm}：同一位置已有同名地点`);
+      continue;
+    }
+    const cat = e.category && (POI_LABELS as Record<string, string>)[e.category] ? e.category : undefined;
+    seen.add(key);
+    places.push({
+      id: places.length,
+      name: nm,
+      kind: cat ?? "poi",
+      lng: c[0],
+      lat: c[1],
+      category: cat,
+      source: "开发者模式",
+      note: e.note,
+    });
+    editLog.push(`新增地点「${nm}」（${c[0].toFixed(5)}, ${c[1].toFixed(5)}）${cat ? ` 归类 ${cat}` : ""}`);
+  }
+
   for (const e of edits) {
     if (!e || !e.target) continue;
+    if (e.action === "add") continue;
     const wantId = e.target.id !== undefined && e.target.id !== null && e.target.id !== "";
     const wantName = e.target.name;
     const idHit = (id: number | string) => wantId && String(id) === String(e.target.id);
