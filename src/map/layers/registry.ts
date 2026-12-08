@@ -83,7 +83,8 @@ const LABEL_LAYERS: LayerSpecification[] = LABEL_TIERS.map((minzoom, tier) => ({
   minzoom,
   filter: ["==", ["get", "labelTier"], tier] as never,
   layout: {
-    "text-field": ["coalesce", ["get", "name"], ""] as never,
+    // 入了群组的楼显示群组名（labelName），没有就用自己的名字
+    "text-field": ["coalesce", ["get", "labelName"], ["get", "name"], ""] as never,
     "text-font": ["Noto Sans Regular"],
     "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 18, 14] as never,
     "text-max-width": 8,

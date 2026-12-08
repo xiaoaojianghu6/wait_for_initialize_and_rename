@@ -25,7 +25,7 @@ const EDITS = path.join(process.cwd(), "campus", "edits.yaml");
 const LABELS = path.join(process.cwd(), "campus", "labels.yaml");
 const CUTS = path.join(process.cwd(), "campus", "cuts.json");
 
-type EditAction = "rename" | "hide" | "delete" | "set" | "add";
+type EditAction = "rename" | "hide" | "delete" | "set" | "add" | "group";
 type EditEntry = {
   action: EditAction;
   target: { id?: number | string; name?: string; kind?: "point" | "building" };
@@ -37,6 +37,9 @@ type EditEntry = {
   move?: [number, number];
   /** add 用：新地点的坐标，名字放 target.name，归类放 category */
   coords?: [number, number];
+  /** group 用：加入哪个群组；clear 为真表示退出群组 */
+  group?: string;
+  clear?: boolean;
   /** 追加时间，撤销时用它定位，避免按下标删错（下标会随新增/删除漂移） */
   ts?: string;
 };
@@ -138,9 +141,10 @@ function normalize(raw: unknown, bump = 0): EditEntry | string {
     action !== "hide" &&
     action !== "delete" &&
     action !== "set" &&
-    action !== "add"
+    action !== "add" &&
+    action !== "group"
   ) {
-    return "action 只能是 rename / hide / delete / set / add";
+    return "action 只能是 rename / hide / delete / set / add / group";
   }
   const hasId = b.id !== undefined && b.id !== null && b.id !== "";
   const name = typeof b.name === "string" ? b.name : "";
@@ -165,6 +169,13 @@ function normalize(raw: unknown, bump = 0): EditEntry | string {
         return `新增地点的 category 只能是 ${POI_CATEGORIES.join(" / ")}`;
       }
     }
+  }
+  if (action === "group") {
+    const clear = b.clear === true;
+    const g = typeof b.group === "string" ? b.group.trim() : "";
+    if (!clear && !g) return "加入群组要给出 group；退出群组给 clear: true";
+    if (clear) entry.clear = true;
+    else entry.group = g;
   }
   if (action === "rename" && (typeof b.to !== "string" || !b.to.trim())) return "改名要给出 to";
   if (b.to !== undefined) {
