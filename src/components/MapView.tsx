@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { gcj02ToWgs84, pointInPolygon } from "@/map/locate/geo";
-import { allLayers, ROUTE_LAYERS } from "@/map/layers/registry";
+import { allLayers, ROUTE_LAYERS, CATEGORY_COLORS, CATEGORY_LABELS } from "@/map/layers/registry";
+import { CATEGORIES, type Category } from "@/map/category";
+import { colors } from "@/styles/tokens";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
 
 type Place = { id: number; name: string; kind: string; lng: number; lat: number };
@@ -66,6 +68,18 @@ export default function MapView() {
   const [draftName, setDraftName] = useState("");
   const [draftCategory, setDraftCategory] = useState<string>(DEFAULT_CATEGORIES[0]);
   const [saving, setSaving] = useState(false);
+
+  // 分类筛选：点图例里的某一类，只看这类建筑；再点取消
+  const [catFilter, setCatFilter] = useState<Category | null>(null);
+  // 点建筑弹出的信息卡
+  const [card, setCard] = useState<{
+    name: string; category: string; lng: number; lat: number;
+    tags?: Record<string, string>; note?: string; source?: string;
+  } | null>(null);
+  // 标注列表面板
+  const [showList, setShowList] = useState(false);
+  // 鼠标经纬度读数（标注时对照坐标用）
+  const [cursor, setCursor] = useState<{ lng: number; lat: number } | null>(null);
 
   // ---- 地图初始化 ----
   useEffect(() => {
@@ -145,8 +159,8 @@ export default function MapView() {
           source: "annotations",
           paint: {
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 4, 17, 7, 19, 10],
-            "circle-color": "#D92D20",
-            "circle-stroke-color": "#FFFFFF",
+            "circle-color": colors.danger,
+            "circle-stroke-color": colors.primary_fg,
             "circle-stroke-width": 2,
           },
         });
@@ -164,8 +178,8 @@ export default function MapView() {
             "text-allow-overlap": false,
           },
           paint: {
-            "text-color": "#D92D20",
-            "text-halo-color": "#FFFFFF",
+            "text-color": colors.danger,
+            "text-halo-color": colors.primary_fg,
             "text-halo-width": 1.8,
           },
         });
@@ -190,7 +204,7 @@ export default function MapView() {
           id: "mask-fill",
           type: "fill",
           source: "mask",
-          paint: { "fill-color": "#F7F8FA", "fill-opacity": 1 },
+          paint: { "fill-color": colors.surface, "fill-opacity": 1 },
         });
         // 校内图层必须盖在遮罩之上。
         for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
@@ -250,7 +264,7 @@ export default function MapView() {
     };
   }, [start, end, mode]);
 
-  // ---- 点地图：标注模式打点，否则设终点（起点默认定位）----
+  // ---- 点地图：标注模式打点；点建筑弹信息卡；点空地设终点 ----
   useEffect(() => {
     const m = map.current;
     if (!m) return;
@@ -261,13 +275,33 @@ export default function MapView() {
         setDraft({ lng, lat });
         return;
       }
+      // 命中建筑 → 信息卡（不直接设终点，卡上有「到这里」）
+      const hits = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
+      if (hits.length) {
+        const p = hits[0].properties as Record<string, unknown>;
+        setCard({
+          name: (p.name as string) || "未命名建筑",
+          category: (p.category as string) || "other",
+          lng, lat,
+          tags: p.tags as Record<string, string> | undefined,
+          note: p.note as string | undefined,
+          source: p.source as string | undefined,
+        });
+        return;
+      }
+      setCard(null);
       const pt: Pt = { lng, lat, label: "地图上选的点" };
       // 终点是核心：点地图默认设终点，起点已有位置
       setEnd(pt);
     };
+    const onMove = (ev: maplibregl.MapMouseEvent) => {
+      setCursor({ lng: ev.lngLat.lng, lat: ev.lngLat.lat });
+    };
     m.on("click", onClick);
+    m.on("mousemove", onMove);
     return () => {
       m.off("click", onClick);
+      m.off("mousemove", onMove);
     };
   }, [boundary, annotating]);
 
@@ -286,8 +320,8 @@ export default function MapView() {
     };
     markers.current.start?.remove();
     markers.current.end?.remove();
-    markers.current.start = start ? mk(start, "#2F6FED") : undefined;
-    markers.current.end = end ? mk(end, "#D92D20") : undefined;
+    markers.current.start = start ? mk(start, colors.primary) : undefined;
+    markers.current.end = end ? mk(end, colors.danger) : undefined;
   }, [start, end]);
 
   // ---- 画路线 ----
@@ -345,6 +379,25 @@ export default function MapView() {
       }
     }
   }, [visible]);
+
+  // ---- 分类筛选 ----
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !m.isStyleLoaded()) return;
+    const byCat = catFilter ? ["==", ["get", "category"], catFilter] : null;
+    const setF = (id: string, f: unknown) => {
+      if (m.getLayer(id)) m.setFilter(id, f as maplibregl.FilterSpecification | undefined);
+    };
+    // 楼体与楼名按类过滤；铺装地面只在「全部」或「体育」时显示
+    setF("buildings-fill", byCat
+      ? ["all", ["!=", ["get", "area"], "ground"], byCat]
+      : ["!=", ["get", "area"], "ground"]);
+    setF("buildings-label", byCat);
+    setF("buildings-outline", byCat);
+    setF("buildings-ground", catFilter && catFilter !== "sports"
+      ? ["==", ["get", "category"], "__none__"]
+      : ["==", ["get", "area"], "ground"]);
+  }, [catFilter]);
 
   // ---- 标注 ----
   useEffect(() => {
@@ -439,6 +492,21 @@ export default function MapView() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const confirmAnnotation = async (id: string) => {
+    try {
+      const res = await fetch(`/api/annotations/${id}/confirm`, { method: "POST" });
+      const data = await res.json();
+      if (res.ok) setAnnotations((prev) => prev.map((a) => (a.id === id ? data.item : a)));
+    } catch { /* 静默：确认失败不改本地状态 */ }
+  };
+
+  const deleteAnnotation = async (id: string) => {
+    try {
+      const res = await fetch(`/api/annotations/${id}`, { method: "DELETE" });
+      if (res.ok) setAnnotations((prev) => prev.filter((a) => a.id !== id));
+    } catch { /* 静默 */ }
   };
 
   if (mapError) {
@@ -565,10 +633,24 @@ export default function MapView() {
             <path d="M12 8v5M9.5 10.5h5" strokeLinecap="round" />
           </svg>
         </button>
+        <button
+          onClick={() => { setShowList((v) => !v); setShowLayers(false); }}
+          aria-label="标注列表"
+          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+            showList ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+          }`}
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M8 6h13M8 12h13M8 18h13" strokeLinecap="round" />
+            <circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none" />
+            <circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none" />
+            <circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
       </div>
 
       {showLayers && (
-        <div className="absolute bottom-52 right-16 z-30 w-40 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+        <div className="absolute bottom-52 right-16 z-30 w-44 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
           <p className="px-sm pb-xs text-xs text-text/50">图层</p>
           {allLayers().map((spec) => (
             <label
@@ -584,6 +666,96 @@ export default function MapView() {
               <span className="text-sm text-text">{spec.label}</span>
             </label>
           ))}
+          <p className="px-sm pb-xs pt-sm text-xs text-text/50">建筑分类（点一下只看这类）</p>
+          <div className="flex flex-wrap gap-xs px-sm pb-sm">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                onClick={() => setCatFilter((f) => (f === c ? null : c))}
+                className={`flex items-center gap-xs rounded-md px-xs py-xs text-xs ring-1 ${
+                  catFilter === c ? "ring-primary bg-primary/10 text-text" : "ring-text/10 text-text/70"
+                }`}
+              >
+                <span className="h-3 w-3 rounded-sm ring-1 ring-text/20" style={{ background: CATEGORY_COLORS[c] }} />
+                {CATEGORY_LABELS[c]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 标注列表：确认与删除 */}
+      {showList && (
+        <div className="absolute bottom-52 right-16 z-30 max-h-80 w-64 overflow-auto rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+          <p className="px-sm pb-xs text-xs text-text/50">标注（{annotations.length}）</p>
+          {annotations.length === 0 && (
+            <p className="px-sm py-sm text-sm text-text/40">还没有标注。点右侧图钉添加。</p>
+          )}
+          {annotations.map((a) => (
+            <div key={a.id} className="border-b border-text/5 px-sm py-sm last:border-b-0">
+              <div className="flex items-baseline gap-sm">
+                <span className="truncate text-sm text-text">{a.name}</span>
+                <span className="shrink-0 text-xs text-text/40">{a.category}</span>
+              </div>
+              <div className="mt-xs flex items-center gap-sm">
+                <button
+                  onClick={() => confirmAnnotation(a.id)}
+                  className="rounded-md bg-primary/10 px-sm py-xs text-xs text-primary"
+                >
+                  确认 {a.confirmations}
+                </button>
+                <button
+                  onClick={() => deleteAnnotation(a.id)}
+                  className="rounded-md px-sm py-xs text-xs text-danger"
+                >
+                  删除
+                </button>
+                <span className="ml-auto text-xs text-text/30">{a.author}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 建筑信息卡 */}
+      {card && (
+        <div className="absolute inset-x-md top-32 z-30 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10">
+          <div className="flex items-start gap-sm">
+            <span className="mt-xs h-3 w-3 shrink-0 rounded-sm ring-1 ring-text/20"
+              style={{ background: CATEGORY_COLORS[(card.category as Category)] ?? CATEGORY_COLORS.other }} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-text">{card.name}</p>
+              <p className="text-xs text-text/50">
+                {CATEGORY_LABELS[(card.category as Category)] ?? "其他"}
+                {card.tags?.college ? ` · ${card.tags.college}` : ""}
+                {card.tags?.dorm ? ` · ${card.tags.dorm}` : ""}
+              </p>
+              {card.note && <p className="mt-xs text-xs text-text/60">{card.note}</p>}
+              {card.source && <p className="mt-xs text-xs text-text/30">来源：{card.source}</p>}
+            </div>
+            <button onClick={() => setCard(null)} aria-label="关闭" className="text-text/40">×</button>
+          </div>
+          <div className="mt-md flex gap-sm">
+            <button
+              onClick={() => { setEnd({ lng: card.lng, lat: card.lat, label: card.name }); setCard(null); }}
+              className="flex-1 rounded-md bg-primary py-sm text-sm text-primary-fg"
+            >
+              到这里
+            </button>
+            <button
+              onClick={() => { setStart({ lng: card.lng, lat: card.lat, label: card.name }); setCard(null); }}
+              className="rounded-md border border-text/15 px-md py-sm text-sm text-text/70"
+            >
+              设为起点
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 鼠标经纬度读数 */}
+      {cursor && (
+        <div className="absolute bottom-14 right-md z-10 rounded-md bg-surface/90 px-sm py-xs text-xs tabular-nums text-text/50 ring-1 ring-text/10">
+          {cursor.lng.toFixed(5)}, {cursor.lat.toFixed(5)}
         </div>
       )}
 

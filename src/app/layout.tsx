@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import TabBar from "@/components/TabBar";
+import { colors } from "@/styles/tokens";
 
 export const metadata: Metadata = {
   title: "华科校园地图",
@@ -13,7 +14,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#2F6FED",
+  themeColor: colors.primary,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
