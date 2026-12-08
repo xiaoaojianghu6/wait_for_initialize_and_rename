@@ -168,7 +168,7 @@ export function PublishWizard({
 
   return (
     <div className="pb-lg">
-      <TopBar title="发布" onBack={back} />
+      <TopBar title="Match" onBack={back} />
       <StepBar step={index + 1} total={STEPS.length} label={STEPS[index].label} />
 
       <div className="px-md pt-md">

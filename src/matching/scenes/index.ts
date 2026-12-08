@@ -33,6 +33,8 @@ export type SceneConfig = {
   freeformFields: FreeformField[];
   /** 供应侧是否要填人数上限 */
   peopleMax: boolean;
+  /** 候选卡要不要把对方的标签和自我介绍放出来：组队看人，丢东西和转场地看事 */
+  personLead: boolean;
 };
 
 const PAIR: SceneConfig = {
@@ -55,6 +57,7 @@ const PAIR: SceneConfig = {
     { key: "requirements", label: "要求", placeholder: "例：失主请说清伞柄上的挂件" },
   ],
   peopleMax: false,
+  personLead: false,
 };
 
 const GROUP: SceneConfig = {
@@ -78,6 +81,7 @@ const GROUP: SceneConfig = {
     { key: "requirements", label: "要求", placeholder: "例：能准时到就行" },
   ],
   peopleMax: true,
+  personLead: true,
 };
 
 const VENUE: SceneConfig = {
@@ -101,6 +105,7 @@ const VENUE: SceneConfig = {
     { key: "requirements", label: "转让条件", placeholder: "例：原价转" },
   ],
   peopleMax: false,
+  personLead: false,
 };
 
 export const SCENES: Record<SceneKey, SceneConfig> = { pair: PAIR, group: GROUP, venue: VENUE };

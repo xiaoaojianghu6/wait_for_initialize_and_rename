@@ -1,15 +1,18 @@
 "use client";
 
 /**
- * 信息结果：两段——「可能合适的人」和「申请」。
+ * Message：两段——「可能合适的人」和「申请」。
  *
  * 只呈现人和条目本身：不给用户看匹配分数、不列被过滤掉的候选、不展示打分过程。
  * 分数和理由仍然由接口返回，留给排查和测试；界面按产品要求不显示。
+ *
+ * 每一张卡都由 cards.tsx 的信息卡和条目卡拼出来：
+ * 候选 = 对方信息卡 + 对方条目卡；我的条目 = 标题，展开才看详情。
  */
 
 import { useState } from "react";
 import { INTEREST_STATE_LABEL } from "@/matching/interest";
-import { STATE_LABEL, effectiveState, isLive, type Item } from "@/matching/item";
+import { effectiveState, isLive, type Item } from "@/matching/item";
 import type { SceneConfig } from "@/matching/scenes";
 import {
   hasContact,
@@ -18,9 +21,8 @@ import {
   type MatchRow,
   type MatchView,
 } from "@/matching/views";
-import { AREA_LABEL } from "@/matching/zones";
-import { windowOf } from "./client";
-import { Avatar, Empty, Icon, TopBar, card, ghostBtn, hint, note, primaryBtn } from "./ui";
+import { ItemCard, MyItemRow, PersonCard, itemTitle } from "./cards";
+import { Empty, Icon, TopBar, card, ghostBtn, hint, note, primaryBtn, typeScale } from "./ui";
 
 type Segment = "people" | "requests";
 
@@ -35,6 +37,7 @@ function pairInterest(inbox: InboxView, a: string, b: string): InterestView | nu
   return hits[0] ?? null;
 }
 
+/** 一句不带数字的共同点：同区、时间对得上、选项一致 */
 function commonPoints(row: MatchRow, mine: Item, scene: SceneConfig | null): string[] {
   const out: string[] = [];
   const area = row.reasons.find((reason) => reason.code === "R_AREA" && reason.delta > 0);
@@ -48,14 +51,9 @@ function commonPoints(row: MatchRow, mine: Item, scene: SceneConfig | null): str
   return out.slice(0, 3);
 }
 
-const sideLabel = (item: Item, scene: SceneConfig | null) =>
-  item.side === "supply" ? (scene?.supplyLabel ?? "我有") : (scene?.demandLabel ?? "我要");
+/* ---------- 我的条目：标题一行，展开才看详情和操作 ---------- */
 
-const areaLabel = (item: Item) => AREA_LABEL[item.area ?? "off"];
-
-/* ---------- 我的条目：选一条看它匹配到的人 ---------- */
-
-function ItemPicker({
+function MyItems({
   items,
   activeId,
   scenes,
@@ -72,81 +70,64 @@ function ItemPicker({
   onSelect: (id: string) => void;
   onState: (id: string, state: "open" | "handed_off") => void;
 }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const now = new Date();
-  const active = items.find((item) => item.id === activeId) ?? null;
-  const scene = scenes.find((entry) => entry.key === active?.scene) ?? null;
-  const state = active ? effectiveState(active, now) : "open";
 
   return (
-    <div>
-      {items.length > 1 && (
-        <div className="flex gap-xs overflow-x-auto pb-xs">
-          {items.map((item) => {
-            const on = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelect(item.id)}
-                aria-pressed={on}
-                className={`shrink-0 rounded-full border px-sm py-xs text-xs ${
-                  on
-                    ? "border-primary bg-primary text-primary-fg"
-                    : "border-text/20 bg-card text-text"
-                }`}
-              >
-                {item.choices.kind || "未分类"}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {active && (
-        <div className={`${card} mt-sm p-sm`}>
-          <p className="text-sm font-medium">
-            {active.choices.kind} · {sideLabel(active, scene)}
-          </p>
-          <p className={`mt-xs ${hint}`}>
-            {areaLabel(active)} · {windowOf(active)}
-          </p>
-          <p className={`mt-xs ${hint}`}>
-            {STATE_LABEL[state]}
-            {view && view.item.id === active.id && view.slotsLeft !== null
-              ? ` · 还剩 ${view.slotsLeft} 个名额`
-              : ""}
-          </p>
-          <div className="mt-xs flex gap-md">
-            {(state === "open" || state === "matched") && (
-              <button
-                type="button"
-                className="text-xs text-primary disabled:opacity-40"
-                disabled={busy}
-                onClick={() => onState(active.id, "handed_off")}
-              >
-                标记已交接
-              </button>
-            )}
-            {(state === "matched" || state === "handed_off") && (
-              <button
-                type="button"
-                className="text-xs text-primary disabled:opacity-40"
-                disabled={busy}
-                onClick={() => onState(active.id, "open")}
-              >
-                重新开放
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+    <section>
+      <h2 className="text-xs font-medium leading-4 text-text/50">我的条目</h2>
+      <ul className="mt-sm divide-y divide-text/10 overflow-hidden rounded-lg border border-text/10 bg-card">
+        {items.map((item) => {
+          const scene = scenes.find((entry) => entry.key === item.scene) ?? null;
+          const state = effectiveState(item, now);
+          const expanded = expandedId === item.id;
+          return (
+            <MyItemRow
+              key={item.id}
+              item={item}
+              scene={scene}
+              state={state}
+              selected={item.id === activeId}
+              expanded={expanded}
+              onSelect={() => onSelect(item.id)}
+              onToggle={() => setExpandedId(expanded ? null : item.id)}
+            >
+              <div className="mt-sm flex flex-wrap items-center gap-md">
+                {view && view.item.id === item.id && view.slotsLeft !== null && (
+                  <span className={hint}>还剩 {view.slotsLeft} 个名额</span>
+                )}
+                {(state === "open" || state === "matched") && (
+                  <button
+                    type="button"
+                    className="text-xs leading-4 text-primary disabled:opacity-40"
+                    disabled={busy}
+                    onClick={() => onState(item.id, "handed_off")}
+                  >
+                    标记已交接
+                  </button>
+                )}
+                {(state === "matched" || state === "handed_off") && (
+                  <button
+                    type="button"
+                    className="text-xs leading-4 text-primary disabled:opacity-40"
+                    disabled={busy}
+                    onClick={() => onState(item.id, "open")}
+                  >
+                    重新开放
+                  </button>
+                )}
+              </div>
+            </MyItemRow>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
-/* ---------- 候选卡：像一张名片，只讲这个人和他发的条目 ---------- */
+/* ---------- 候选卡：对方信息卡 + 对方条目卡 ---------- */
 
-function PersonCard({
+function CandidateCard({
   row,
   scene,
   mine,
@@ -173,60 +154,22 @@ function PersonCard({
 
   return (
     <article className={`${card} p-md`}>
-      <div className="flex items-center gap-sm">
-        <Avatar id={profile.id} name={profile.name} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{profile.name}</p>
-          <p className={`truncate ${hint}`}>
-            {[profile.grade, profile.major].filter(Boolean).join(" · ") || "没填年级和专业"}
-          </p>
-        </div>
-        <span className="shrink-0 rounded-full bg-primary/10 px-sm py-xs text-xs text-primary">
-          {candidate.choices.kind}
-        </span>
+      <PersonCard profile={profile} full={scene?.personLead ?? false} />
+      <div className="mt-sm">
+        <ItemCard item={candidate} scene={scene} slotsLeft={row.slotsLeft} />
       </div>
 
       {points.length > 0 && (
-        <p className="mt-sm text-xs text-primary">共同点：{points.join(" · ")}</p>
+        <p className="mt-sm flex items-center gap-xs text-xs leading-4 text-primary">
+          <Icon name="check" className="h-4 w-4" />
+          <span>共同点：{points.join(" · ")}</span>
+        </p>
       )}
-
-      <p className="mt-sm text-sm">{sideLabel(candidate, scene)}</p>
-      <p className={`mt-xs ${hint}`}>
-        {areaLabel(candidate)} · {windowOf(candidate)}
-      </p>
-      {candidate.placeName && <p className={`mt-xs ${hint}`}>{candidate.placeName}</p>}
-      {row.slotsLeft !== null && <p className={`mt-xs ${hint}`}>还剩 {row.slotsLeft} 个名额</p>}
-
-      {Object.entries(candidate.freeform)
-        .filter(([, value]) => value)
-        .map(([field, value]) => (
-          <p key={field} className="mt-sm text-sm leading-relaxed">
-            <span className="text-text/50">
-              {scene?.freeformFields.find((entry) => entry.key === field)?.label ?? field}：
-            </span>
-            {value}
-          </p>
-        ))}
-
-      {profile.tags.length > 0 && (
-        <div className="mt-sm flex flex-wrap gap-xs">
-          {profile.tags.map((tag) => (
-            <span key={tag} className="rounded-full bg-text/5 px-sm py-xs text-xs text-text/70">
-              {tag}
-            </span>
-          ))}
-        </div>
+      {hasContact(profile) && (
+        <p className="mt-sm text-xs leading-4 text-primary">
+          {profile.name}：{profile.contact}
+        </p>
       )}
-      {profile.intro && <p className="mt-sm text-xs leading-relaxed text-text/70">{profile.intro}</p>}
-
-      <p className="mt-sm flex items-center gap-xs text-xs text-text/50">
-        <Icon name="lock" className="h-3.5 w-3.5" />
-        {hasContact(profile) ? (
-          <span className="text-primary">{profile.contact}</span>
-        ) : (
-          <span>联系方式：对方确认后才公开</span>
-        )}
-      </p>
 
       {ongoing ? (
         <p className={`mt-sm ${note}`}>
@@ -236,9 +179,9 @@ function PersonCard({
           {ongoing.via === "random" ? "（随机组队）" : ""}
         </p>
       ) : live ? (
-        <div className="mt-sm grid gap-xs">
+        <div className="mt-md grid gap-xs">
           {link && (
-            <p className="text-xs text-text/60">
+            <p className={typeScale.meta}>
               {link.fromItem.id === mine.id ? "对方上次婉拒了，可以再申请一次。" : "你上次婉拒过对方。"}
             </p>
           )}
@@ -268,43 +211,42 @@ function PersonCard({
 
 /* ---------- 申请：对方来申请我的 / 我申请别人的 ---------- */
 
-function RequestRow({
+function RequestCard({
   interest,
   incoming,
+  scenes,
   busy,
   onDecide,
 }: {
   interest: InterestView;
   incoming: boolean;
+  scenes: SceneConfig[];
   busy: boolean;
   onDecide: (id: string, decision: "accepted" | "declined") => void;
 }) {
   const other = incoming ? interest.fromProfile : interest.toProfile;
   const theirs = incoming ? interest.fromItem : interest.toItem;
   const mine = incoming ? interest.toItem : interest.fromItem;
+  const sceneOf = (item: Item) => scenes.find((entry) => entry.key === item.scene) ?? null;
 
   return (
     <li className={`${card} p-md`}>
-      <div className="flex items-center gap-sm">
-        <Avatar id={other.id} name={other.name} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{other.name}</p>
-          <p className={`truncate ${hint}`}>
-            {theirs.choices.kind} · {areaLabel(theirs)}
-          </p>
-        </div>
-        <span className="shrink-0 text-xs text-text/60">
-          {INTEREST_STATE_LABEL[interest.state]}
-          {interest.via === "random" ? " · 随机组队" : ""}
-        </span>
+      <PersonCard
+        profile={other}
+        right={
+          <span className="shrink-0 text-xs text-text/50">
+            {INTEREST_STATE_LABEL[interest.state]}
+            {interest.via === "random" ? " · 随机组队" : ""}
+          </span>
+        }
+      />
+      <div className="mt-sm">
+        <ItemCard item={theirs} scene={sceneOf(theirs)} />
       </div>
-
-      <p className={`mt-sm ${hint}`}>
-        你的「{mine.choices.kind}」对 TA 的「{theirs.choices.kind}」 · {windowOf(theirs)}
-      </p>
+      <p className={`mt-sm ${hint}`}>对应你的「{itemTitle(mine, sceneOf(mine))}」</p>
 
       {interest.state === "accepted" && (
-        <div className="mt-sm grid gap-xs rounded-md bg-primary/5 px-sm py-sm text-xs">
+        <div className="mt-sm grid gap-xs rounded-md bg-primary/5 px-sm py-sm text-xs leading-4">
           {hasContact(other) && (
             <p className="text-primary">
               {other.name}：{other.contact}
@@ -317,7 +259,7 @@ function RequestRow({
       )}
 
       {incoming && interest.state === "pending" && (
-        <div className="mt-sm flex gap-sm">
+        <div className="mt-md flex gap-sm">
           <button
             type="button"
             className={`${primaryBtn} flex-1`}
@@ -340,7 +282,7 @@ function RequestRow({
   );
 }
 
-/* ---------- 结果页 ---------- */
+/* ---------- Message ---------- */
 
 export function ResultsScreen({
   items,
@@ -385,7 +327,7 @@ export function ResultsScreen({
 
   return (
     <div>
-      <TopBar title="信息结果" onBack={onBack} />
+      <TopBar title="Message" onBack={onBack} />
 
       <div className="px-md pt-md">
         <div className="grid grid-cols-2 gap-xs rounded-md bg-text/5 p-xs" role="tablist">
@@ -401,8 +343,8 @@ export function ResultsScreen({
               role="tab"
               aria-selected={segment === entry.key}
               onClick={() => setSegment(entry.key)}
-              className={`rounded-sm py-xs text-sm ${
-                segment === entry.key ? "bg-card font-medium text-text shadow-sm" : "text-text/60"
+              className={`rounded-sm py-xs text-sm transition-colors ${
+                segment === entry.key ? "bg-card font-medium text-text" : "text-text/60"
               }`}
             >
               {entry.label}
@@ -424,7 +366,7 @@ export function ResultsScreen({
               />
             ) : (
               <>
-                <ItemPicker
+                <MyItems
                   items={items}
                   activeId={activeId}
                   scenes={scenes}
@@ -434,16 +376,14 @@ export function ResultsScreen({
                   onState={onState}
                 />
 
-                {loading ? (
-                  <p className="py-lg text-center text-sm text-text/60">正在找人…</p>
-                ) : !view || view.item.id !== activeId ? (
-                  <p className="py-lg text-center text-sm text-text/60">选一条自己的条目。</p>
-                ) : view.expired ? (
-                  <div className="mt-md">
+                <div className="mt-lg">
+                  {loading ? (
+                    <p className="py-lg text-center text-sm text-text/60">正在找人…</p>
+                  ) : !view || view.item.id !== activeId ? (
+                    <p className="py-lg text-center text-sm text-text/60">选一条自己的条目。</p>
+                  ) : view.expired ? (
                     <Empty title="这条已经过期" detail="不会再匹配新的人。重新发一条吧。" />
-                  </div>
-                ) : people.length === 0 ? (
-                  <div className="mt-md">
+                  ) : people.length === 0 ? (
                     <Empty
                       title="暂时没有合适的人"
                       detail="换个时间段或区域再发一条，可能就有人了。"
@@ -453,26 +393,26 @@ export function ResultsScreen({
                         </button>
                       }
                     />
-                  </div>
-                ) : (
-                  <div className="mt-md grid gap-sm">
-                    {people.map((row) => (
-                      <PersonCard
-                        key={row.candidate.id}
-                        row={row}
-                        scene={scene}
-                        mine={view.item}
-                        live={live}
-                        inbox={inbox}
-                        busy={busy}
-                        onApply={onApply}
-                        onRandom={onRandom}
-                      />
-                    ))}
-                  </div>
-                )}
+                  ) : (
+                    <div className="grid gap-3">
+                      {people.map((row) => (
+                        <CandidateCard
+                          key={row.candidate.id}
+                          row={row}
+                          scene={scene}
+                          mine={view.item}
+                          live={live}
+                          inbox={inbox}
+                          busy={busy}
+                          onApply={onApply}
+                          onRandom={onRandom}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-                <p className="mt-md text-center text-xs text-text/40">
+                <p className="mt-lg text-center text-xs text-text/40">
                   找人依据是你填的选项和文字的词面相似，不是语义理解。
                 </p>
               </>
@@ -488,13 +428,14 @@ export function ResultsScreen({
             ) : (
               <div className="grid gap-lg">
                 <section>
-                  <h2 className="text-sm font-medium">等我确认</h2>
-                  <ul className="mt-sm grid gap-sm">
+                  <h2 className="text-xs font-medium leading-4 text-text/50">等我确认</h2>
+                  <ul className="mt-sm grid gap-3">
                     {pending.map((entry) => (
-                      <RequestRow
+                      <RequestCard
                         key={entry.id}
                         interest={entry}
                         incoming
+                        scenes={scenes}
                         busy={busy}
                         onDecide={onDecide}
                       />
@@ -504,13 +445,14 @@ export function ResultsScreen({
                 </section>
 
                 <section>
-                  <h2 className="text-sm font-medium">我发起的</h2>
-                  <ul className="mt-sm grid gap-sm">
+                  <h2 className="text-xs font-medium leading-4 text-text/50">我发起的</h2>
+                  <ul className="mt-sm grid gap-3">
                     {inbox.outgoing.map((entry) => (
-                      <RequestRow
+                      <RequestCard
                         key={entry.id}
                         interest={entry}
                         incoming={false}
+                        scenes={scenes}
                         busy={busy}
                         onDecide={onDecide}
                       />
@@ -521,13 +463,14 @@ export function ResultsScreen({
 
                 {handled.length > 0 && (
                   <section>
-                    <h2 className="text-sm font-medium">已处理</h2>
-                    <ul className="mt-sm grid gap-sm">
+                    <h2 className="text-xs font-medium leading-4 text-text/50">已处理</h2>
+                    <ul className="mt-sm grid gap-3">
                       {handled.map((entry) => (
-                        <RequestRow
+                        <RequestCard
                           key={entry.id}
                           interest={entry}
                           incoming
+                          scenes={scenes}
                           busy={busy}
                           onDecide={onDecide}
                         />
