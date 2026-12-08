@@ -494,3 +494,8 @@ edits:
       id: way/1023153517
     category: staff
     ts: '2026-12-08T13:04:08.445Z'
+  - action: delete
+    target:
+      id: '378'
+      kind: point
+    ts: '2026-12-08T13:11:13.877Z'

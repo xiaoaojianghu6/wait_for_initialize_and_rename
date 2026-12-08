@@ -831,7 +831,7 @@ async function main() {
   // 匹配按 id（places.json 的数字 id 或 buildings.json 的 way/relation id）或名字。
   // 名字一改，同名的地点与建筑一起改——搜索列表和地图文字不能各说各话。
   type EditEntry = {
-    action: "rename" | "hide" | "delete" | "set" | "add";
+    action: "rename" | "hide" | "delete" | "set" | "add" | "group";
     /** kind 只在隐藏/删除时有意义：point 只动点，building 只动楼，不给就按 id 形态猜 */
     target: { id?: number | string; name?: string; kind?: "point" | "building" };
     /** add 用：新地点的坐标 [经度, 纬度]，名字写在 target.name */
@@ -843,6 +843,9 @@ async function main() {
     note?: string;
     /** 移动点位：[经度, 纬度]。只有点能移动，建筑是面不做移动 */
     move?: [number, number];
+    /** group 用：把这几栋楼归到哪个已有群组（大片建筑共用一个名字），clear=true 表示退出群组 */
+    group?: string;
+    clear?: boolean;
   };
   type BuildingProps = {
     id: string;
@@ -853,6 +856,9 @@ async function main() {
     labelTier?: number;
     /** 同一片建筑共用一个名字时，只有其中一栋负责把名字画出来 */
     labelOwner?: boolean;
+    /** 入了群组：地图上只显示群组的名字，搜索仍然按这栋楼自己的名字 */
+    labelName?: string;
+    groupName?: string;
     aliases?: string[];
     tags?: Record<string, string>;
     note?: string;
@@ -980,6 +986,29 @@ async function main() {
       continue;
     }
 
+    if (e.action === "group") {
+      // 加入群组：楼的地图显示名改成群组名（一片建筑共用一个名字），搜索仍按楼自己的名字。
+      // 这样新收一栋进「东二区」，它就不会再单独写一遍自己的名字。
+      const g = (e.group ?? "").trim();
+      let n = 0;
+      for (const b of buildings) {
+        const bp = b.properties as unknown as BuildingProps;
+        if (!(idHit(bp.id) || (bp.name && names.has(bp.name)))) continue;
+        if (e.clear) {
+          delete bp.labelName;
+          delete bp.groupName;
+          editLog.push(`退出群组：${bp.name || bp.id}`);
+        } else {
+          bp.labelName = g;
+          bp.groupName = g;
+          editLog.push(`加入群组「${g}」：${bp.name || bp.id}`);
+        }
+        n++;
+      }
+      if (!n) editMiss.push(`group ${e.target.id ?? e.target.name}：没有匹配到楼（群组只对建筑有效）`);
+      continue;
+    }
+
     if (e.action === "rename") {
       if (!e.to) continue;
       for (const old of names) {
@@ -1087,7 +1116,8 @@ async function main() {
   };
   const byName = new Map<string, { b: (typeof buildings)[number]; c: [number, number] }[]>();
   for (const b of buildings) {
-    const nm = ((b.properties as unknown as BuildingProps).name ?? "").trim();
+    const bp0 = b.properties as unknown as BuildingProps;
+    const nm = ((bp0.labelName ?? bp0.name) ?? "").trim();
     if (!nm) continue;
     const list = byName.get(nm) ?? [];
     list.push({ b, c: centroidOf(b as unknown as { geometry: { coordinates: number[][][] } }) });

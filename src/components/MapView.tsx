@@ -161,11 +161,14 @@ export default function MapView() {
   const [bldNote, setBldNote] = useState("");
   /** 地点页：点位的归类是 POI 那一套（充电桩/快递点…），和建筑的八类分开 */
   const [devPoiCat, setDevPoiCat] = useState<PoiCategory | "">("");
+  /** 群组：一片建筑共用一个名字，选中一栋就能加进某个已有群组 */
+  const [devGroupNames, setDevGroupNames] = useState<string[]>([]);
+  const [devGroup, setDevGroup] = useState("");
   /** 只显示没名字的楼：补名字时一趟趟扫，有名字的先藏起来 */
   const [devUnnamed, setDevUnnamed] = useState(false);
   /** 地点页里选中的点或楼，改名前先看它现在叫什么 */
   const [devSel, setDevSel] = useState<{
-    type: "place" | "building"; id: string; name: string; category?: string;
+    type: "place" | "building"; id: string; name: string; category?: string; group?: string;
   } | null>(null);
   const [devName, setDevName] = useState("");
   /** 地点页里可改的楼栋属性：归类、所属、备注 */
@@ -521,6 +524,7 @@ export default function MapView() {
           id: String(p.id ?? ""),
           name: String(p.name ?? ""),
           category: p.category ? String(p.category) : undefined,
+          group: (p.groupName as string) ?? undefined,
         });
         setDevName(String(p.name ?? ""));
         setDevCat(
@@ -531,6 +535,7 @@ export default function MapView() {
         setDevCollege(tags?.college ?? "");
         setDevNote((p.note as string) ?? "");
         setDevOrig({ college: tags?.college ?? "", note: (p.note as string) ?? "" });
+        setDevGroup((p.groupName as string) ?? "");
         setDevPos({ from: null, to: null });
         return;
       }
@@ -620,6 +625,39 @@ export default function MapView() {
     }
     region.setData({ type: "FeatureCollection", features: cut } as never);
   }, [devPts, mapReady]);
+
+  // 进开发者模式时把已有的群组名拉一遍：选中一栋楼后可以直接从下拉里挑群组
+  useEffect(() => {
+    if (!devMode) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/buildings");
+        const geo = (await res.json()) as {
+          features?: { properties?: Record<string, unknown> }[];
+        };
+        const count = new Map<string, number>();
+        for (const f of geo.features ?? []) {
+          const p = f.properties ?? {};
+          const n = (((p.groupName as string) || (p.name as string) || "") as string).trim();
+          if (!n) continue;
+          count.set(n, (count.get(n) ?? 0) + 1);
+        }
+        if (!alive) return;
+        setDevGroupNames(
+          [...count.entries()]
+            .filter(([, n]) => n > 1)
+            .map(([n]) => n)
+            .sort((a, b) => a.localeCompare(b, "zh")),
+        );
+      } catch {
+        // 拉不到就手打群组名，别的照常
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [devMode]);
 
   // 进开发者模式时问一下：服务是哪个目录起的、已经存了几条线。
   // 两个工作区各起一个服务时，点下去的改动只会落在它自己那个目录里。
@@ -758,6 +796,28 @@ export default function MapView() {
     setDevMsg(`${items.length} 个已加入待保存`);
     setDevMulti([]);
     setDevBoxOn(false);
+  };
+
+  /** 建筑页：把选中的一栋楼加进已有群组（或退出群组） */
+  const submitGroup = (clear: boolean) => {
+    if (!devSel || devSel.type !== "building") return;
+    const g = devGroup.trim();
+    if (!clear && !g) {
+      setDevMsg("先选一个群组，或者输一个群组名");
+      return;
+    }
+    setDevQueue((q) => [
+      ...q,
+      {
+        kind: "edit",
+        key: `group-${Date.now()}-${q.length}`,
+        label: clear ? `${devSel.name || devSel.id}：退出群组` : `${devSel.name || devSel.id} → 群组「${g}」`,
+        entry: clear
+          ? { action: "group", id: devSel.id, clear: true }
+          : { action: "group", id: devSel.id, group: g },
+      },
+    ]);
+    setDevMsg(clear ? "已加入待保存：退出群组" : `已加入待保存：进群组「${g}」`);
   };
 
   /** 建筑页：把框选的一片建筑统一成一个名字（大片公用一个名字） */
@@ -1924,6 +1984,40 @@ export default function MapView() {
                       placeholder="备注：为什么这么归（可空）"
                       className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
                     />
+                  </div>
+                  <div className="mt-sm px-sm">
+                    <p className="text-xs text-text/50">
+                      群组：一片建筑共用一个名字（比如整个「东二区」）。加入后这栋楼在图上只跟群组名走，
+                      不再单独写自己的名字；搜索仍按它自己的名字。
+                    </p>
+                    <div className="mt-xs flex items-center gap-xs">
+                      <input
+                        list="dev-group-list"
+                        value={devGroup}
+                        onChange={(ev) => setDevGroup(ev.target.value)}
+                        placeholder="群组名，如 东二区"
+                        className="min-w-0 flex-1 rounded-md px-sm py-xs text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                      />
+                      <datalist id="dev-group-list">
+                        {devGroupNames.map((g) => (
+                          <option key={g} value={g} />
+                        ))}
+                      </datalist>
+                      <button
+                        onClick={() => submitGroup(false)}
+                        className="shrink-0 rounded-md px-sm py-xs text-xs ring-1 ring-text/15 text-text/70"
+                      >
+                        加入群组
+                      </button>
+                      {devSel.group && (
+                        <button
+                          onClick={() => submitGroup(true)}
+                          className="shrink-0 rounded-md px-sm py-xs text-xs text-danger ring-1 ring-danger/40"
+                        >
+                          退出
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <button
                     onClick={submitSave}
