@@ -186,7 +186,9 @@ export function parseTime(text: string, publishISO: string): ParsedTime {
       const d = new Date(year, month - 1, date, 0, 0, 0);
       // 明显早于发布日的，八成指明年
       if (d.getTime() < base.getTime() - 45 * 86400_000) d.setFullYear(year + 1);
-      day = d;
+      // 离发布日太远的日期不认：多半是「2.01」「7-05」这种被当成月日的编号，
+      // 推出来会是半年后，宁可不给时间也不编造。
+      day = Math.abs(d.getTime() - base.getTime()) > 45 * 86400_000 ? null : d;
     }
   } else if (rel) {
     const offset = rel[1] === "今天" || rel[1] === "今日" ? 0 : rel[1] === "明天" || rel[1] === "明日" ? 1 : rel[1] === "后天" ? 2 : 3;

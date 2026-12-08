@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08T15:51:47.313Z",
+ "generatedAt": "2026-12-08T15:53:36.249Z",
  "sources": {
   "hot": {
    "ok": true,
@@ -13,73 +13,10 @@
  "stats": {
   "total": 60,
   "placed": 7,
-  "withTime": 24,
-  "explicit": 6
+  "withTime": 21,
+  "explicit": 5
  },
  "events": [
-  {
-   "id": "hot:6ae3347d501674c2e85f1e05",
-   "source": "hot",
-   "title": "■的日记",
-   "excerpt": "8月30日 星期日 天气：晴 今天天气真好，如果明天还是假期就更好了。 Day1 8月30日 星期日 天气：晴 怎么回事？今天不应该开学了吗？为什么…… Day2 8月30日 星期日 天气：晴 又是这样……为什么还没有到31号？ Day3 8月〼〼日 星期日 天气：晴 …… Day5 〼月〼〼日 星期〼 天气：晴 今天",
-   "publisher": "华小科Official",
-   "publishTime": "2026-10-29T19:56:45+08:00",
-   "place": null,
-   "timeKind": "inferred",
-   "start": "2027-08-30T00:00:00+08:00",
-   "timeText": "8月30日",
-   "confidence": 0.32,
-   "media": [
-    {
-     "type": "image",
-     "url": "https://hustapp-info.hust.online/post-images/2026/10/29/1793275046_预热.jpg",
-     "width": 729,
-     "height": 972
-    }
-   ],
-   "likes": 16,
-   "comments": 1
-  },
-  {
-   "id": "hot:6a8836e745e76dda89e65012",
-   "source": "hot",
-   "title": "",
-   "excerpt": "【校级勤工助学岗位送餐岗秋季协管员招聘】 应学校餐饮公司需求，现面向全校在校本科生进行本学期送餐岗协管员招聘。具体要求如下: 1.工作内容:在午餐、晚餐时段为学校退休老教师送餐。【仅招聘23级24级25级】【有电动车者优先、空闲时间多者优先】 【需要工作认真，长期工作】 2.工作时间：上午10:30 下午5:00开始 ",
-   "publisher": "华中大勤工",
-   "publishTime": "2026-08-21T19:30:47+08:00",
-   "place": null,
-   "timeKind": "explicit",
-   "start": "2027-07-05T10:30:00+08:00",
-   "end": "2027-07-05T12:30:00+08:00",
-   "timeText": "10:30",
-   "confidence": 0.44,
-   "media": [],
-   "likes": 8,
-   "comments": 0
-  },
-  {
-   "id": "hot:6a48bb7debe9621e8c579d38",
-   "source": "hot",
-   "title": "",
-   "excerpt": "#快讯#【华科网安学院开放原子开源俱乐部发布分析报告：Claude Code命令行客户端被发现存在隐蔽环境标记机制隐秘追踪中国用户】 近期Reddit上一篇帖子爆料：自2.1.91版本以来，也就是2026 年4月2日发布的版本开始，Claude Code会检查用户是否启用代理。如果启用了，它会通过对 system pr",
-   "publisher": "喻家山下",
-   "publishTime": "2026-07-04T15:45:34+08:00",
-   "place": null,
-   "timeKind": "inferred",
-   "start": "2027-02-01T00:00:00+08:00",
-   "timeText": "2.1",
-   "confidence": 0.32,
-   "media": [
-    {
-     "type": "image",
-     "url": "https://hustapp-info.hust.online/post-images/2026/07/04/1783151481_8c70ddaf-5ed1-409c-992f-3e6a9ba68781.jpg",
-     "width": 1084,
-     "height": 1808
-    }
-   ],
-   "likes": 1,
-   "comments": 0
-  },
   {
    "id": "hot:6b16bdf0da707a93b7981afb",
    "source": "hot",
@@ -120,35 +57,6 @@
     }
    ],
    "likes": 7,
-   "comments": 0
-  },
-  {
-   "id": "hot:6a47a635ebe9621e8c579d35",
-   "source": "hot",
-   "title": "",
-   "excerpt": "#快讯# 【中国铁路昆明局集团有限公司洛羊镇站“11·27”重大铁路交通事故调查报告公布】 2025年11月27日，云南省昆明市呈贡区洛羊街道辖区内，中国铁路昆明局集团有限公司（以下简称“昆明局集团公司”）55537次检测列车行至洛羊镇站内时，与昆明南工务段施工作业人员相撞，造成11人死亡、2人受伤，直接经济损失145",
-   "publisher": "喻家山下",
-   "publishTime": "2026-07-03T20:01:27+08:00",
-   "place": {
-    "id": 343,
-    "name": "工会",
-    "lng": 114.40786652222222,
-    "lat": 30.515839988888885
-   },
-   "placeText": "工会",
-   "timeKind": "inferred",
-   "start": "2026-11-27T00:00:00+08:00",
-   "timeText": "11月27日",
-   "confidence": 0.82,
-   "media": [
-    {
-     "type": "image",
-     "url": "https://hustapp-info.hust.online/post-images/2026/07/03/1783080500_989b0790-7c26-4fce-a08d-a77fb3cbea4d.jpg",
-     "width": 1600,
-     "height": 2932
-    }
-   ],
-   "likes": 0,
    "comments": 0
   },
   {
@@ -237,6 +145,27 @@
    ],
    "likes": 33,
    "comments": 5
+  },
+  {
+   "id": "hot:6ae3347d501674c2e85f1e05",
+   "source": "hot",
+   "title": "■的日记",
+   "excerpt": "8月30日 星期日 天气：晴 今天天气真好，如果明天还是假期就更好了。 Day1 8月30日 星期日 天气：晴 怎么回事？今天不应该开学了吗？为什么…… Day2 8月30日 星期日 天气：晴 又是这样……为什么还没有到31号？ Day3 8月〼〼日 星期日 天气：晴 …… Day5 〼月〼〼日 星期〼 天气：晴 今天",
+   "publisher": "华小科Official",
+   "publishTime": "2026-10-29T19:56:45+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/10/29/1793275046_预热.jpg",
+     "width": 729,
+     "height": 972
+    }
+   ],
+   "likes": 16,
+   "comments": 1
   },
   {
    "id": "hot:6ae32f3b501674c2e85f1e03",
@@ -784,6 +713,23 @@
    "comments": 0
   },
   {
+   "id": "hot:6a8836e745e76dda89e65012",
+   "source": "hot",
+   "title": "",
+   "excerpt": "【校级勤工助学岗位送餐岗秋季协管员招聘】 应学校餐饮公司需求，现面向全校在校本科生进行本学期送餐岗协管员招聘。具体要求如下: 1.工作内容:在午餐、晚餐时段为学校退休老教师送餐。【仅招聘23级24级25级】【有电动车者优先、空闲时间多者优先】 【需要工作认真，长期工作】 2.工作时间：上午10:30 下午5:00开始 ",
+   "publisher": "华中大勤工",
+   "publishTime": "2026-08-21T19:30:47+08:00",
+   "place": null,
+   "timeKind": "inferred",
+   "start": "2026-08-22T10:30:00+08:00",
+   "end": "2026-08-22T12:30:00+08:00",
+   "timeText": "10:30",
+   "confidence": 0.32,
+   "media": [],
+   "likes": 8,
+   "comments": 0
+  },
+  {
    "id": "hot:6a83d85a0f0c303cd4adff05",
    "source": "hot",
    "title": "对新生的爱来自冰岩",
@@ -1156,6 +1102,27 @@
    "comments": 0
   },
   {
+   "id": "hot:6a48bb7debe9621e8c579d38",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯#【华科网安学院开放原子开源俱乐部发布分析报告：Claude Code命令行客户端被发现存在隐蔽环境标记机制隐秘追踪中国用户】 近期Reddit上一篇帖子爆料：自2.1.91版本以来，也就是2026 年4月2日发布的版本开始，Claude Code会检查用户是否启用代理。如果启用了，它会通过对 system pr",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-04T15:45:34+08:00",
+   "place": null,
+   "timeKind": "publish_only",
+   "confidence": 0.2,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/04/1783151481_8c70ddaf-5ed1-409c-992f-3e6a9ba68781.jpg",
+     "width": 1084,
+     "height": 1808
+    }
+   ],
+   "likes": 1,
+   "comments": 0
+  },
+  {
    "id": "hot:6a47d9caebe9621e8c579d36",
    "source": "hot",
    "title": "",
@@ -1171,6 +1138,33 @@
      "url": "https://hustapp-info.hust.online/post-images/2026/07/03/1783093706_63b8327a-6bbf-4b31-9d7a-1777ac75a155.jpg",
      "width": 1080,
      "height": 945
+    }
+   ],
+   "likes": 0,
+   "comments": 0
+  },
+  {
+   "id": "hot:6a47a635ebe9621e8c579d35",
+   "source": "hot",
+   "title": "",
+   "excerpt": "#快讯# 【中国铁路昆明局集团有限公司洛羊镇站“11·27”重大铁路交通事故调查报告公布】 2025年11月27日，云南省昆明市呈贡区洛羊街道辖区内，中国铁路昆明局集团有限公司（以下简称“昆明局集团公司”）55537次检测列车行至洛羊镇站内时，与昆明南工务段施工作业人员相撞，造成11人死亡、2人受伤，直接经济损失145",
+   "publisher": "喻家山下",
+   "publishTime": "2026-07-03T20:01:27+08:00",
+   "place": {
+    "id": 343,
+    "name": "工会",
+    "lng": 114.40786652222222,
+    "lat": 30.515839988888885
+   },
+   "placeText": "工会",
+   "timeKind": "publish_only",
+   "confidence": 0.7,
+   "media": [
+    {
+     "type": "image",
+     "url": "https://hustapp-info.hust.online/post-images/2026/07/03/1783080500_989b0790-7c26-4fce-a08d-a77fb3cbea4d.jpg",
+     "width": 1600,
+     "height": 2932
     }
    ],
    "likes": 0,

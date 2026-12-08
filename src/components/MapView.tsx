@@ -1332,6 +1332,11 @@ export default function MapView() {
     }
   }, []);
 
+  // 支持 ?events=1 直接展开活动面板：演示和核对时省一次点击
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("events") === "1") setShowEvents(true);
+  }, []);
+
   // 支持 ?cat=college 直接带筛选打开：演示、核对颜色、给同事发链接都用得上
   useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get("cat");
@@ -1763,11 +1768,13 @@ export default function MapView() {
         const ranked = [...events]
           .map((e) => ({ e, status: eventStatus(e, now) }))
           .sort((a, b) => statusRank(a.status) - statusRank(b.status)
+            // 同一组里能落到地图上的排前面：没地点的只能是热帖流
+            || Number(Boolean(b.e.place)) - Number(Boolean(a.e.place))
             || (a.e.start ?? a.e.publishTime).localeCompare(b.e.start ?? b.e.publishTime));
         const groups: { key: string; title: string; rows: typeof ranked }[] = [
           { key: "live", title: "正在发生", rows: ranked.filter((r) => r.status === "live") },
           { key: "soon", title: "三天内", rows: ranked.filter((r) => r.status === "soon") },
-          { key: "later", title: "以后", rows: ranked.filter((r) => r.status === "later") },
+          { key: "later", title: "以后", rows: ranked.filter((r) => r.status === "later" && r.e.place) },
           { key: "unknown", title: "没写时间的热帖", rows: ranked.filter((r) => r.status === "unknown") },
           { key: "done", title: "已经结束", rows: ranked.filter((r) => r.status === "done") },
         ].filter((g) => g.rows.length > 0);
