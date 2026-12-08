@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { gcj02ToWgs84, pointInPolygon } from "@/map/locate/geo";
-import { allLayers, ROUTE_LAYERS, CATEGORY_COLORS, CATEGORY_LABELS, POI_COLORS, POI_LABELS } from "@/map/layers/registry";
+import {
+  allLayers,
+  ROUTE_LAYERS,
+  CATEGORY_COLORS,
+  CATEGORY_LINES,
+  CATEGORY_LABELS,
+  POI_COLORS,
+  POI_LABELS,
+} from "@/map/layers/registry";
 import {
   CAMPUS_OUTLINE_ID,
   withUnnamedOnly,
@@ -2446,7 +2454,10 @@ export default function MapView() {
               >
                 <span
                   className="h-3 w-3 rounded-sm ring-1 ring-text/20"
-                  style={{ background: CATEGORY_COLORS[c] }}
+                  style={{
+                    background: CATEGORY_COLORS[c],
+                    boxShadow: `inset 0 0 0 1.5px ${CATEGORY_LINES[c]}`,
+                  }}
                 />
                 {CATEGORY_LABELS[c]}
               </button>
@@ -2681,7 +2692,13 @@ export default function MapView() {
                   catFilter === c ? "ring-primary bg-primary/10 text-text" : "ring-text/10 text-text/70"
                 }`}
               >
-                <span className="h-3 w-3 rounded-sm ring-1 ring-text/20" style={{ background: CATEGORY_COLORS[c] }} />
+                <span
+                  className="h-3 w-3 rounded-sm"
+                  style={{
+                    background: CATEGORY_COLORS[c],
+                    boxShadow: `inset 0 0 0 1.5px ${CATEGORY_LINES[c]}`,
+                  }}
+                />
                 {CATEGORY_LABELS[c]}
               </button>
             ))}

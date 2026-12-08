@@ -1,22 +1,48 @@
 # 设计令牌真相源（可改）。实现应派生 CSS 变量，禁止平行维护无名色值。
 meta:
   version: 1
-  updated_at: "2026-12-06T15:00:00+08:00"
+  updated_at: "2026-12-08T23:50:00+08:00"
 color:
   primary: "#2F6FED"
   primary_fg: "#FFFFFF"
   danger: "#D92D20"
   surface: "#F7F8FA"
   text: "#1A1A1A"
-  # 建筑功能分类色（地图按类上色与图例用）。低饱和，不抢路线的蓝。
-  cat_dorm: "#F7E8C4"
-  cat_teaching: "#CEDEF7"
-  cat_college: "#E2D5F3"
-  cat_sports: "#DBEED6"
-  cat_canteen: "#FAD6C0"
-  cat_public: "#CEEBE7"
-  cat_staff: "#E4DED0"
+  # 建筑功能分类色：填色只交代「这一类」，定型靠成对的描边色。
+  # 建筑占全图 100% 面积，只做背景板；真正要抢眼的是活动与生活点。
+  cat_dorm: "#F8E7B2"
+  cat_dorm_line: "#A78838"
+  cat_teaching: "#C1E4FF"
+  cat_teaching_line: "#4788CD"
+  cat_college: "#E2D4FF"
+  cat_college_line: "#8B6FBA"
+  cat_sports: "#D0F3D0"
+  cat_sports_line: "#5E9A61"
+  cat_canteen: "#FFD4B2"
+  cat_canteen_line: "#C36F3C"
+  cat_public: "#BFEEEB"
+  cat_public_line: "#459794"
+  cat_staff: "#F9D4D3"
+  cat_staff_line: "#B07D7A"
   cat_other: "#FFFFFF"
+  cat_other_line: "#A7ADB6"
+  # 生活点：中饱和小圆 + 白环。比建筑显眼、比活动克制。
+  poi_canteen: "#D9480F"
+  poi_shop: "#1C64D9"
+  poi_parcel: "#8D6E4F"
+  poi_print: "#495057"
+  poi_charging: "#6741D9"
+  poi_bus: "#0B7285"
+  poi_parking: "#2B8A3E"
+  poi_gate: "#A7ADB6"
+  poi_entrance: "#A7ADB6"
+  poi_other: "#6B7280"
+  # 活动与热门：只给标记用，不允许大面积铺色（同屏强色面积 < 3%）。
+  act_live: "#E03131"
+  act_soon: "#F08C00"
+  act_done: "#ADB5BD"
+  hot_ink: "#1A1A1A"
+  hot_flame: "#FF922B"
 radius:
   sm: "4px"
   md: "8px"
