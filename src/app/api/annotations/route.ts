@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { noStoreResponse } from "@/core/http";
 import { randomUUID } from "node:crypto";
 import { addAnnotation, listAnnotations } from "@/map/annotate/store";
 import { validate, type Annotation } from "@/map/annotate/schema";
 
 export async function GET() {
-  return NextResponse.json({ items: listAnnotations() });
+  return noStoreResponse({ items: listAnnotations() });
 }
 
 export async function POST(req: Request) {
@@ -32,5 +33,5 @@ export async function POST(req: Request) {
     confirmations: 1,
   });
 
-  return NextResponse.json({ item: created }, { status: 201 });
+  return noStoreResponse({ item: created }, { status: 201 });
 }

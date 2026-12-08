@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { jsonResponse } from "@/core/http";
 import { planRoute, loadGraph } from "@/map/graph/load";
 
 function parsePoint(s: string | null): [number, number] | null {
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
     );
   }
 
-  return NextResponse.json({
+  return jsonResponse({
     coords: r.coords,
     meters: Math.round(r.meters),
     minutes: Math.round(r.minutes * 10) / 10,
