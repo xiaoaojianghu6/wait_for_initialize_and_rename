@@ -1459,7 +1459,44 @@ export default function MapView() {
             <>
               <p className="px-sm text-sm leading-relaxed">
                 点地图上任意一个点或楼，改完点一次「保存」：名字、归类、所属、备注一起提交。写进 campus/edits.yaml，重建后生效。
+                要一次处理一批点，就用下面的「框选多个点」。
               </p>
+              <div className="flex items-center gap-sm px-sm pt-xs">
+                <button
+                  onClick={() => {
+                    setDevBoxOn((v) => !v);
+                    setDevMulti([]);
+                    setDevMsg(null);
+                  }}
+                  className={`rounded-md px-sm py-xs text-xs ${
+                    devBoxOn ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                  }`}
+                >
+                  {devBoxOn ? "框选中：在地图上拖一个矩形" : "框选多个点"}
+                </button>
+              </div>
+              {devMulti.length > 0 && (
+                <div className="mt-xs rounded-lg bg-text/[0.03] px-sm py-sm">
+                  <p className="text-xs text-text/70">框到 {devMulti.length} 个点</p>
+                  <p className="max-h-24 overflow-auto text-xs text-text/50">
+                    {devMulti.map((p) => p.name || p.id).join("、")}
+                  </p>
+                  <div className="flex gap-sm pt-xs">
+                    <button
+                      onClick={() => submitMulti("delete")}
+                      className="rounded-md px-sm py-xs text-xs text-danger ring-1 ring-danger/40"
+                    >
+                      删除这 {devMulti.length} 个
+                    </button>
+                    <button
+                      onClick={() => submitMulti("hide")}
+                      className="rounded-md px-sm py-xs text-xs ring-1 ring-text/15"
+                    >
+                      隐藏这 {devMulti.length} 个
+                    </button>
+                  </div>
+                </div>
+              )}
               {devSel ? (
                 <div className="mt-sm px-sm">
                   <p className="text-xs text-text/50">
