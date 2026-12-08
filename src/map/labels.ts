@@ -115,3 +115,23 @@ export function tierForBuilding(
   }
   return labelTierFor(category, named, cfg);
 }
+
+/**
+ * 一片同名建筑里选哪一栋负责显示名字：取离这一片重心最近的那栋。
+ * 全片共用一个名字时，只有它画字，其余不画，免得十几个楼名糊在一起。
+ */
+export function pickGroupOwner(centroids: [number, number][]): number {
+  if (!centroids.length) return -1;
+  const cx = centroids.reduce((a, c) => a + c[0], 0) / centroids.length;
+  const cy = centroids.reduce((a, c) => a + c[1], 0) / centroids.length;
+  let owner = 0;
+  let best = Infinity;
+  centroids.forEach((c, i) => {
+    const d = (c[0] - cx) ** 2 + (c[1] - cy) ** 2;
+    if (d < best) {
+      best = d;
+      owner = i;
+    }
+  });
+  return owner;
+}

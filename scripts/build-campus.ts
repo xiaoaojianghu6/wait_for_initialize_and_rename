@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
 import { CATEGORIES, categorize, poiFromTags, type Category } from "../src/map/category";
-import { parseLabelsConfig, tierForBuilding } from "../src/map/labels";
+import { parseLabelsConfig, pickGroupOwner, tierForBuilding } from "../src/map/labels";
 import { deleteScope } from "../src/map/dev/edits";
 import { POI_LABELS } from "../src/map/category";
 import polygonClipping from "polygon-clipping";
@@ -851,6 +851,8 @@ async function main() {
     area: string;
     category: Category;
     labelTier?: number;
+    /** 同一片建筑共用一个名字时，只有其中一栋负责把名字画出来 */
+    labelOwner?: boolean;
     aliases?: string[];
     tags?: Record<string, string>;
     note?: string;
@@ -1069,6 +1071,49 @@ async function main() {
     bp.labelTier = tierForBuilding(bp.name, bp.category, labelsCfg);
   }
 
+  // ---- 同名楼只画一次名字 ----
+  // 一片建筑共用一个名字（比如整个「东二区」）时，十几栋楼各画一遍名字会糊成一团。
+  // 这里按名字分组，选离这一片重心最近的一栋负责显示名字，其余的不再画字；搜索、信息卡照旧每栋都在。
+  const centroidOf = (b: { geometry: { coordinates: number[][][] } }) => {
+    const ring = b.geometry.coordinates[0] ?? [];
+    let x = 0;
+    let y = 0;
+    for (const [lon, lat] of ring) {
+      x += lon;
+      y += lat;
+    }
+    const n = ring.length || 1;
+    return [x / n, y / n] as [number, number];
+  };
+  const byName = new Map<string, { b: (typeof buildings)[number]; c: [number, number] }[]>();
+  for (const b of buildings) {
+    const nm = ((b.properties as unknown as BuildingProps).name ?? "").trim();
+    if (!nm) continue;
+    const list = byName.get(nm) ?? [];
+    list.push({ b, c: centroidOf(b as unknown as { geometry: { coordinates: number[][][] } }) });
+    byName.set(nm, list);
+  }
+  let groupedNames = 0;
+  let groupedHidden = 0;
+  for (const [nm, list] of byName) {
+    if (list.length < 2) continue;
+    const owner = pickGroupOwner(list.map((v) => v.c));
+    groupedNames++;
+    list.forEach((v, i) => {
+      const bp = v.b.properties as unknown as BuildingProps;
+      if (i === owner) {
+        bp.labelOwner = true;
+        if (bp.labelTier === 2 && nm) bp.labelTier = 1;
+      } else {
+        bp.labelTier = 99; // 99 不落在 14/16/18 任何一层，等于不画字
+        groupedHidden++;
+      }
+    });
+  }
+  if (groupedNames) {
+    console.log(`同名楼 ${groupedNames} 组：每组只画一次名字，共少画 ${groupedHidden} 个重复楼名`);
+  }
+
   // ---- 写盘 ----
   const blng = boundary.length ? boundary.map((p) => p[0]) : [CAMPUS.lonMin, CAMPUS.lonMax];
   const blat = boundary.length ? boundary.map((p) => p[1]) : [CAMPUS.latMin, CAMPUS.latMax];
@@ -1171,7 +1216,7 @@ async function main() {
     tierCount.set(t, (tierCount.get(t) ?? 0) + 1);
   }
   console.log(
-    `楼名层级：14 级 ${tierCount.get(0) ?? 0} 栋，16 级 ${tierCount.get(1) ?? 0} 栋，18 级 ${tierCount.get(2) ?? 0} 栋`,
+    `楼名层级：14 级 ${tierCount.get(0) ?? 0} 栋，16 级 ${tierCount.get(1) ?? 0} 栋，18 级 ${tierCount.get(2) ?? 0} 栋，同名不重复画 ${tierCount.get(99) ?? 0} 栋`,
   );
   console.log(`\n写入 campus/graph.json、places.json、buildings.json`);
 }
