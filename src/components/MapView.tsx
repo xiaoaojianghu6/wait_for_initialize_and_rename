@@ -4,6 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { gcj02ToWgs84, pointInPolygon } from "@/map/locate/geo";
 import { allLayers, ROUTE_LAYERS, CATEGORY_COLORS, CATEGORY_LABELS, POI_COLORS, POI_LABELS } from "@/map/layers/registry";
+import {
+  buildingFillFilter,
+  buildingLabelFilter,
+  buildingOutlineFilter,
+  groundFilter,
+} from "@/map/layers/filters";
 import { CATEGORIES, POI_CATEGORIES, type Category, type PoiCategory } from "@/map/category";
 import { colors } from "@/styles/tokens";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
@@ -716,6 +722,14 @@ export default function MapView() {
     }
   }, [visible, mapReady]);
 
+  // 支持 ?cat=college 直接带筛选打开：演示、核对颜色、给同事发链接都用得上
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("cat");
+    if (raw && (CATEGORIES as readonly string[]).includes(raw)) {
+      setCatFilter(raw as Category);
+    }
+  }, []);
+
   // ---- 分类筛选 ----
   useEffect(() => {
     const m = map.current;
@@ -724,21 +738,15 @@ export default function MapView() {
     const setF = (id: string, f: unknown) => {
       if (m.getLayer(id)) m.setFilter(id, f as maplibregl.FilterSpecification | undefined);
     };
-    // 楼体与楼名按类过滤；铺装地面只在「全部」或「体育」时显示
-    setF("buildings-fill", byCat
-      ? ["all", ["!=", ["get", "area"], "ground"], byCat]
-      : ["!=", ["get", "area"], "ground"]);
+    // 楼体与楼名按类过滤；所有分支都带着「排除校园轮廓」，见 layers/filters.ts
+    setF("buildings-fill", buildingFillFilter(catFilter));
     // 楼名有三层（14/16/18 级），过滤时要把层级条件一起带上，否则分类筛选会把层级冲掉
     ([0, 1, 2] as const).forEach((tier) => {
       const id = tier === 0 ? "buildings-label" : `buildings-label-${tier}`;
-      setF(id, byCat
-        ? ["all", ["==", ["get", "labelTier"], tier], byCat]
-        : ["==", ["get", "labelTier"], tier]);
+      setF(id, buildingLabelFilter(tier, catFilter));
     });
-    setF("buildings-outline", byCat);
-    setF("buildings-ground", catFilter && catFilter !== "sports"
-      ? ["==", ["get", "category"], "__none__"]
-      : ["==", ["get", "area"], "ground"]);
+    setF("buildings-outline", buildingOutlineFilter(catFilter));
+    setF("buildings-ground", groundFilter(catFilter));
   }, [catFilter, mapReady]);
 
   // ---- 标注 ----
