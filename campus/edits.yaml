@@ -49,3 +49,8 @@ edits:
     tags:
       college: 西一食堂
     ts: '2026-12-08T11:21:17.610Z'
+  - action: set
+    target:
+      id: way/103495755
+    to: 西一食堂
+    ts: '2026-12-08T12:11:08.775Z'
