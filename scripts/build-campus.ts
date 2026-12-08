@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
+import polygonClipping from "polygon-clipping";
 import { categorize, poiFromTags } from "../src/map/category";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -187,6 +188,33 @@ async function loadBoundary(): Promise<void> {
   }
   boundary = kept;
   console.log(`边界裁切：${before} → ${boundary.length} 节点（去掉 lat > ${CUT_LAT} 的喻家湖）`);
+
+  // 2026-12-08 二次裁决：30.5226 那一刀还留了附中正上方一块湖面（约 200 米高）。
+  // 沿食堂上面那条水平线（附中楼顶 lat 30.52080）把这块也裁掉。
+  // 只减附中正上方这个经度窗口的矩形：西北角（高层小区/精密重力）和东北角
+  // 都在线以上但属于校园，不能动，所以不能整条纬线裁平。
+  // 窗口东界 114.4280 落在湖湾（校外）里：再往东就会把东北角那条臂的
+  // 连接颈切断，变成孤岛。西界 114.4216 只削掉西北岸一条空滩。
+  const LAKE_CUT = { lat: 30.5208, lngMin: 114.4216, lngMax: 114.428 };
+  const lakeRing = boundary.map(([lng, lat]) => [lng, lat] as [number, number]);
+  lakeRing.push(lakeRing[0]);
+  const rect: [number, number][] = [
+    [LAKE_CUT.lngMin, LAKE_CUT.lat],
+    [LAKE_CUT.lngMax, LAKE_CUT.lat],
+    [LAKE_CUT.lngMax, 31],
+    [LAKE_CUT.lngMin, 31],
+    [LAKE_CUT.lngMin, LAKE_CUT.lat],
+  ];
+  const diff = polygonClipping.difference([lakeRing], [rect]);
+  if (diff.length === 1 && diff[0].length === 1) {
+    const outer = diff[0][0];
+    boundary = outer.slice(0, outer.length - 1) as [number, number][];
+    console.log(
+      `喻家湖二次裁切：沿 lat ${LAKE_CUT.lat}（食堂上面水平线）减去附中正上方湖面，${boundary.length} 节点`,
+    );
+  } else {
+    console.warn("喻家湖二次裁切结果不是单环，保留原边界");
+  }
 }
 
 async function fetchOsm(): Promise<string> {
@@ -487,6 +515,7 @@ async function main() {
   /** 铺装地面：球场、跑道、广场。渲染出来但不是楼 */
   const GROUND_TAGS = new Set(["pitch", "track", "playground", "stadium", "pitch"]);
   const buildings: Building[] = [];
+  let clippedBuildings = 0;
 
   const addArea = (
     pts: [number, number][],
@@ -505,10 +534,22 @@ async function main() {
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (!inCampus(cy, cx)) return;
+    // 建筑图层画在遮罩之上，所以任何伸出最终边界的多边形都必须裁掉校外部分，
+    // 否则它会盖在遮罩上把校外/湖面填出来。全校大地块（relation/10717498，
+    // 名「华中科技大学」）拿的是未裁切的原始环，喻家湖那块就是这么露出来的。
+    let ring = pts;
+    if (boundary.length && pts.some(([x, y]) => !inCampus(y, x))) {
+      const bClosed = [...boundary, boundary[0]];
+      const inter = polygonClipping.intersection([pts], [bClosed]);
+      if (inter.length === 0) return;
+      const biggest = inter.reduce((a, b) => (b[0].length > a[0].length ? b : a));
+      ring = biggest[0] as [number, number][];
+      clippedBuildings++;
+    }
     buildings.push({
       type: "Feature",
       properties: { id, name, kind, area, category: categorize(name, kind, area) },
-      geometry: { type: "Polygon", coordinates: [pts] },
+      geometry: { type: "Polygon", coordinates: [ring] },
     });
   };
 
@@ -794,6 +835,7 @@ async function main() {
   console.log(`\n路网：${keptWays} 条 way → ${graphNodes.length} 节点，${edges.length} 边`);
   console.log(`连通分量 ${sizes.size} 个，主分量 ${largest}/${graphNodes.length} = ${mainPct.toFixed(1)}%`);
   console.log(`建筑 ${buildings.length} 栋，其中有名字 ${namedBuildings} 栋`);
+  if (clippedBuildings) console.log(`伸出边界被裁回校内的多边形 ${clippedBuildings} 个`);
   console.log(`建筑分类：`);
   for (const [k, n] of [...cats].sort((a, b) => b[1] - a[1])) {
     console.log(`  ${k.padEnd(10)} ${n}`);
