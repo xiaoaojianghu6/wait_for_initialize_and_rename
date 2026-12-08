@@ -64,6 +64,14 @@ pnpm annotations:export  # 把地图上标的点导出成 yaml，确认后合并
 
 生产构建：`pnpm build && pnpm start`。
 
+人和层（人与人匹配）跟地利在同一仓库里，演示数据与闭环这样跑：
+
+```bash
+pnpm renhe:seed   # 写入演示信息卡、条目与对接记录到 data/（含联系方式，不进 git）
+pnpm renhe:demo   # 不联网、不需要任何 key，走一遍发布 → 匹配 → 申请 → 确认 → 联系方式
+pnpm dev --port 3000   # 打开 http://localhost:3000/match
+```
+
 已知限制：
 - 底图瓦片与字体来自 openfreemap.org（远程），断网时底图画不出，校内建筑/路网/POI 仍可用
 - 自建 POI 多数无精确坐标，挂锚点建筑落点，note 标「位置近似，待实地核实」

@@ -13,7 +13,10 @@
     "tokens:gen": "tsx scripts/gen-tokens.ts",
     "seed": "tsx scripts/seed.ts",
     "demo": "tsx scripts/demo.ts",
-    "annotations:export": "tsx scripts/annotations-export.ts"
+    "annotations:export": "tsx scripts/annotations-export.ts",
+    "renhe:seed": "tsx scripts/renhe/seed.ts",
+    "renhe:demo": "tsx scripts/renhe/demo.ts",
+    "semantic:setup": "node scripts/setup-semantic.mjs"
   },
   "dependencies": {
     "maplibre-gl": "^5.1.0",

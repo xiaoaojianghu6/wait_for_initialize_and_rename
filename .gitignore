@@ -19,3 +19,8 @@ tsconfig.tsbuildinfo
 campus/annotations.json
 # annotations:export 的产物，人工确认后合并进 pois.yaml 再删
 campus/annotations.export.yaml
+
+# 人和层的本地数据（含联系方式，不进仓库）
+data/
+# 本地语义模型（可选，见 pnpm semantic:setup）
+.semantic/

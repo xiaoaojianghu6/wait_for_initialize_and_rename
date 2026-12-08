@@ -1,67 +1,41 @@
-import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
-import { addItem, listItems } from "@/matching/store";
-import { validateItem, type Item } from "@/matching/item";
-import { getScene, listScenes } from "@/matching/scenes";
+import { noStoreResponse } from "@/core/http";
+import type { ItemInput, SceneKey } from "@/matching/item";
+import { isSceneKey } from "@/matching/item";
+import { listScenes } from "@/matching/scenes";
+import { createItem } from "@/matching/service";
+import { listItems } from "@/matching/store";
+import { badRequest, readJson, send, str, viewerOf } from "../_renhe";
 
-export async function GET(req: Request) {
-  const scene = new URL(req.url).searchParams.get("scene") ?? undefined;
-  if (scene && !getScene(scene)) {
-    return NextResponse.json({ error: `未知场景 ${scene}` }, { status: 400 });
-  }
-  return NextResponse.json({ items: listItems(scene), scenes: listScenes() });
+/** GET：条目列表（可按场景筛）+ 场景配置（词表、字段名） */
+export async function GET(request: Request) {
+  const scene = new URL(request.url).searchParams.get("scene");
+  return noStoreResponse({
+    items: listItems(isSceneKey(scene) ? scene : undefined),
+    scenes: listScenes(),
+  });
 }
 
-export async function POST(req: Request) {
-  let body: Partial<Item>;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "请求体不是合法 JSON" }, { status: 400 });
-  }
+function itemInputOf(body: Record<string, unknown>): Partial<ItemInput> {
+  const payload = body.payload as { peopleMax?: unknown } | undefined;
+  return {
+    scene: str(body.scene) as SceneKey | undefined,
+    side: body.side === "demand" ? "demand" : "supply",
+    whenStart: str(body.whenStart),
+    whenEnd: str(body.whenEnd),
+    // 区域原样透传：填了不存在的区域要让 validateItem 报出来，而不是悄悄当成没填
+    area: (str(body.area) as ItemInput["area"]) ?? null,
+    placeId: typeof body.placeId === "number" ? body.placeId : null,
+    placeName: str(body.placeName),
+    choices: body.choices as Record<string, string> | undefined,
+    freeform: body.freeform as Record<string, string> | undefined,
+    payload: typeof payload?.peopleMax === "number" ? { peopleMax: payload.peopleMax } : {},
+    randomOptIn: body.randomOptIn === true,
+  };
+}
 
-  const scene = body.scene ? getScene(body.scene) : null;
-  if (!scene) {
-    return NextResponse.json({ error: `未知场景 ${body.scene}` }, { status: 400 });
-  }
-
-  // 选项式字段必须在受控词表里。自由文本字段不进 choices。
-  for (const [field, value] of Object.entries(body.choices ?? {})) {
-    const allowed = scene.vocab[field];
-    if (!allowed) {
-      return NextResponse.json(
-        { error: `场景 ${scene.key} 没有选项字段 ${field}。自由文本请放 freeform` },
-        { status: 400 },
-      );
-    }
-    if (!allowed.includes(value)) {
-      return NextResponse.json(
-        { error: `${field} 必须是 ${allowed.join(" / ")} 之一` },
-        { status: 400 },
-      );
-    }
-  }
-
-  const problem = validateItem(body);
-  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
-
-  const created = addItem({
-    id: randomUUID(),
-    scene: scene.key,
-    side: body.side!,
-    whenStart: body.whenStart!,
-    whenEnd: body.whenEnd!,
-    placeId: body.placeId ?? null,
-    placeName: body.placeName ?? "",
-    reachState: body.placeId != null ? "known" : "unknown",
-    choices: body.choices ?? {},
-    freeform: body.freeform ?? {},
-    payload: body.payload ?? {},
-    contact: (body.contact ?? "").trim(),
-    state: "open",
-    owner: body.owner!.trim(),
-    createdAt: new Date().toISOString(),
-  });
-
-  return NextResponse.json({ item: created }, { status: 201 });
+/** POST：用我的身份发一条 */
+export async function POST(request: Request) {
+  const viewer = viewerOf(request);
+  if (!viewer) return badRequest("缺少身份");
+  return send(createItem(viewer, itemInputOf(await readJson(request)), new Date()));
 }

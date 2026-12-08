@@ -1,202 +1,114 @@
 /**
- * 场景注册表。
+ * 场景：条目的类型。
  *
- * 新增一个场景只改这一份文件：声明受控词表、自由文本字段、硬过滤和打分。
- * 引擎和界面都不用动——这是「基座搭好之后各种功能都能挂上来」的意思。
+ * 三个场景共用同一套打分（硬拦 + 规则分 + 语义分），区别只在词表、
+ * 自由文本字段和供应侧要不要填人数上限。组队（group）做得最深：
+ * 人数上限、满员下架、随机组队。
  *
- * 三类典型：人找人（失物、代取）、人找团体（社团招新）、人找场地（场馆）。
+ * 充电协调不做。
  */
-import type { Block, Reason, SceneConfig } from "../engine";
-import type { Item } from "../item";
 
-/** 可达性打分：算得出路网时间就用真实时间，算不出就明说未知 */
-function reachReason(a: Item, b: Item, ctx: Parameters<SceneConfig["scorer"]>[2]): Reason[] {
-  if (a.reachState !== "known" || b.reachState !== "known") {
-    return [
-      {
-        code: "R_REACH_UNKNOWN",
-        label: "地点识别不出，可达性未知",
-        delta: -15,
-        detail: { a: a.placeName, b: b.placeName },
-        source: "rule",
-      },
-    ];
-  }
-  const ca = ctx.coordOf(a);
-  const cb = ctx.coordOf(b);
-  if (!ca || !cb) {
-    return [
-      {
-        code: "R_REACH_UNKNOWN",
-        label: "地点没有坐标，可达性未知",
-        delta: -15,
-        detail: { a: a.placeName, b: b.placeName },
-        source: "rule",
-      },
-    ];
-  }
-  const minutes = ctx.walkMinutes(ca, cb);
-  if (minutes === null) {
-    return [
-      {
-        code: "R_REACH_NONE",
-        label: "两点之间路网不连通",
-        delta: -30,
-        detail: {},
-        source: "rule",
-      },
-    ];
-  }
-  // 走路时间越短分越高，封顶 20 分
-  const delta = Math.max(0, 20 - minutes);
-  return [
-    {
-      code: "R_REACH",
-      label: `走过去 ${minutes} 分钟`,
-      delta,
-      detail: { minutes },
-      source: "rule",
-    },
-  ];
-}
+import type { SceneKey } from "../item";
 
-/** 时间贴合度：两个时间窗重叠越多分越高 */
-function overlapReason(a: Item, b: Item): Reason {
-  const start = Math.max(new Date(a.whenStart).getTime(), new Date(b.whenStart).getTime());
-  const end = Math.min(new Date(a.whenEnd).getTime(), new Date(b.whenEnd).getTime());
-  const minutes = Math.round((end - start) / 60000);
-  return {
-    code: "R_OVERLAP",
-    label: `时间重合 ${minutes} 分钟`,
-    delta: Math.min(15, minutes / 4),
-    detail: { minutes },
-    source: "rule",
-  };
-}
+export type FreeformField = {
+  key: string;
+  label: string;
+  placeholder: string;
+};
 
-/** 选项字段完全一致加分 */
-function choiceMatchReason(
-  a: Item,
-  b: Item,
-  field: string,
-  weight: number,
-  label: string,
-): Reason {
-  const same = a.choices[field] && a.choices[field] === b.choices[field];
-  return {
-    code: `R_CHOICE_${field.toUpperCase()}`,
-    label: same ? `${label}一致：${a.choices[field]}` : `${label}不一致`,
-    delta: same ? weight : -weight,
-    detail: { a: a.choices[field] ?? "", b: b.choices[field] ?? "" },
-    source: "rule",
-  };
-}
+export type SceneConfig = {
+  key: SceneKey;
+  label: string;
+  /** 选场景时的一句话说明 */
+  blurb: string;
+  /** 供应侧按钮上的说法 */
+  supplyLabel: string;
+  /** 需求侧按钮上的说法 */
+  demandLabel: string;
+  /** 选项词表。kind 是种类，种类不同直接硬拦 */
+  vocab: Record<string, string[]>;
+  fieldLabels: Record<string, string>;
+  /** 除种类以外参与规则打分的选项字段，按顺序最多取两项 */
+  compareFields: string[];
+  freeformFields: FreeformField[];
+  /** 供应侧是否要填人数上限 */
+  peopleMax: boolean;
+};
 
-// ---------------------------------------------------------------- 人找人
-
-/** 失物招领、代取快递这类：我有 / 我要 */
-const pair: SceneConfig = {
+const PAIR: SceneConfig = {
   key: "pair",
   label: "人找人",
+  blurb: "丢了东西、代取快递、借东西、拼单",
+  supplyLabel: "我有",
+  demandLabel: "我要",
   vocab: {
-    kind: ["失物招领", "代取快递", "代排队", "借东西", "组队"],
+    kind: ["失物招领", "代取快递", "代排队", "借东西", "拼单", "其他"],
   },
-  freeformFields: ["description"],
-  filters(a, b) {
-    const blocks: Block[] = [];
-    if (a.choices.kind !== b.choices.kind) {
-      blocks.push({
-        code: "H_KIND",
-        label: "不是同一类事",
-        detail: { a: a.choices.kind ?? "", b: b.choices.kind ?? "" },
-      });
-    }
-    return blocks;
-  },
-  scorer(a, b, ctx) {
-    return [
-      choiceMatchReason(a, b, "kind", 20, "类型"),
-      overlapReason(a, b),
-      ...reachReason(a, b, ctx),
-    ];
-  },
+  fieldLabels: { kind: "类型" },
+  compareFields: [],
+  freeformFields: [
+    {
+      key: "description",
+      label: "具体情况",
+      placeholder: "例：12 月 8 日下午在东九楼 302 捡到一把黑色雨伞",
+    },
+    { key: "requirements", label: "要求", placeholder: "例：失主请说清伞柄上的挂件" },
+  ],
+  peopleMax: false,
 };
 
-// ---------------------------------------------------------------- 人找团体
-
-/** 社团招新、球队、实验室这类：团体发布名额，个人报名 */
-const group: SceneConfig = {
+const GROUP: SceneConfig = {
   key: "group",
-  label: "人找团体",
+  label: "拉人组队",
+  blurb: "看电影、约饭、运动、社团招新、竞赛",
+  supplyLabel: "我拉人",
+  demandLabel: "我想参加",
   vocab: {
-    kind: ["社团招新", "球队", "实验室", "志愿活动", "竞赛组队"],
-    commitment: ["每周一次", "每周两次", "不限", "短期"],
+    kind: ["看电影", "约饭", "运动", "社团招新", "竞赛组队", "志愿活动", "自习", "其他活动"],
+    commitment: ["一次", "每周一次", "短期", "长期"],
   },
-  freeformFields: ["description", "requirements"],
-  filters(a, b) {
-    const blocks: Block[] = [];
-    if (a.choices.kind !== b.choices.kind) {
-      blocks.push({
-        code: "H_KIND",
-        label: "不是同一类团体",
-        detail: { a: a.choices.kind ?? "", b: b.choices.kind ?? "" },
-      });
-    }
-    return blocks;
-  },
-  scorer(a, b, ctx) {
-    return [
-      choiceMatchReason(a, b, "kind", 20, "类型"),
-      choiceMatchReason(a, b, "commitment", 12, "投入强度"),
-      overlapReason(a, b),
-      ...reachReason(a, b, ctx),
-    ];
-  },
+  fieldLabels: { kind: "类型", commitment: "投入强度" },
+  compareFields: ["commitment"],
+  freeformFields: [
+    {
+      key: "description",
+      label: "活动内容",
+      placeholder: "例：周六下午看《寻梦环游记》，看完去吃火锅",
+    },
+    { key: "requirements", label: "要求", placeholder: "例：能准时到就行" },
+  ],
+  peopleMax: true,
 };
 
-// ---------------------------------------------------------------- 人找场地
-
-/** 场馆、教室、会议室这类：场地有空闲时段，人想用 */
-const venue: SceneConfig = {
+const VENUE: SceneConfig = {
   key: "venue",
-  label: "人找场地",
+  label: "场地转让",
+  blurb: "羽毛球、篮球、教室、会议室、自习座位",
+  supplyLabel: "我有场地",
+  demandLabel: "我要场地",
   vocab: {
     kind: ["羽毛球", "篮球", "乒乓球", "教室", "会议室", "自习座位"],
-    capacity: ["1-2 人", "3-5 人", "6-10 人", "10 人以上"],
+    capacity: ["1-2人", "3-4人", "5-6人", "7-10人", "10人以上"],
   },
-  freeformFields: ["description"],
-  filters(a, b) {
-    const blocks: Block[] = [];
-    if (a.choices.kind !== b.choices.kind) {
-      blocks.push({
-        code: "H_KIND",
-        label: "场地类型不同",
-        detail: { a: a.choices.kind ?? "", b: b.choices.kind ?? "" },
-      });
-    }
-    return blocks;
-  },
-  scorer(a, b, ctx) {
-    return [
-      choiceMatchReason(a, b, "kind", 20, "场地类型"),
-      choiceMatchReason(a, b, "capacity", 12, "容量"),
-      overlapReason(a, b),
-      ...reachReason(a, b, ctx),
-    ];
-  },
+  fieldLabels: { kind: "类型", capacity: "容量" },
+  compareFields: ["capacity"],
+  freeformFields: [
+    {
+      key: "description",
+      label: "场地情况",
+      placeholder: "例：周六 14:00-16:00 韵苑羽毛球馆 3 号场，我去不了",
+    },
+    { key: "requirements", label: "转让条件", placeholder: "例：原价转" },
+  ],
+  peopleMax: false,
 };
 
-export const SCENES: Record<string, SceneConfig> = { pair, group, venue };
+export const SCENES: Record<SceneKey, SceneConfig> = { pair: PAIR, group: GROUP, venue: VENUE };
 
 export function getScene(key: string): SceneConfig | null {
-  return SCENES[key] ?? null;
+  return (SCENES as Record<string, SceneConfig | undefined>)[key] ?? null;
 }
 
-export function listScenes(): Pick<SceneConfig, "key" | "label" | "vocab" | "freeformFields">[] {
-  return Object.values(SCENES).map(({ key, label, vocab, freeformFields }) => ({
-    key,
-    label,
-    vocab,
-    freeformFields,
-  }));
+export function listScenes(): SceneConfig[] {
+  return [PAIR, GROUP, VENUE];
 }
