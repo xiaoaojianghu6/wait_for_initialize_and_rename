@@ -22,3 +22,11 @@ edits:
     target:
       id: way/1484333085
     to: 韵苑体育馆
+  - action: delete
+    target:
+      id: '472'
+    ts: '2026-12-08T11:13:02.697Z'
+  - action: delete
+    target:
+      id: '578'
+    ts: '2026-12-08T11:13:02.699Z'

@@ -125,6 +125,9 @@ export default function MapView() {
   const [devMsg, setDevMsg] = useState<string | null>(null);
   /** 这个页面连的是哪个工作目录、已保存几条裁切线——避免在 3000/3100 之间搞混 */
   const [devWhere, setDevWhere] = useState<{ root: string; saved: number } | null>(null);
+  /** 框选：在地方页拖一个矩形，把里面的点一次选出来（批量隐藏/删除） */
+  const [devBoxOn, setDevBoxOn] = useState(false);
+  const [devMulti, setDevMulti] = useState<{ id: string; name: string }[]>([]);
   /** 待保存队列：改完先攒着，最后一次提交、只重建一次 */
   const [devQueue, setDevQueue] = useState<
     (
@@ -320,6 +323,23 @@ export default function MapView() {
           type: "geojson",
           data: { type: "FeatureCollection", features: [] },
         });
+        // 框选用的矩形
+        m.addSource("dev-box", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        m.addLayer({
+          id: "dev-box-fill",
+          type: "fill",
+          source: "dev-box",
+          paint: { "fill-color": colors.primary, "fill-opacity": 0.12 },
+        });
+        m.addLayer({
+          id: "dev-box-line",
+          type: "line",
+          source: "dev-box",
+          paint: { "line-color": colors.primary, "line-width": 1, "line-dasharray": [4, 3] },
+        });
         m.addLayer({
           id: "dev-region-fill",
           type: "fill",
@@ -416,6 +436,7 @@ export default function MapView() {
         setDevMsg(null);
         return;
       }
+      if (devMode && devTab === "place" && devBoxOn) return;
       if (devMode && devTab === "place") {
         // 地点页：点谁选中谁，改名/属性/移动都针对它
         const poi = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
@@ -664,6 +685,37 @@ export default function MapView() {
     }
   };
 
+  /** 批量隐藏 / 删除框选出来的点 */
+  const submitMulti = (action: "hide" | "delete") => {
+    if (!devMulti.length) return;
+    const items = devMulti.map((p, i) => ({
+      kind: "edit" as const,
+      key: `${action}-multi-${Date.now()}-${i}`,
+      label: `${action === "hide" ? "隐藏" : "删除"}「${p.name || p.id}」`,
+      entry: { action, id: p.id },
+    }));
+    setDevQueue((q) => [...q, ...items]);
+    setDevMsg(`${items.length} 个已加入待保存`);
+    setDevMulti([]);
+    setDevBoxOn(false);
+  };
+
+  /** 撤销上一步：队列里有就先撤队列，没有就撤最近一条已保存的修订 */
+  const undoLast = () => {
+    if (devQueue.length) {
+      const last = devQueue[devQueue.length - 1];
+      setDevQueue((q) => q.slice(0, -1));
+      setDevMsg(`已撤掉待保存的「${last.label}」`);
+      return;
+    }
+    const idx = devEdits.map((e) => Boolean(e.ts)).lastIndexOf(true);
+    if (idx < 0) {
+      setDevMsg("没有可撤销的操作");
+      return;
+    }
+    undoEdit(idx, devEdits[idx].ts);
+  };
+
   /** 一次性提交：所有待保存的修订 + 裁切线，重建一次，然后刷新 */
   const saveAll = async () => {
     if (!devQueue.length) {
@@ -693,6 +745,81 @@ export default function MapView() {
       setDevBusy(false);
     }
   };
+
+  // ---- 开发者模式：框选一批点 ----
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady || !devMode || devTab !== "place" || !devBoxOn) return;
+    const canvas = m.getCanvas();
+    m.dragPan.disable();
+    canvas.style.cursor = "crosshair";
+    let start: maplibregl.Point | null = null;
+
+    const draw = (a: maplibregl.Point, b: maplibregl.Point) => {
+      const src = m.getSource("dev-box") as maplibregl.GeoJSONSource | undefined;
+      if (!src) return;
+      const nw = m.unproject([Math.min(a.x, b.x), Math.min(a.y, b.y)]);
+      const se = m.unproject([Math.max(a.x, b.x), Math.max(a.y, b.y)]);
+      src.setData({
+        type: "Feature",
+        properties: {},
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [nw.lng, nw.lat],
+              [se.lng, nw.lat],
+              [se.lng, se.lat],
+              [nw.lng, se.lat],
+              [nw.lng, nw.lat],
+            ],
+          ],
+        },
+      } as never);
+    };
+
+    const onDown = (e: maplibregl.MapMouseEvent) => {
+      start = e.point;
+      draw(start, start);
+    };
+    const onMove = (e: maplibregl.MapMouseEvent) => {
+      if (start) draw(start, e.point);
+    };
+    const onUp = (e: maplibregl.MapMouseEvent) => {
+      if (!start) return;
+      const nw = m.unproject([Math.min(start.x, e.point.x), Math.min(start.y, e.point.y)]);
+      const se = m.unproject([Math.max(start.x, e.point.x), Math.max(start.y, e.point.y)]);
+      start = null;
+      const src = m.getSource("dev-box") as maplibregl.GeoJSONSource | undefined;
+      src?.setData({ type: "FeatureCollection", features: [] } as never);
+      const hits = m.queryRenderedFeatures(
+        [
+          [nw.lng, se.lat],
+          [se.lng, nw.lat],
+        ],
+        { layers: ["pois-circle"] },
+      );
+      const picked = new Map<string, { id: string; name: string }>();
+      for (const f of hits) {
+        const props = f.properties as Record<string, unknown>;
+        const id = String(props.id ?? "");
+        if (id) picked.set(id, { id, name: String(props.name ?? "") });
+      }
+      setDevMulti([...picked.values()]);
+      setDevMsg(picked.size ? `框到 ${picked.size} 个点，选隐藏或删除，会进待保存队列` : "框里没有点");
+    };
+
+    m.on("mousedown", onDown);
+    m.on("mousemove", onMove);
+    m.on("mouseup", onUp);
+    return () => {
+      m.off("mousedown", onDown);
+      m.off("mousemove", onMove);
+      m.off("mouseup", onUp);
+      m.dragPan.enable();
+      canvas.style.cursor = "";
+    };
+  }, [devMode, devTab, devBoxOn, mapReady]);
 
   // ---- 开发者模式：选中的点可以直接在地图上拖 ----
   useEffect(() => {
@@ -1492,6 +1619,13 @@ export default function MapView() {
               className="flex-1 rounded-md bg-danger px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
             >
               {devBusy ? "保存中…" : `保存并刷新${devQueue.length ? `（${devQueue.length}）` : ""}`}
+            </button>
+            <button
+              onClick={undoLast}
+              disabled={devBusy || !devQueue.length}
+              className="rounded-md px-sm py-sm text-sm ring-1 ring-text/15 disabled:opacity-40"
+            >
+              撤销上一步
             </button>
             <button
               onClick={() => {
