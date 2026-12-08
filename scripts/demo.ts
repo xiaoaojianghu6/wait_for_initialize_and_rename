@@ -37,7 +37,7 @@ function isFree(port: number): Promise<boolean> {
 
 const candidates = process.env.PORT
   ? [Number(process.env.PORT)]
-  : [3100, 3101, 3000, 3001];
+  : [3000, 3100, 3101];
 
 let PORT = candidates[0];
 let child: ReturnType<typeof spawn> | null = null;

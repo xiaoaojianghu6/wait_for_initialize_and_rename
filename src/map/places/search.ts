@@ -16,6 +16,8 @@ export type Place = {
   source?: string;
   aliases?: string[];
   note?: string;
+  /** 和某栋楼是同一个地方（同 id 或同名），地图上不再重复画点 */
+  dupOfBuilding?: string;
   /** 给了参照点时附带的直线距离（米），界面显示「距你 x 米」并参与同档排序 */
   meters?: number;
 };

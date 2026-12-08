@@ -1,0 +1,26 @@
+# 楼名什么时候出现在地图上。
+#
+# 一屏塞满名字等于没有名字：主要建筑一进来就该看得到，教职工住宅和无名楼栋
+# 等放大到走得近了再出现。这里按类别给层级，层级对应固定的最小缩放级别
+# （14 / 16 / 18），构建时写进每栋楼的 labelTier 属性，地图上叠三层同名图层。
+#
+# 改完这个文件要重跑 pnpm campus:build。
+tiers:
+  - zoom: 14
+    note: 一进来就看得到：上课、吃饭、办事、回宿舍要找的地方
+    categories:
+      - teaching
+      - college
+      - canteen
+      - public
+      - dorm
+  - zoom: 16
+    note: 放大一些再出现：体育馆、操场、教职工住宅
+    categories:
+      - sports
+      - staff
+  - zoom: 18
+    note: 凑近了才出现：其他、以及所有没名字的楼
+    categories:
+      - other
+overrides: {}

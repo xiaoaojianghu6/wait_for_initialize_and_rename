@@ -14,7 +14,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
-import { categorize, poiFromTags } from "../src/map/category";
+import { CATEGORIES, categorize, poiFromTags, type Category } from "../src/map/category";
+import { parseLabelsConfig, tierForBuilding } from "../src/map/labels";
+import { deleteScope } from "../src/map/dev/edits";
+import { POI_LABELS } from "../src/map/category";
 import polygonClipping from "polygon-clipping";
 import { cutRegion, subtractRegion, ringArea, type CutSegment, type LngLat } from "../src/map/dev/cut";
 
@@ -462,6 +465,9 @@ async function main() {
     category?: string;
     source?: string;
     aliases?: string[];
+    note?: string;
+    /** 这个点和某栋楼是同一个东西（同 id 或同名），地图上不再多画一个点 */
+    dupOfBuilding?: string;
   };
   const places: Place[] = [];
   const seen = new Set<string>();
@@ -739,13 +745,11 @@ async function main() {
       if (!near) return;
       name = `${near}入口`;
     }
-    // 无名校门按坐标去重后编号，不然 23 个都叫「校门」没法选
+    // 无名校门不收录：编号出来的「校门（3）」既没法用也没法记，等实地拿到
+    // 真名或开发者模式里改名再加（campus/edits.yaml）。
     if (!tags.name && spec.category === "gate") {
-      const key = `${lng.toFixed(4)}|${lat.toFixed(4)}`;
-      const n = (gateSeen.get(key) ?? 0) + 1;
-      gateSeen.set(key, n);
-      if (n > 1) return;
-      name = `校门（${gateSeen.size}）`;
+      gateSeen.set("skipped", (gateSeen.get("skipped") ?? 0) + 1);
+      return;
     }
     const before = places.length;
     addPlace(name, spec.kind, lng, lat, { category: spec.category, source: "osm" });
@@ -820,6 +824,335 @@ async function main() {
     }
   }
 
+  // ---- 人工修订单 ----
+  // campus/edits.yaml：开发者模式里改的名字、隐藏掉或删掉的点都落在这里。
+  // 每次构建重新应用，所以重跑 campus:build 不会把改动冲掉；想撤销就删掉对应那条。
+  //
+  // 匹配按 id（places.json 的数字 id 或 buildings.json 的 way/relation id）或名字。
+  // 名字一改，同名的地点与建筑一起改——搜索列表和地图文字不能各说各话。
+  type EditEntry = {
+    action: "rename" | "hide" | "delete" | "set" | "add" | "group";
+    /** kind 只在隐藏/删除时有意义：point 只动点，building 只动楼，不给就按 id 形态猜 */
+    target: { id?: number | string; name?: string; kind?: "point" | "building" };
+    /** add 用：新地点的坐标 [经度, 纬度]，名字写在 target.name */
+    coords?: [number, number];
+    to?: string;
+    /** set 用：改归类 / 补 tags / 写备注，楼栋属性不写在代码里 */
+    category?: string;
+    tags?: Record<string, string>;
+    note?: string;
+    /** 移动点位：[经度, 纬度]。只有点能移动，建筑是面不做移动 */
+    move?: [number, number];
+    /** group 用：把这几栋楼归到哪个已有群组（大片建筑共用一个名字），clear=true 表示退出群组 */
+    group?: string;
+    clear?: boolean;
+  };
+  type BuildingProps = {
+    id: string;
+    name: string | null;
+    kind: string;
+    area: string;
+    category: Category;
+    labelTier?: number;
+    /** 同一片建筑共用一个名字时，只有其中一栋负责把名字画出来 */
+    labelOwner?: boolean;
+    /** 入了群组：地图上只显示群组的名字，搜索仍然按这栋楼自己的名字 */
+    labelName?: string;
+    groupName?: string;
+    aliases?: string[];
+    tags?: Record<string, string>;
+    note?: string;
+    source?: string;
+  };
+  const editsFile = join(root, "campus/edits.yaml");
+  const edits: EditEntry[] = existsSync(editsFile)
+    ? ((load(readFileSync(editsFile, "utf8")) as { edits?: EditEntry[] }).edits ?? [])
+    : [];
+  const editLog: string[] = [];
+  const editMiss: string[] = [];
+
+  // 补地点：OSM 里没有、但实地存在的（车棚、快递点、后来新建的楼），
+  // 以「新增」写进修订清单，重建后就是一个正常地点，可搜、可导航、成图层上的点。
+  for (const e of edits) {
+    if (e?.action !== "add") continue;
+    const nm = (e.target?.name ?? "").trim();
+    const c = e.coords;
+    if (!nm || !c || c.length !== 2) {
+      editMiss.push("add：缺名字或坐标");
+      continue;
+    }
+    if (!inCampus(c[1], c[0])) {
+      editMiss.push(`add ${nm}：坐标不在校园边界内`);
+      continue;
+    }
+    const key = `${nm}|${c[0].toFixed(4)}|${c[1].toFixed(4)}`;
+    if (seen.has(key)) {
+      editMiss.push(`add ${nm}：同一位置已有同名地点`);
+      continue;
+    }
+    const cat = e.category && (POI_LABELS as Record<string, string>)[e.category] ? e.category : undefined;
+    seen.add(key);
+    places.push({
+      id: places.length,
+      name: nm,
+      kind: cat ?? "poi",
+      lng: c[0],
+      lat: c[1],
+      category: cat,
+      source: "开发者模式",
+      note: e.note,
+    });
+    editLog.push(`新增地点「${nm}」（${c[0].toFixed(5)}, ${c[1].toFixed(5)}）${cat ? ` 归类 ${cat}` : ""}`);
+  }
+
+  for (const e of edits) {
+    if (!e || !e.target) continue;
+    if (e.action === "add") continue;
+    const wantId = e.target.id !== undefined && e.target.id !== null && e.target.id !== "";
+    const wantName = e.target.name;
+    const idHit = (id: number | string) => wantId && String(id) === String(e.target.id);
+
+    // 先收集命中的名字：id 直接命中，或者名字命中
+    const names = new Set<string>();
+    let found = 0;
+    for (const p of places) {
+      if (idHit(p.id) || (!wantId && wantName !== undefined && p.name === wantName)) {
+        names.add(p.name);
+        found++;
+      }
+    }
+    for (const b of buildings) {
+      const bp = b.properties as unknown as BuildingProps;
+      if (idHit(bp.id) || (!wantId && wantName !== undefined && bp.name === wantName)) {
+        if (bp.name) names.add(bp.name);
+        found++;
+      }
+    }
+    if (!found) {
+      editMiss.push(`${e.action} ${e.target.id ?? e.target.name}`);
+      continue;
+    }
+
+    if (e.action === "set") {
+      // 一条修订可以同时做两件事：改名 + 改属性。界面上是一个「保存」，落到这里也是一条。
+      const to = e.to?.trim();
+      const nextCat =
+        e.category && (CATEGORIES as readonly string[]).includes(e.category)
+          ? (e.category as Category)
+          : undefined;
+      if (e.category && !nextCat) {
+        editMiss.push(`set ${e.target.id ?? e.target.name}：category「${e.category}」不是 8 个类别之一`);
+      }
+      let touched = 0;
+      let moved = 0;
+      for (const p of places) {
+        if (!names.has(p.name) && !idHit(p.id)) continue;
+        if (to) p.name = to;
+        if (nextCat) (p as { category?: Category }).category = nextCat;
+        if (e.move) {
+          p.lng = e.move[0];
+          p.lat = e.move[1];
+          moved++;
+        }
+        touched++;
+      }
+      for (const b of buildings) {
+        const bp = b.properties as unknown as BuildingProps;
+        if (!((bp.name && names.has(bp.name)) || idHit(bp.id))) continue;
+        if (to) bp.name = to;
+        if (nextCat) bp.category = nextCat;
+        if (e.tags) {
+          // tags 里给空字符串＝把这个标签去掉（界面上把「所属」清空就是清掉）
+          const merged: Record<string, string> = { ...(bp.tags ?? {}), ...e.tags };
+          for (const [k, v] of Object.entries(e.tags)) if (v === "") delete merged[k];
+          bp.tags = merged;
+        }
+        if (e.note !== undefined) bp.note = e.note;
+        touched++;
+      }
+      if (e.move && !moved) editMiss.push(`move ${e.target.id ?? e.target.name}：没有匹配到任何点（建筑不能移动）`);
+      if (touched) {
+        editLog.push(
+          `${to ? `改名 ${[...names].join("、") || e.target.id} → ${to}` : `属性 ${[...names].join("、") || e.target.id}`}：${[
+            nextCat ? `归类 ${nextCat}` : "",
+            e.move ? `移到位 ${e.move[0].toFixed(5)},${e.move[1].toFixed(5)}` : "",
+            e.tags ? `标签 ${Object.entries(e.tags).map(([k, v]) => `${k}=${v}`).join(" ")}` : "",
+            e.note !== undefined ? "备注已更新" : "",
+          ]
+            .filter(Boolean)
+            .join("，")}`,
+        );
+      }
+      continue;
+    }
+
+    if (e.action === "group") {
+      // 加入群组：楼的地图显示名改成群组名（一片建筑共用一个名字），搜索仍按楼自己的名字。
+      // 这样新收一栋进「东二区」，它就不会再单独写一遍自己的名字。
+      const g = (e.group ?? "").trim();
+      let n = 0;
+      for (const b of buildings) {
+        const bp = b.properties as unknown as BuildingProps;
+        if (!(idHit(bp.id) || (bp.name && names.has(bp.name)))) continue;
+        if (e.clear) {
+          delete bp.labelName;
+          delete bp.groupName;
+          editLog.push(`退出群组：${bp.name || bp.id}`);
+        } else {
+          bp.labelName = g;
+          bp.groupName = g;
+          editLog.push(`加入群组「${g}」：${bp.name || bp.id}`);
+        }
+        n++;
+      }
+      if (!n) editMiss.push(`group ${e.target.id ?? e.target.name}：没有匹配到楼（群组只对建筑有效）`);
+      continue;
+    }
+
+    if (e.action === "rename") {
+      if (!e.to) continue;
+      for (const old of names) {
+        for (const p of places) if (p.name === old) p.name = e.to;
+        for (const b of buildings) {
+          const bp = b.properties as unknown as BuildingProps;
+          if (bp.name === old) bp.name = e.to;
+        }
+        editLog.push(`改名 ${old} → ${e.to}`);
+      }
+      continue;
+    }
+
+    // 隐藏与删除：从输出里去掉（地图与搜索都不再出现）。
+    // 只删「点」时绝不能顺着名字把同名的楼一起删掉——楼是面、点是点，两个东西
+    // （之前一删就把「西二食堂」整栋楼删掉了）。
+    const idText = e.target.id === undefined ? "" : String(e.target.id);
+    const scope = deleteScope(e.target);
+
+    // 先把要删的楼挑出来，记下它们的 id，好把挂在楼上的同名点一并带走
+    const doomed = new Set<string>();
+    if (scope !== "point") {
+      for (const b of buildings) {
+        const bp = b.properties as unknown as BuildingProps;
+        const hit = idHit(bp.id) || (wantId === undefined && wantName !== undefined && bp.name === wantName);
+        if (hit) doomed.add(bp.id);
+      }
+    }
+
+    let removedPlaces = 0;
+    let removedBuildings = 0;
+    for (let i = places.length - 1; i >= 0; i--) {
+      const p = places[i];
+      const hit =
+        scope === "building"
+          ? !!p.dupOfBuilding && doomed.has(p.dupOfBuilding)
+          : idHit(p.id) ||
+            (wantId === undefined && wantName !== undefined && p.name === wantName) ||
+            (scope === "both" && !!p.dupOfBuilding && doomed.has(p.dupOfBuilding));
+      if (hit) {
+        places.splice(i, 1);
+        removedPlaces++;
+      }
+    }
+    if (doomed.size) {
+      for (let i = buildings.length - 1; i >= 0; i--) {
+        const bp = buildings[i].properties as unknown as BuildingProps;
+        if (doomed.has(bp.id)) {
+          buildings.splice(i, 1);
+          removedBuildings++;
+        }
+      }
+    }
+
+    editLog.push(
+      `${e.action === "hide" ? "隐藏" : "删除"} ${idText || wantName || ""}` +
+        `（点 ${removedPlaces} 个${removedBuildings ? `、楼 ${removedBuildings} 栋` : ""}` +
+        `${scope === "point" ? "，只动点" : ""}）`,
+    );
+  }
+
+  // ---- 去掉和楼重复的点 ----
+  // 很多有名建筑同时也会被抓成一个地点（搜索要能用），但地图上再画一个点就成了
+  // 「楼上一个点、楼还是楼」，看着像重复数据，删的时候还容易连带删掉楼。
+  // 这里给这类点打个标记，地图图层会跳过它们，搜索照旧。
+  const buildingNames = new Map<string, string>();
+  for (const b of buildings) {
+    const bp = b.properties as unknown as BuildingProps;
+    if (bp.id === `relation/${BOUNDARY_RELATION}`) continue;
+    if (bp.name) buildingNames.set(bp.name, bp.id);
+  }
+  let dupPoints = 0;
+  for (const p of places) {
+    const hit = buildingNames.get(p.name);
+    if (!hit) continue;
+    p.dupOfBuilding = hit;
+    dupPoints++;
+  }
+  if (dupPoints) console.log(`与楼同名的点 ${dupPoints} 个：地图上不重复画点，搜索照旧`);
+
+  // ---- 楼名显示层级 ----
+  // campus/labels.yaml：哪类楼的名字在哪个缩放级别出现，写进 labelTier 供地图分层画。
+  const labelsFile = join(root, "campus/labels.yaml");
+  const labelsCfg = parseLabelsConfig(
+    existsSync(labelsFile) ? load(readFileSync(labelsFile, "utf8")) : null,
+  );
+  for (const b of buildings) {
+    const bp = b.properties as unknown as BuildingProps;
+    bp.labelTier = tierForBuilding(bp.name, bp.category, labelsCfg);
+  }
+
+  // ---- 同名楼只画一次名字 ----
+  // 一片建筑共用一个名字（比如整个「东二区」）时，十几栋楼各画一遍名字会糊成一团。
+  // 这里按名字分组，选离这一片重心最近的一栋负责显示名字，其余的不再画字；搜索、信息卡照旧每栋都在。
+  const centroidOf = (b: { geometry: { coordinates: number[][][] } }) => {
+    const ring = b.geometry.coordinates[0] ?? [];
+    let x = 0;
+    let y = 0;
+    for (const [lon, lat] of ring) {
+      x += lon;
+      y += lat;
+    }
+    const n = ring.length || 1;
+    return [x / n, y / n] as [number, number];
+  };
+  const byName = new Map<string, { b: (typeof buildings)[number]; c: [number, number] }[]>();
+  for (const b of buildings) {
+    const bp0 = b.properties as unknown as BuildingProps;
+    const nm = ((bp0.labelName ?? bp0.name) ?? "").trim();
+    if (!nm) continue;
+    const list = byName.get(nm) ?? [];
+    list.push({ b, c: centroidOf(b as unknown as { geometry: { coordinates: number[][][] } }) });
+    byName.set(nm, list);
+  }
+  let groupedNames = 0;
+  let groupedHidden = 0;
+  const groupLabels: { name: string; lng: number; lat: number }[] = [];
+  for (const [nm, list] of byName) {
+    if (list.length < 2) continue;
+    groupedNames++;
+    // 名字画在整片的几何中心，不挂在任何一栋楼上：挂在某栋楼上会因为那栋楼
+    // 偏心而看着像那栋楼的名字。楼本身一律不画字（tier 99），
+    // 由单独的 group-labels 图层在每个群组的重心写一次。
+    let gx = 0;
+    let gy = 0;
+    for (const v of list) {
+      gx += v.c[0];
+      gy += v.c[1];
+    }
+    groupLabels.push({
+      name: nm,
+      lng: Number((gx / list.length).toFixed(6)),
+      lat: Number((gy / list.length).toFixed(6)),
+    });
+    for (const v of list) {
+      const bp = v.b.properties as unknown as BuildingProps;
+      bp.labelTier = 99; // 99 不落在 14/16/18 任何一层，等于不画字
+      groupedHidden++;
+    }
+  }
+  if (groupedNames) {
+    console.log(`同名楼 ${groupedNames} 组：名字画在整片重心，共 ${groupedHidden} 栋不再各画一遍`);
+  }
+
   // ---- 写盘 ----
   const blng = boundary.length ? boundary.map((p) => p[0]) : [CAMPUS.lonMin, CAMPUS.lonMax];
   const blat = boundary.length ? boundary.map((p) => p[1]) : [CAMPUS.latMin, CAMPUS.latMax];
@@ -842,6 +1175,17 @@ async function main() {
     : bbox;
 
   mkdirSync(outDir, { recursive: true });
+  writeFileSync(
+    join(outDir, "group-labels.json"),
+    JSON.stringify({
+      type: "FeatureCollection",
+      features: groupLabels.map((g) => ({
+        type: "Feature",
+        properties: { name: g.name },
+        geometry: { type: "Point", coordinates: [g.lng, g.lat] },
+      })),
+    }),
+  );
   writeFileSync(
     join(outDir, "graph.json"),
     JSON.stringify({
@@ -908,6 +1252,22 @@ async function main() {
       for (const u of poiUnmatched) console.log(`    ${u}`);
     }
   }
+  if (edits.length) {
+    console.log(`人工修订 ${edits.length} 条，生效 ${editLog.length} 处：`);
+    for (const l of editLog) console.log(`  ${l}`);
+    if (editMiss.length) {
+      console.log(`⚠ 以下修订找不到目标，检查 edits.yaml 里的 id / name：`);
+      for (const m of editMiss) console.log(`    ${m}`);
+    }
+  }
+  const tierCount = new Map<number, number>();
+  for (const b of buildings) {
+    const t = (b.properties as unknown as BuildingProps).labelTier ?? 2;
+    tierCount.set(t, (tierCount.get(t) ?? 0) + 1);
+  }
+  console.log(
+    `楼名层级：14 级 ${tierCount.get(0) ?? 0} 栋，16 级 ${tierCount.get(1) ?? 0} 栋，18 级 ${tierCount.get(2) ?? 0} 栋，同名不重复画 ${tierCount.get(99) ?? 0} 栋`,
+  );
   console.log(`\n写入 campus/graph.json、places.json、buildings.json`);
 }
 
