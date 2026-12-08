@@ -13,9 +13,9 @@ export async function GET() {
   // 但画出来会把校外的路网也染成校园色，镜头也会被带偏。
   const features = graph.edges
     .filter(([, , , , campus]) => campus === 1)
-    .map(([a, b, , flags]) => ({
+    .map(([a, b, , mode]) => ({
       type: "Feature" as const,
-      properties: { steps: flags === 1 },
+      properties: { ride: mode === 1 },
       geometry: {
         type: "LineString" as const,
         coordinates: [graph.nodes[a], graph.nodes[b]],

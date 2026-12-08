@@ -30,7 +30,9 @@ export async function GET(req: Request) {
     );
   }
 
-  const r = planRoute(from, to);
+  // mode=ride 时只能步行的路段按步行速度算，并累计要下车的距离
+  const mode = searchParams.get("mode") === "ride" ? "ride" : "walk";
+  const r = planRoute(from, to, mode);
   if (!r) {
     // 图里有孤岛（主分量占 93.9%），起终点落在不同分量上就是走不通。
     // 如实返回，不假装能到。
@@ -46,5 +48,7 @@ export async function GET(req: Request) {
     minutes: Math.round(r.minutes * 10) / 10,
     snapFrom: Math.round(r.snapFrom),
     snapTo: Math.round(r.snapTo),
+    mode: r.mode,
+    walkOnlyMeters: Math.round(r.walkOnlyMeters),
   });
 }

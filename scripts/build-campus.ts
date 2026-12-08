@@ -37,8 +37,18 @@ const WALKABLE = new Set([
   "footway", "path", "steps", "pedestrian", "service",
   "residential", "unclassified", "living_street", "track", "cycleway",
 ]);
-// 台阶：步行能走，骑行和无障碍不通
-const STEPS = new Set(["steps"]);
+
+/**
+ * 通行方式。电动车近 1 万辆的校园，步行和骑行必须分开算：
+ * 台阶（steps）步行能走、骑行过不去，绕路时间差很多。
+ *   0 = 只能步行：footway / path / steps / pedestrian
+ *   1 = 骑行可走：cycleway / service / residential / unclassified / living_street / track
+ */
+const MODE_FOOT = 0;
+const MODE_RIDE = 1;
+const RIDEABLE = new Set([
+  "cycleway", "service", "residential", "unclassified", "living_street", "track",
+]);
 
 const EARTH_R = 6371000;
 
@@ -305,7 +315,7 @@ async function main() {
     // 但路由需要这些连接，显示不需要——所以保留在图里，另打标记。
     if (!w.refs.some((r) => inside.has(r))) continue;
     keptWays++;
-    const flags = STEPS.has(hw) ? 1 : 0;
+    const mode = RIDEABLE.has(hw) ? MODE_RIDE : MODE_FOOT;
     for (let i = 0; i + 1 < w.refs.length; i++) {
       const a = w.refs[i], b = w.refs[i + 1];
       if (!nodes.has(a) || !nodes.has(b)) continue;
@@ -313,7 +323,7 @@ async function main() {
       if (ia === ib) continue;
       // campus=1 表示两端都在校园范围内，画图层时只画这些
       const campus = inside.has(a) && inside.has(b) ? 1 : 0;
-      edges.push([ia, ib, Math.round(haversine(nodes.get(a)!, nodes.get(b)!)), flags, campus]);
+      edges.push([ia, ib, Math.round(haversine(nodes.get(a)!, nodes.get(b)!)), mode, campus]);
     }
   }
 
@@ -372,46 +382,76 @@ async function main() {
   //
   // 只收 building 标签会漏掉一大片：东校区图书馆标的是 amenity=library、
   // 主校区医院是 amenity=hospital、中心操场是 leisure=sports_centre，
-  // 都没有 building 标签，但它们明明是实体。所以建筑标签和设施标签都收。
+  // 都没有 building 标签，但它们明明是实体。
+  //
+  // 但也不是什么面都收：forest 是山、park 是绿地、pitch 是球场，
+  // 72 万平方米的"建筑"渲染出来是笑话。所以分三类：
+  //   building  有 building 标签 —— 真正的楼
+  //   structure 有设施标签的实体 —— 图书馆、医院、体育馆
+  //   ground    球场、广场这类铺装地面
+  // 植被（forest / park / wood）一律不收。
+  type AreaKind = "building" | "structure" | "ground";
   type Building = {
     type: "Feature";
-    properties: { name: string | null; kind: string; solid: boolean };
+    properties: { name: string | null; kind: string; area: AreaKind };
     geometry: { type: "Polygon"; coordinates: [number, number][][] };
   };
-  const AREA_TAGS = ["building", "amenity", "leisure", "landuse", "tourism"];
+  const VEGETATION = new Set(["forest", "park", "wood", "scrub", "grass", "meadow"]);
+  const STRUCTURE_TAGS = new Set([
+    "library", "hospital", "school", "university", "college", "post_office",
+    "community_centre", "sports_centre", "place_of_worship", "theatre", "cinema",
+  ]);
+  /** 铺装地面：球场、跑道、广场。渲染出来但不是楼 */
+  const GROUND_TAGS = new Set(["pitch", "track", "playground", "stadium", "pitch"]);
   const buildings: Building[] = [];
 
-  const addArea = (pts: [number, number][], name: string | null, kind: string, solid: boolean) => {
+  const addArea = (
+    pts: [number, number][],
+    name: string | null,
+    kind: string,
+    area: AreaKind,
+  ) => {
     if (pts.length < 4) return;
     // 任一节点在校园内就收。要求全部节点都在校内会把跨边界的建筑整条丢掉
     // （紫菘学生公寓就是这么没的）。
     if (!pts.some(([lon, lat]) => inCampus(lat, lon))) return;
     buildings.push({
       type: "Feature",
-      properties: { name, kind, solid },
+      properties: { name, kind, area },
       geometry: { type: "Polygon", coordinates: [pts] },
     });
   };
 
+  const classify = (tags: Record<string, string>): { kind: string; area: AreaKind } | null => {
+    if (tags.building) return { kind: tags.building, area: "building" };
+    // 按标签「值」判断，不按标签名。同一个值可能挂在 leisure 也可能挂在 landuse
+    // 下（pitch 就是），按名字找会漏。
+    const value = tags.amenity ?? tags.leisure ?? tags.landuse ?? tags.tourism;
+    if (!value) return null;
+    if (VEGETATION.has(value)) return null;
+    if (STRUCTURE_TAGS.has(value)) return { kind: value, area: "structure" };
+    if (GROUND_TAGS.has(value)) return { kind: value, area: "ground" };
+    return null;
+  };
+
   for (const w of ways) {
-    const kindTag = AREA_TAGS.find((t) => w.tags[t]);
-    if (!kindTag) continue;
-    // 道路和停车场不是区域轮廓，路网另有图层
     if (w.tags.highway || w.tags.amenity === "parking") continue;
+    const c = classify(w.tags);
+    if (!c) continue;
     const pts = w.refs.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
-    addArea(pts, w.tags.name ?? null, w.tags[kindTag], kindTag === "building");
+    addArea(pts, w.tags.name ?? null, c.kind, c.area);
   }
 
   // relation 里的 multipolygon 建筑
   const wayRefs = new Map(ways.map((w) => [w.id, w.refs]));
   for (const rel of relations) {
-    const kindTag = AREA_TAGS.find((t) => rel.tags[t]);
-    if (!kindTag || rel.tags.type !== "multipolygon") continue;
+    if (rel.tags.type !== "multipolygon") continue;
     if (rel.tags.amenity === "parking") continue;
-    const rings = stitchRings(rel.members, wayRefs);
-    for (const ring of rings) {
+    const c = classify(rel.tags);
+    if (!c) continue;
+    for (const ring of stitchRings(rel.members, wayRefs)) {
       const pts = ring.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
-      addArea(pts, rel.tags.name ?? null, rel.tags[kindTag], kindTag === "building");
+      addArea(pts, rel.tags.name ?? null, c.kind, c.area);
     }
   }
 

@@ -30,9 +30,21 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
     dataUrl: "/api/buildings",
     layers: [
       {
+        id: "buildings-ground",
+        type: "fill",
+        source: "buildings",
+        filter: ["==", ["get", "area"], "ground"],
+        paint: {
+          // 球场、跑道这类铺装地面：淡绿，和楼区分开
+          "fill-color": "#E8F0E4",
+          "fill-opacity": 0.9,
+        },
+      },
+      {
         id: "buildings-fill",
         type: "fill",
         source: "buildings",
+        filter: ["!=", ["get", "area"], "ground"],
         paint: {
           "fill-color": "#FFFFFF",
           "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.9, 16, 1],
@@ -71,20 +83,33 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
   },
   {
     id: "ways",
-    label: "步行路网",
+    label: "路网",
     group: "campus",
     defaultVisible: true,
     dataUrl: "/api/ways",
     layers: [
       {
-        id: "ways-line",
+        id: "ways-ride",
         type: "line",
         source: "ways",
-        paint: {
-          // 蓝色留给导航路线。路网是背景信息，用中性灰。
+        filter: ["==", ["get", "ride"], true],        paint: {
+          // 骑行可走的路：实线
           "line-color": "#1A1A1A",
-          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 17, 1.6, 19, 3],
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.14, 17, 0.28],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.9, 17, 1.8, 19, 3.2],
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.16, 17, 0.3],
+        },
+      },
+      {
+        id: "ways-foot",
+        type: "line",
+        source: "ways",
+        filter: ["==", ["get", "ride"], false],
+        paint: {
+          // 只能步行的：虚线。一眼能看出哪里骑车过不去
+          "line-color": "#1A1A1A",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.9, 17, 1.8, 19, 3.2],
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.22, 17, 0.4],
+          "line-dasharray": [2, 2],
         },
       },
     ],
