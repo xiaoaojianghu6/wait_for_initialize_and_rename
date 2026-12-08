@@ -6,7 +6,15 @@
 入口：地图页右侧工具条最下面的扳手按钮（`aria-label="开发者模式"`）。
 生产环境关闭（`NODE_ENV=production` 时 `/api/dev/*` 一律 403）。
 
-## 一、已经有的：裁切线
+## 一、已经有的三页
+
+面板里三个页签，都在同一次 `campus:build` 里生效：
+
+- 裁剪：裁切线（下一节）
+- 地点：点地图上任意点或楼 → 改名 / 隐藏 / 删除，写 `campus/edits.yaml`，可逐条撤销
+- 显示：楼名分层现状，规则在 `campus/labels.yaml`
+
+## 一之一、裁切线
 
 点两个点，红线**以上**、两点经度之间的区域会从校园数据里裁掉。
 
@@ -22,13 +30,15 @@
 |---|---|---|
 | 应用裁剪 | `campus/cuts.json`（被 git 跟踪） | 是，但要你自己 commit |
 | 重建产物 | `campus/{boundary,buildings,graph,places}.json` | 是，同样要 commit |
+| 地点改名/隐藏/删除 | `campus/edits.yaml` | 是，构建时重新应用，撤销＝删掉那条 |
+| 楼名分层规则 | `campus/labels.yaml` | 是 |
 | 学生标注点 | `campus/annotations.json` | **否**，已 gitignore；用 `pnpm annotations:export` 导成 yaml 才算 |
 
 三个已知的「以为存了、其实没存」的情形：
 
 1. **点错端口**。两个工作区各起一个服务时，谁起的服务就写进谁那个目录。
    页面上方的开发者面板会显示 `（写进 <目录名>/campus/cuts.json，已存 N 条）`，先看一眼再动手。
-   目前约定：地利＝3100，人和＝3000。`/api/health` 会返回 `{app:"dili", root:"云端仓库"}`。
+   现在人和与地利同一个仓库、同一个分支，只起一个服务（默认 3000）。`/api/health` 会返回 `{app:"dili", root:"云端仓库"}`。
 2. **只点了两个点、没点「应用裁剪」**。预览线只是前端状态，刷新即消失。
 3. **重建失败**。接口会返回错误、面板标红，此时线已存进 `cuts.json` 但数据没重建；
    再点一次应用，或手动 `pnpm campus:build`。
@@ -38,16 +48,14 @@
 按使用顺序排，越靠前越是当前迭代要做的。每条都对应一个数据文件，
 原则仍然是「数据结构先行、界面只是编辑器」：新增能力＝新增一个可提交的 yaml，而不是一堆页面状态。
 
-### 1. 地点过滤、改名、删除
+### 1. 地点过滤、改名、删除（已完成）
 
-现状：`campus/places.json` 里 OSM 原始名字误导很多（23 个无名校门被编成「校门（1）…校门（23）」，
-部分 POI 名字与位置对不上）。目前只能改 `campus/annotations.yaml`（建筑）和 `campus/pois.yaml`（点位）。
+做法与当前实现一致的部分，记在这里供以后改：
 
-要做：
-
-- 新文件 `campus/edits.yaml`：`{ target: {id|name}, action: rename|delete|hide, value?, note, source }`
-- 构建期按它改 `places.json`／`buildings.json`：改名进 `aliases` 保留原名可搜，删除＝不写入，隐藏＝`hidden: true`
-- 页面上：进入开发者模式 → 点任意点位／建筑 → 面板里给「改名 / 删除 / 隐藏 / 记一条待核实」四个动作
+- `campus/edits.yaml`：`{ action: rename|hide|delete, target: {id|name}, to? }`，`POST /api/dev/edit` 追加、`DELETE ?id=N` 撤销
+- 构建期按它改 `places.json`／`buildings.json`：改名同时改同名的地点与建筑，避免搜索列表和地图文字各说各话
+- 无名校门不再编号收录（原来 23 个「校门（N）」既没法用也没法记），等真名或在这里改名再加
+- 页面上：开发者模式 → 地点页 → 点任意点位／建筑 → 改名 / 隐藏 / 删除，下面列出已做的修订，可逐条撤销
 - 校门这类批量命名问题提供「按规则重命名」：`校门（N）` 先隐藏，等人工给真名
 
 ### 2. 显示颗粒度与文字出现阈值

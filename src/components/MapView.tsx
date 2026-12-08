@@ -117,6 +117,14 @@ export default function MapView() {
   const [devMsg, setDevMsg] = useState<string | null>(null);
   /** 这个页面连的是哪个工作目录、已保存几条裁切线——避免在 3000/3100 之间搞混 */
   const [devWhere, setDevWhere] = useState<{ root: string; saved: number } | null>(null);
+  /** 开发者模式面板里当前在哪个页：裁剪 / 地点 / 显示 */
+  const [devTab, setDevTab] = useState<"cut" | "place" | "label">("cut");
+  /** 地点页里选中的点或楼，改名前先看它现在叫什么 */
+  const [devSel, setDevSel] = useState<{
+    type: "place" | "building"; id: string; name: string; category?: string;
+  } | null>(null);
+  const [devName, setDevName] = useState("");
+  const [devEdits, setDevEdits] = useState<{ action: string; target: { id?: string | number; name?: string }; to?: string }[]>([]);
 
   // ---- 地图初始化 ----
   useEffect(() => {
@@ -364,10 +372,39 @@ export default function MapView() {
     if (!m) return;
     const onClick = (ev: maplibregl.MapMouseEvent) => {
       const { lng, lat } = ev.lngLat;
-      if (devMode) {
+      if (devMode && devTab === "cut") {
         // 第三个点开始重新起一条线
         setDevPts((prev) => (prev.length >= 2 ? [[lng, lat]] : [...prev, [lng, lat]]));
         setDevMsg(null);
+        return;
+      }
+      if (devMode && devTab === "place") {
+        // 地点页：点谁选中谁，改名/隐藏/删除都针对它
+        const poi = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
+        if (poi.length) {
+          const p = poi[0].properties as Record<string, unknown>;
+          setDevSel({
+            type: "place",
+            id: String(p.id ?? ""),
+            name: String(p.name ?? ""),
+            category: p.category ? String(p.category) : undefined,
+          });
+          setDevName(String(p.name ?? ""));
+          return;
+        }
+        const b = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
+        if (b.length) {
+          const p = b[0].properties as Record<string, unknown>;
+          setDevSel({
+            type: "building",
+            id: String(p.id ?? ""),
+            name: String(p.name ?? ""),
+            category: p.category ? String(p.category) : undefined,
+          });
+          setDevName(String(p.name ?? ""));
+          return;
+        }
+        setDevSel(null);
         return;
       }
       if (!boundary || !pointInPolygon([lng, lat], boundary.ring)) return;
@@ -417,7 +454,7 @@ export default function MapView() {
       m.off("click", onClick);
       m.off("mousemove", onMove);
     };
-  }, [boundary, annotating, devMode]);
+  }, [boundary, annotating, devMode, devTab]);
 
   // ---- 开发者模式：更新裁切线预览 ----
   useEffect(() => {
@@ -463,14 +500,18 @@ export default function MapView() {
     if (!devMode) return;
     (async () => {
       try {
-        const [h, c] = await Promise.all([
+        const [h, c, e] = await Promise.all([
           fetch("/api/health").then((r) => r.json()),
           fetch("/api/dev/cut").then((r) => r.json()),
+          fetch("/api/dev/edit").then((r) => r.json()),
         ]);
         setDevWhere({
           root: (h as { root?: string }).root ?? "未知目录",
           saved: ((c as { segments?: unknown[] }).segments ?? []).length,
         });
+        setDevEdits(
+          ((e as { edits?: { action: string; target: { id?: string | number; name?: string }; to?: string }[] }).edits ?? []),
+        );
       } catch {
         setDevWhere(null);
       }
@@ -490,6 +531,43 @@ export default function MapView() {
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "应用失败");
       setDevMsg("已按这条线重建数据，刷新中…");
+      setTimeout(() => window.location.reload(), 700);
+    } catch (err) {
+      setDevMsg((err as Error).message);
+      setDevBusy(false);
+    }
+  };
+
+  /** 把一条修订写进 campus/edits.yaml，然后重建数据并刷新页面 */
+  const submitEdit = async (action: "rename" | "hide" | "delete", to?: string) => {
+    if (!devSel) return;
+    setDevBusy(true);
+    setDevMsg(null);
+    try {
+      const res = await fetch("/api/dev/edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, id: devSel.id || undefined, name: devSel.name, to }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "提交失败");
+      setDevMsg("已写进 campus/edits.yaml，重建完成，刷新中…");
+      setTimeout(() => window.location.reload(), 700);
+    } catch (err) {
+      setDevMsg((err as Error).message);
+      setDevBusy(false);
+    }
+  };
+
+  /** 撤销第 i 条修订：从清单里删掉再重建 */
+  const undoEdit = async (i: number) => {
+    setDevBusy(true);
+    setDevMsg(null);
+    try {
+      const res = await fetch(`/api/dev/edit?id=${i}`, { method: "DELETE" });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "撤销失败");
+      setDevMsg("已撤销，重建完成，刷新中…");
       setTimeout(() => window.location.reload(), 700);
     } catch (err) {
       setDevMsg((err as Error).message);
@@ -1009,44 +1087,156 @@ export default function MapView() {
         </div>
       )}
 
-      {/* 开发者模式：裁切线面板 */}
+      {/* 开发者模式：一个面板，里面分裁剪 / 地点 / 显示三页 */}
       {devMode && (
-        <div className="absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
-          <p className="px-sm pb-xs text-xs text-text/50">
-            开发者模式 · 裁切线
-            {devWhere && `（写进 ${devWhere.root}/campus/cuts.json，已存 ${devWhere.saved} 条）`}
-          </p>
-          <p className="px-sm text-sm leading-relaxed">
-            在地图上点两个点。红线<b>以上</b>、两点经度之间的区域会从校园数据里裁掉，其余不动。
-          </p>
-          <ul className="mt-xs space-y-1 px-sm text-xs text-text/60">
-            {devPts.map((p, i) => (
-              <li key={i}>
-                点 {i + 1}：{p[0].toFixed(5)}, {p[1].toFixed(5)}
-              </li>
-            ))}
-            {devPts.length === 0 && <li>还没点第一个点</li>}
-            {devPts.length === 1 && <li>再点一个点，两个点要左右分开</li>}
-          </ul>
-          {devMsg && <p className="px-sm pt-xs text-xs text-danger">{devMsg}</p>}
-          <div className="flex gap-sm px-sm pt-sm">
-            <button
-              onClick={applyDevCut}
-              disabled={devPts.length !== 2 || devBusy || Boolean(devMsg?.includes("刷新中"))}
-              className="flex-1 rounded-md bg-danger px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
-            >
-              {devBusy ? "重建中…" : "应用裁剪"}
-            </button>
-            <button
-              onClick={() => {
-                setDevPts([]);
-                setDevMsg(null);
-              }}
-              className="rounded-md px-sm py-sm text-sm ring-1 ring-text/15"
-            >
-              重来
-            </button>
+        <div className="absolute bottom-52 right-16 z-30 w-[23rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+          <div className="flex items-baseline justify-between px-sm pb-xs">
+            <p className="text-xs text-text/50">
+              开发者模式{devWhere && ` · 写进 ${devWhere.root}/campus/`}
+            </p>
           </div>
+          <div className="flex gap-xs px-sm pb-sm">
+            {[
+              ["cut", `裁剪${devWhere?.saved ? ` ${devWhere.saved}` : ""}`],
+              ["place", `地点${devEdits.length ? ` ${devEdits.length}` : ""}`],
+              ["label", "显示"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setDevTab(key as "cut" | "place" | "label")}
+                className={`rounded-md px-sm py-xs text-xs ${
+                  devTab === key ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {devTab === "cut" && (
+            <>
+              <p className="px-sm text-sm leading-relaxed">
+                在地图上点两个点。红线<b>以上</b>、两点经度之间的区域会从校园数据里裁掉，其余不动。
+              </p>
+              <ul className="mt-xs space-y-1 px-sm text-xs text-text/60">
+                {devPts.map((pt, i) => (
+                  <li key={i}>
+                    点 {i + 1}：{pt[0].toFixed(5)}, {pt[1].toFixed(5)}
+                  </li>
+                ))}
+                {devPts.length === 0 && <li>还没点第一个点</li>}
+                {devPts.length === 1 && <li>再点一个点，两个点要左右分开</li>}
+              </ul>
+              <div className="flex gap-sm px-sm pt-sm">
+                <button
+                  onClick={applyDevCut}
+                  disabled={devPts.length !== 2 || devBusy || Boolean(devMsg?.includes("刷新中"))}
+                  className="flex-1 rounded-md bg-danger px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
+                >
+                  {devBusy ? "重建中…" : "应用裁剪"}
+                </button>
+                <button
+                  onClick={() => {
+                    setDevPts([]);
+                    setDevMsg(null);
+                  }}
+                  className="rounded-md px-sm py-sm text-sm ring-1 ring-text/15"
+                >
+                  重来
+                </button>
+              </div>
+            </>
+          )}
+
+          {devTab === "place" && (
+            <>
+              <p className="px-sm text-sm leading-relaxed">
+                点地图上任意一个点或楼，在这里改名、隐藏或删掉。改完写进 campus/edits.yaml，重建后生效。
+              </p>
+              {devSel ? (
+                <div className="mt-sm px-sm">
+                  <p className="text-xs text-text/50">
+                    {devSel.type === "place" ? "地点" : "建筑"}
+                    {devSel.category && ` · ${devSel.category}`} · id {devSel.id || "（无）"}
+                  </p>
+                  <p className="pb-xs text-sm">现在叫「{devSel.name || "未命名"}」</p>
+                  <input
+                    value={devName}
+                    onChange={(ev) => setDevName(ev.target.value)}
+                    placeholder="新名字"
+                    className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                  />
+                  <div className="flex gap-sm pt-sm">
+                    <button
+                      onClick={() => submitEdit("rename", devName)}
+                      disabled={devBusy || !devName.trim() || devName === devSel.name}
+                      className="flex-1 rounded-md bg-primary px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
+                    >
+                      保存名字
+                    </button>
+                    <button
+                      onClick={() => submitEdit("hide")}
+                      disabled={devBusy}
+                      className="rounded-md px-sm py-sm text-sm ring-1 ring-text/15 disabled:opacity-40"
+                    >
+                      隐藏
+                    </button>
+                    <button
+                      onClick={() => submitEdit("delete")}
+                      disabled={devBusy}
+                      className="rounded-md px-sm py-sm text-sm text-danger ring-1 ring-danger/40 disabled:opacity-40"
+                    >
+                      删除
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="px-sm pt-sm text-xs text-text/50">还没选中，先在地图上点一下。</p>
+              )}
+              {devEdits.length > 0 && (
+                <div className="mt-sm border-t border-text/10 pt-sm">
+                  <p className="px-sm text-xs text-text/50">已做的修订 {devEdits.length} 条</p>
+                  <ul className="max-h-40 space-y-1 overflow-auto px-sm pt-xs">
+                    {devEdits.map((e, i) => (
+                      <li key={i} className="flex items-center justify-between gap-sm text-xs">
+                        <span className="truncate text-text/70">
+                          {e.action === "rename"
+                            ? `改名 ${e.target.name ?? e.target.id} → ${e.to}`
+                            : `${e.action === "hide" ? "隐藏" : "删除"} ${e.target.name ?? e.target.id}`}
+                        </span>
+                        <button
+                          onClick={() => undoEdit(i)}
+                          disabled={devBusy}
+                          className="shrink-0 text-text/40 underline disabled:opacity-40"
+                        >
+                          撤销
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+
+          {devTab === "label" && (
+            <>
+              <p className="px-sm text-sm leading-relaxed">
+                楼名什么时候出现，写在 campus/labels.yaml：哪一类在 14 / 16 / 18 级开始显示。
+                没名字的楼和「其他」压到最后，主要教学、食堂、宿舍一进来就有。
+              </p>
+              <ul className="mt-xs space-y-1 px-sm text-xs text-text/60">
+                <li>14 级：教学、学院、食堂、公共、宿舍（233 栋）</li>
+                <li>16 级：体育、教职工住宅（78 栋）</li>
+                <li>18 级：其他、所有没名字的（422 栋）</li>
+              </ul>
+              <p className="px-sm pt-sm text-xs text-text/50">
+                要按单栋调，在 labels.yaml 的 overrides 里写「楼名: 14」，然后重跑 pnpm campus:build。
+              </p>
+            </>
+          )}
+
+          {devMsg && <p className="px-sm pt-sm text-xs text-danger">{devMsg}</p>}
         </div>
       )}
 
