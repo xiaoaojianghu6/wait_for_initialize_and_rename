@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types 'src/**/*.test.ts'",
+    "test": "tsx --test \"src/**/*.test.ts\"",
     "campus:build": "tsx scripts/build-campus.ts",
     "tokens:gen": "tsx scripts/gen-tokens.ts"
   },
@@ -16,7 +16,8 @@
     "maplibre-gl": "^5.1.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
