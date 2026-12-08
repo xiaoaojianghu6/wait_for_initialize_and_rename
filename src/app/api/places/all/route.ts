@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { jsonResponse } from "@/core/http";
 import { loadPlaces } from "@/map/places/search";
 
 /**
@@ -12,5 +12,5 @@ export async function GET() {
     properties: { id: p.id, name: p.name, kind: p.kind },
     geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
   }));
-  return NextResponse.json({ type: "FeatureCollection", features });
+  return jsonResponse({ type: "FeatureCollection", features });
 }
