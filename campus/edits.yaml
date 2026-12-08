@@ -2,7 +2,15 @@
 # 每次 pnpm campus:build 都会重新应用一遍，撤销就删掉对应那条。
 # target 用 id（places.json / buildings.json 里的 id）或 name（当时的名字）。
 edits:
-  - action: rename
+  - action: set
+    target:
+      id: way/1023929904
+    category: staff
+    tags:
+      use: 附属中学
+    note: 华科附中，教职工子女就读；与大学生日常无关，归教职工相关
+  - action: set
     target:
       id: way/98867881
-    to: 东十一楼
+    category: college
+    note: 生命学院所在地，按学院归，不按教学楼归

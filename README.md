@@ -79,6 +79,7 @@ pnpm dev --port 3000   # 打开 http://localhost:3000/match
 - 标注匿名自报，未接统一认证；运行时标注存 `campus/annotations.json`（不进 git）
 - 喻家湖那块（附中正上方）靠开发者模式标线裁的，裁切线在 `campus/cuts.json`，改线要重跑 `pnpm campus:build`
 - 人和与地利在同一分支、同一个服务里；开发者模式的改动只会落在起服务那个仓库目录（面板上写着是哪个）；
+- 人和的 `data/`（演示条目、含虚构联系方式）不进仓库，换 checkout 后 `pnpm seed` 会顺手种一遍；
   面板顶部会显示目标目录，`/api/health` 返回 `{app:"dili", root:"云端仓库"}`，用它确认端口上是哪个应用
 
 `scripts/run-check.sh` 只检查信息素包与租约，与应用是否可运行无关，不是部署步骤。

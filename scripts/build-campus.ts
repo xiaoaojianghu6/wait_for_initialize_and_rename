@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
-import { categorize, poiFromTags, type Category } from "../src/map/category";
+import { CATEGORIES, categorize, poiFromTags, type Category } from "../src/map/category";
 import { parseLabelsConfig, tierForBuilding } from "../src/map/labels";
 import polygonClipping from "polygon-clipping";
 import { cutRegion, subtractRegion, ringArea, type CutSegment, type LngLat } from "../src/map/dev/cut";
@@ -826,9 +826,13 @@ async function main() {
   // 匹配按 id（places.json 的数字 id 或 buildings.json 的 way/relation id）或名字。
   // 名字一改，同名的地点与建筑一起改——搜索列表和地图文字不能各说各话。
   type EditEntry = {
-    action: "rename" | "hide" | "delete";
+    action: "rename" | "hide" | "delete" | "set";
     target: { id?: number | string; name?: string };
     to?: string;
+    /** set 用：改归类 / 补 tags / 写备注，楼栋属性不写在代码里 */
+    category?: string;
+    tags?: Record<string, string>;
+    note?: string;
   };
   type BuildingProps = {
     id: string;
@@ -873,6 +877,42 @@ async function main() {
     }
     if (!found) {
       editMiss.push(`${e.action} ${e.target.id ?? e.target.name}`);
+      continue;
+    }
+
+    if (e.action === "set") {
+      const nextCat =
+        e.category && (CATEGORIES as readonly string[]).includes(e.category)
+          ? (e.category as Category)
+          : undefined;
+      if (e.category && !nextCat) {
+        editMiss.push(`set ${e.target.id ?? e.target.name}：category「${e.category}」不是 8 个类别之一`);
+      }
+      let touched = 0;
+      for (const p of places) {
+        if (!names.has(p.name) && !idHit(p.id)) continue;
+        if (nextCat) (p as { category?: Category }).category = nextCat;
+        touched++;
+      }
+      for (const b of buildings) {
+        const bp = b.properties as unknown as BuildingProps;
+        if (!((bp.name && names.has(bp.name)) || idHit(bp.id))) continue;
+        if (nextCat) bp.category = nextCat;
+        if (e.tags) bp.tags = { ...(bp.tags ?? {}), ...e.tags };
+        if (e.note !== undefined) bp.note = e.note;
+        touched++;
+      }
+      if (touched) {
+        editLog.push(
+          `属性 ${[...names].join("、") || e.target.id}：${[
+            nextCat ? `归类 ${nextCat}` : "",
+            e.tags ? `标签 ${Object.entries(e.tags).map(([k, v]) => `${k}=${v}`).join(" ")}` : "",
+            e.note !== undefined ? "备注已更新" : "",
+          ]
+            .filter(Boolean)
+            .join("，")}`,
+        );
+      }
       continue;
     }
 

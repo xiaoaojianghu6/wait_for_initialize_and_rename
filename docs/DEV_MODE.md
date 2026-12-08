@@ -11,7 +11,8 @@
 面板里三个页签，都在同一次 `campus:build` 里生效：
 
 - 裁剪：裁切线（下一节）
-- 地点：点地图上任意点或楼 → 改名 / 隐藏 / 删除，写 `campus/edits.yaml`，可逐条撤销
+- 地点：点地图上任意点或楼 → 改名 / 隐藏 / 删除，也能改归类（8 类）、所属院系、备注，
+  写 `campus/edits.yaml`，可逐条撤销
 - 显示：楼名分层现状，规则在 `campus/labels.yaml`
 
 ## 一之一、裁切线
@@ -52,7 +53,9 @@
 
 做法与当前实现一致的部分，记在这里供以后改：
 
-- `campus/edits.yaml`：`{ action: rename|hide|delete, target: {id|name}, to? }`，`POST /api/dev/edit` 追加、`DELETE ?id=N` 撤销
+- `campus/edits.yaml`：`{ action: rename|hide|delete|set, target: {id|name}, to?, category?, tags?, note? }`，
+  `POST /api/dev/edit` 追加、`DELETE ?id=N` 撤销。`set` 用来改归类、补标签（college/dorm/dept/use）、写备注，
+  归类只接受 8 个类别之一，非法值在构建日志里报错并跳过
 - 构建期按它改 `places.json`／`buildings.json`：改名同时改同名的地点与建筑，避免搜索列表和地图文字各说各话
 - 无名校门不再编号收录（原来 23 个「校门（N）」既没法用也没法记），等真名或在这里改名再加
 - 页面上：开发者模式 → 地点页 → 点任意点位／建筑 → 改名 / 隐藏 / 删除，下面列出已做的修订，可逐条撤销
