@@ -44,6 +44,9 @@ export default function MapView() {
 
   const [boundary, setBoundary] = useState<Boundary | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
+  // 地图图层全部就绪。深链预设的路线可能比地图加载先到，
+  // 画路线/标记的 effect 要等这个标志，不然先到的路线画不出来。
+  const [mapReady, setMapReady] = useState(false);
 
   const [start, setStart] = useState<Pt | null>(null);
   const [end, setEnd] = useState<Pt | null>(null);
@@ -219,6 +222,7 @@ export default function MapView() {
           data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
         });
         for (const layer of ROUTE_LAYERS) m.addLayer(layer);
+        setMapReady(true);
       });
 
       map.current = m;
@@ -337,7 +341,7 @@ export default function MapView() {
     markers.current.end?.remove();
     markers.current.start = start ? mk(start, colors.primary) : undefined;
     markers.current.end = end ? mk(end, colors.danger) : undefined;
-  }, [start, end]);
+  }, [start, end, mapReady]);
 
   // ---- 画路线 ----
   useEffect(() => {
@@ -358,7 +362,7 @@ export default function MapView() {
         duration: 600,
       });
     }
-  }, [route]);
+  }, [route, mapReady]);
 
   // ---- 搜索 ----
   useEffect(() => {
@@ -393,7 +397,7 @@ export default function MapView() {
         );
       }
     }
-  }, [visible]);
+  }, [visible, mapReady]);
 
   // ---- 分类筛选 ----
   useEffect(() => {
@@ -412,7 +416,7 @@ export default function MapView() {
     setF("buildings-ground", catFilter && catFilter !== "sports"
       ? ["==", ["get", "category"], "__none__"]
       : ["==", ["get", "area"], "ground"]);
-  }, [catFilter]);
+  }, [catFilter, mapReady]);
 
   // ---- 标注 ----
   useEffect(() => {
@@ -433,13 +437,32 @@ export default function MapView() {
           };
         }),
     });
-  }, [annotations]);
+  }, [annotations, mapReady]);
 
   useEffect(() => {
     fetch("/api/annotations")
       .then((r) => r.json())
       .then((d) => setAnnotations(d.items ?? []))
       .catch(() => {});
+  }, []);
+
+  // 演示深链：?from=南大门&to=南二舍电动车充电棚 打开就预设好起终点，
+  // pnpm demo 给的链接走这里，评委不用自己搜。
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    const from = qs.get("from");
+    const to = qs.get("to");
+    if (!from && !to) return;
+    const resolve = async (q: string): Promise<Pt | null> => {
+      const r = await fetch(`/api/places?q=${encodeURIComponent(q)}`).then((x) => x.json());
+      const p = (r.items ?? [])[0] as Place | undefined;
+      return p ? { lng: p.lng, lat: p.lat, label: p.name } : null;
+    };
+    (async () => {
+      const [a, b] = await Promise.all([from ? resolve(from) : null, to ? resolve(to) : null]);
+      if (a) setStart(a);
+      if (b) setEnd(b);
+    })().catch(() => {});
   }, []);
 
   const pick = (p: Place) => {
