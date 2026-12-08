@@ -8,7 +8,14 @@
  */
 import type { LayerSpecification } from "maplibre-gl";
 import { colors } from "@/styles/tokens";
-import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/map/category";
+import {
+  CATEGORIES,
+  CATEGORY_LABELS,
+  POI_CATEGORIES,
+  POI_LABELS,
+  type Category,
+  type PoiCategory,
+} from "@/map/category";
 
 export type LayerGroup = "campus" | "annotation" | "route";
 
@@ -35,6 +42,31 @@ const categoryColorExpr = [
   ["get", "category"],
   ...CATEGORIES.flatMap((c) => [c, CATEGORY_COLORS[c]]),
   CATEGORY_COLORS.other,
+] as unknown as string;
+
+/**
+ * POI 点色。不新增令牌，复用建筑分类色板：
+ * 充电桩用主色（要找的东西）、快递/商店用食堂橙、校车用公共青、
+ * 打印用学院紫、停车用教职工灰。图例和点色共用这一份。
+ */
+export const POI_COLORS: Record<PoiCategory, string> = {
+  parking: colors.cat_staff,
+  charging: colors.primary,
+  parcel: colors.cat_canteen,
+  canteen: colors.cat_canteen,
+  entrance: colors.cat_other,
+  bus: colors.cat_public,
+  gate: colors.text,
+  shop: colors.cat_canteen,
+  print: colors.cat_college,
+  other: colors.text,
+};
+
+const poiColorExpr = [
+  "match",
+  ["get", "category"],
+  ...POI_CATEGORIES.flatMap((c) => [c, POI_COLORS[c]]),
+  POI_COLORS.other,
 ] as unknown as string;
 
 /** 校园图层。数据来自 campus/*.json，由 scripts/build-campus.ts 生成 */
@@ -133,6 +165,49 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
       },
     ],
   },
+  {
+    id: "pois",
+    label: "生活点（充电/快递/校车/打印）",
+    group: "campus",
+    defaultVisible: true,
+    dataUrl: "/api/places/all",
+    layers: [
+      {
+        id: "pois-circle",
+        type: "circle",
+        source: "pois",
+        // 只画 POI 类别，建筑和道路不进这层
+        filter: ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 3, 17, 5.5, 19, 8],
+          "circle-color": poiColorExpr as never,
+          "circle-stroke-color": colors.primary_fg,
+          "circle-stroke-width": 1.5,
+          "circle-opacity": 0.95,
+        },
+      },
+      {
+        id: "pois-label",
+        type: "symbol",
+        source: "pois",
+        minzoom: 16,
+        filter: ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": 11,
+          "text-offset": [0, 1.2],
+          "text-anchor": "top",
+          "text-allow-overlap": false,
+        },
+        paint: {
+          "text-color": colors.text,
+          "text-halo-color": colors.primary_fg,
+          "text-halo-width": 1.6,
+        },
+      },
+    ],
+  },
 ];
 
 /**
@@ -160,4 +235,4 @@ export function allLayers(): LayerSpec[] {
   return CAMPUS_LAYERS;
 }
 
-export { CATEGORY_LABELS };
+export { CATEGORY_LABELS, POI_LABELS };
