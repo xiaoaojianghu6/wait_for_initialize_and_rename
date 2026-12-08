@@ -136,6 +136,12 @@ export default function MapView() {
   const [devNote, setDevNote] = useState("");
   /** 选中时记下原始值，保存时只提交改动过的那几项（清空也算改动） */
   const [devOrig, setDevOrig] = useState<{ college: string; note: string }>({ college: "", note: "" });
+  /** 移动点位：点了「移动」之后，下一次点地图就是新位置 */
+  const [devPickMove, setDevPickMove] = useState(false);
+  const [devPos, setDevPos] = useState<{ from: [number, number] | null; to: [number, number] | null }>({
+    from: null,
+    to: null,
+  });
   const [devEdits, setDevEdits] = useState<
     {
       action: string;
@@ -144,6 +150,8 @@ export default function MapView() {
       category?: string;
       tags?: Record<string, string>;
       note?: string;
+      move?: [number, number];
+      ts?: string;
     }[]
   >([]);
 
@@ -399,8 +407,15 @@ export default function MapView() {
         setDevMsg(null);
         return;
       }
+      if (devMode && devTab === "place" && devPickMove) {
+        // 正在选新位置：这一下不选对象，只记坐标
+        setDevPos((prev) => ({ ...prev, to: [lng, lat] }));
+        setDevPickMove(false);
+        setDevMsg("新位置已选好，点「保存」生效");
+        return;
+      }
       if (devMode && devTab === "place") {
-        // 地点页：点谁选中谁，改名/隐藏/删除都针对它
+        // 地点页：点谁选中谁，改名/属性/移动都针对它
         const poi = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
         if (poi.length) {
           const p = poi[0].properties as Record<string, unknown>;
@@ -419,6 +434,12 @@ export default function MapView() {
           setDevCollege("");
           setDevNote("");
           setDevOrig({ college: "", note: "" });
+          const g = poi[0].geometry;
+          setDevPos({
+            from: g.type === "Point" ? [g.coordinates[0], g.coordinates[1]] : null,
+            to: null,
+          });
+          setDevPickMove(false);
           return;
         }
         const b = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
@@ -440,6 +461,8 @@ export default function MapView() {
           setDevCollege(tags?.college ?? "");
           setDevNote((p.note as string) ?? "");
           setDevOrig({ college: tags?.college ?? "", note: (p.note as string) ?? "" });
+          setDevPos({ from: null, to: null });
+          setDevPickMove(false);
           return;
         }
         setDevSel(null);
@@ -614,7 +637,9 @@ export default function MapView() {
       const college = devCollege.trim();
       if (college !== devOrig.college) body.tags = { college };
       if (devNote.trim() !== devOrig.note) body.note = devNote.trim();
-      if (!body.to && !body.category && !body.tags && !body.note) {
+      const moved = devPos.to && (!devPos.from || devPos.to[0] !== devPos.from[0] || devPos.to[1] !== devPos.from[1]);
+      if (moved && devPos.to) body.move = devPos.to;
+      if (!body.to && !body.category && !body.tags && !body.note && !body.move) {
         setDevMsg("没有改动");
         setDevBusy(false);
         return;
@@ -634,12 +659,15 @@ export default function MapView() {
     }
   };
 
-  /** 撤销第 i 条修订：从清单里删掉再重建 */
-  const undoEdit = async (i: number) => {
+  /** 撤销第 i 条修订：优先按 ts 定位，老条目没有 ts 时退回下标 */
+  const undoEdit = async (i: number, ts?: string) => {
     setDevBusy(true);
     setDevMsg(null);
     try {
-      const res = await fetch(`/api/dev/edit?id=${i}`, { method: "DELETE" });
+      const res = await fetch(
+        ts ? `/api/dev/edit?ts=${encodeURIComponent(ts)}` : `/api/dev/edit?id=${i}`,
+        { method: "DELETE" },
+      );
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "撤销失败");
       setDevMsg("已撤销，重建完成，刷新中…");
@@ -1271,6 +1299,31 @@ export default function MapView() {
                       className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
                     />
                   </div>
+                  <div className="mt-sm rounded-md bg-text/[0.03] px-sm py-sm">
+                    <p className="text-xs text-text/50">
+                      位置
+                      {devPos.from
+                        ? ` · 现在 ${devPos.from[0].toFixed(5)}, ${devPos.from[1].toFixed(5)}`
+                        : " · 建筑是面，不做移动"}
+                    </p>
+                    {devPos.to && (
+                      <p className="text-xs text-primary">
+                        移到 {devPos.to[0].toFixed(5)}, {devPos.to[1].toFixed(5)}
+                      </p>
+                    )}
+                    {devPos.from && (
+                      <button
+                        onClick={() => {
+                          setDevPickMove(true);
+                          setDevMsg("在地图上点一下新的位置");
+                        }}
+                        disabled={devBusy}
+                        className="mt-xs rounded-md px-sm py-xs text-xs ring-1 ring-text/15 disabled:opacity-40"
+                      >
+                        {devPickMove ? "等你点地图…" : devPos.to ? "重选位置" : "移动这个点"}
+                      </button>
+                    )}
+                  </div>
                   <button
                     onClick={submitSave}
                     disabled={devBusy}
@@ -1314,6 +1367,7 @@ export default function MapView() {
                                     : "",
                                   e.tags ? Object.entries(e.tags).map(([k, v]) => `${k}=${v}`).join(" ") : "",
                                   e.note ? "有备注" : "",
+                                  e.move ? "移了位置" : "",
                                 ]
                                   .filter(Boolean)
                                   .map((x) => ` · ${x}`)
@@ -1321,7 +1375,7 @@ export default function MapView() {
                               : `${e.action === "hide" ? "隐藏" : "删除"} ${e.target.name ?? e.target.id}`}
                         </span>
                         <button
-                          onClick={() => undoEdit(i)}
+                          onClick={() => undoEdit(i, e.ts)}
                           disabled={devBusy}
                           className="shrink-0 text-text/40 underline disabled:opacity-40"
                         >
