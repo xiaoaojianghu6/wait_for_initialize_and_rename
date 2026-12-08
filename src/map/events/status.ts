@@ -50,7 +50,15 @@ export function formatEventTime(event: EventItem): string {
     const p = (n: number) => String(n).padStart(2, "0");
     return `${d.getMonth() + 1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   };
-  if (event.start && event.end) return `${fmt(event.start)}–${fmt(event.end).slice(6)}`;
+  if (event.start && event.end) {
+    // 同一天只写一次日期；跨天写全，别出现「10:30–2:30」这种看不懂的
+    const a = new Date(event.start);
+    const b = new Date(event.end);
+    const sameDay = a.toDateString() === b.toDateString();
+    const p = (n: number) => String(n).padStart(2, "0");
+    if (sameDay) return `${fmt(event.start)}–${p(b.getHours())}:${p(b.getMinutes())}`;
+    return `${fmt(event.start)}–${fmt(event.end)}`;
+  }
   if (event.start) return fmt(event.start);
   return event.timeText ?? "";
 }
