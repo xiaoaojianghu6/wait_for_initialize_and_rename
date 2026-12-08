@@ -7,6 +7,7 @@ import {
   buildingLabelFilter,
   buildingOutlineFilter,
   groundFilter,
+  withUnnamedOnly,
 } from "@/map/layers/filters";
 
 const cats: (Category | null)[] = [null, ...CATEGORIES];
@@ -45,4 +46,17 @@ test("铺装地面只在全部或体育时显示", () => {
   assert.ok(JSON.stringify(groundFilter(null)).includes('"ground"'));
   assert.ok(JSON.stringify(groundFilter("sports")).includes('"ground"'));
   assert.ok(JSON.stringify(groundFilter("college")).includes("__none__"));
+});
+
+test("只看无名楼：把名字为空的条件叠上去，且不丢掉排除校园轮廓", () => {
+  const off = JSON.stringify(withUnnamedOnly(buildingFillFilter(null), false));
+  assert.ok(!off.includes("coalesce"), "关掉时不加条件");
+
+  for (const c of [null, ...cats] as const) {
+    const on = withUnnamedOnly(buildingFillFilter(c), true);
+    const text = JSON.stringify(on);
+    assert.ok(text.includes("coalesce"), "打开时要按名字为空筛");
+    assert.ok(text.includes("relation/10717498"), "不能让校园轮廓漏出来");
+    assert.ok(Array.isArray(on) && on[0] === "all");
+  }
 });

@@ -5,6 +5,7 @@ import maplibregl from "maplibre-gl";
 import { gcj02ToWgs84, pointInPolygon } from "@/map/locate/geo";
 import { allLayers, ROUTE_LAYERS, CATEGORY_COLORS, CATEGORY_LABELS, POI_COLORS, POI_LABELS } from "@/map/layers/registry";
 import {
+  withUnnamedOnly,
   buildingFillFilter,
   buildingLabelFilter,
   buildingOutlineFilter,
@@ -150,6 +151,8 @@ export default function MapView() {
   >([]);
   /** 开发者模式面板里当前在哪个页：裁剪 / 地点 / 显示 */
   const [devTab, setDevTab] = useState<"cut" | "place" | "label">("cut");
+  /** 只显示没名字的楼：补名字时一趟趟扫，有名字的先藏起来 */
+  const [devUnnamed, setDevUnnamed] = useState(false);
   /** 地点页里选中的点或楼，改名前先看它现在叫什么 */
   const [devSel, setDevSel] = useState<{
     type: "place" | "building"; id: string; name: string; category?: string;
@@ -994,15 +997,15 @@ export default function MapView() {
       if (m.getLayer(id)) m.setFilter(id, f as maplibregl.FilterSpecification | undefined);
     };
     // 楼体与楼名按类过滤；所有分支都带着「排除校园轮廓」，见 layers/filters.ts
-    setF("buildings-fill", buildingFillFilter(catFilter));
+    setF("buildings-fill", withUnnamedOnly(buildingFillFilter(catFilter), devUnnamed));
     // 楼名有三层（14/16/18 级），过滤时要把层级条件一起带上，否则分类筛选会把层级冲掉
     ([0, 1, 2] as const).forEach((tier) => {
       const id = tier === 0 ? "buildings-label" : `buildings-label-${tier}`;
-      setF(id, buildingLabelFilter(tier, catFilter));
+      setF(id, withUnnamedOnly(buildingLabelFilter(tier, catFilter), devUnnamed));
     });
     setF("buildings-outline", buildingOutlineFilter(catFilter));
     setF("buildings-ground", groundFilter(catFilter));
-  }, [catFilter, mapReady]);
+  }, [catFilter, devUnnamed, mapReady]);
 
   // ---- 标注 ----
   useEffect(() => {
@@ -1576,6 +1579,17 @@ export default function MapView() {
                     </button>
                   </div>
                 )}
+              </div>
+              <div className="mt-xs flex items-center gap-sm px-sm">
+                <button
+                  onClick={() => setDevUnnamed((v) => !v)}
+                  className={`rounded-md px-sm py-xs text-xs ${
+                    devUnnamed ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                  }`}
+                >
+                  {devUnnamed ? "只看无名楼（开）" : "只看无名楼"}
+                </button>
+                <span className="text-xs text-text/45">补名字时用，有名字的先藏起来</span>
               </div>
               {devMulti.length > 0 && (
                 <div className="mt-xs rounded-lg bg-text/[0.03] px-sm py-sm">

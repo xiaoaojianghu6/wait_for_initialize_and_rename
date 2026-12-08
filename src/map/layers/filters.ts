@@ -35,6 +35,15 @@ export function buildingLabelFilter(tier: number, cat: Category | null): unknown
     : ["all", NOT_OUTLINE, tierCond];
 }
 
+/** 只有没名字的楼：给「一趟趟补名字」用，直接把有名字的楼过滤掉 */
+export const UNNAMED_ONLY = ["==", ["coalesce", ["get", "name"], ""], ""] as const;
+
+/** 把任意条件与「只看无名楼」合起来；关闭时原样返回 */
+export function withUnnamedOnly(base: unknown, onlyUnnamed: boolean): unknown {
+  if (!onlyUnnamed) return base;
+  return Array.isArray(base) ? ["all", ...base.slice(1), UNNAMED_ONLY] : ["all", base, UNNAMED_ONLY];
+}
+
 /** 铺装地面（球场跑道）：只在「全部」或「体育」时显示 */
 export function groundFilter(cat: Category | null): unknown {
   return cat && cat !== "sports"
