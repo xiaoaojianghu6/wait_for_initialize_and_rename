@@ -818,23 +818,25 @@ export default function MapView() {
     };
     const onUp = (e: maplibregl.MapMouseEvent) => {
       if (!start) return;
-      const nw = m.unproject([Math.min(start.x, e.point.x), Math.min(start.y, e.point.y)]);
-      const se = m.unproject([Math.max(start.x, e.point.x), Math.max(start.y, e.point.y)]);
+      const startPoint = start;
+      const nw = m.unproject([Math.min(startPoint.x, e.point.x), Math.min(startPoint.y, e.point.y)]);
+      const se = m.unproject([Math.max(startPoint.x, e.point.x), Math.max(startPoint.y, e.point.y)]);
       start = null;
       const src = m.getSource("dev-box") as maplibregl.GeoJSONSource | undefined;
       src?.setData({ type: "FeatureCollection", features: [] } as never);
-      const hits = m.queryRenderedFeatures(
-        [
-          [nw.lng, se.lat],
-          [se.lng, nw.lat],
-        ],
-        { layers: ["pois-circle"] },
-      );
+      // 注意：queryRenderedFeatures 的包围盒吃的是「屏幕像素」，给经纬度会当成像素，
+      // 框就跑到地图左上角外面去，永远框不到东西（这里踩过）。
+      const box: [[number, number], [number, number]] = [
+        [Math.min(startPoint.x, e.point.x), Math.min(startPoint.y, e.point.y)],
+        [Math.max(startPoint.x, e.point.x), Math.max(startPoint.y, e.point.y)],
+      ];
+      const hits = m.queryRenderedFeatures(box, { layers: ["pois-circle", "buildings-fill"] });
       const picked = new Map<string, { id: string; name: string }>();
       for (const f of hits) {
         const props = f.properties as Record<string, unknown>;
         const id = String(props.id ?? "");
-        if (id) picked.set(id, { id, name: String(props.name ?? "") });
+        if (!id || id === "relation/10717498") continue;
+        picked.set(id, { id, name: String(props.name ?? "") });
       }
       setDevMulti([...picked.values()]);
       setDevMsg(picked.size ? `框到 ${picked.size} 个点，选隐藏或删除，会进待保存队列` : "框里没有点");
