@@ -24,6 +24,13 @@
   --spacing-lg: var(--token-space-lg);
 }
 
+/*
+ * 注意：间距令牌占用了 Tailwind v4 的 --spacing-* 命名空间，会连带劫持同一档位
+ * 的容器类——max-w-md 编译成 max-width: 16px，容器被压成一条。
+ * 在 @theme 里重新定义 --container-* 压不回原值，所以容器宽度一律写显式值：
+ * max-w-[28rem]，不要写 max-w-md。
+ */
+
 html,
 body {
   height: 100%;

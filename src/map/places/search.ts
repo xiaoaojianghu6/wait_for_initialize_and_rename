@@ -2,11 +2,9 @@
  * 地点检索。
  *
  * 数据来自 campus/places.json（OSM 里的建筑、道路和 POI）。
- * 目前只有 475 个，OSM 的 POI 密度远不够用——这是后续自建 POI 库要解决的。
+ * 只有 490 个，OSM 的 POI 密度远不够用——这是自建 POI 库要解决的。
  */
-
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readCampusJson } from "@/core/campus-data";
 
 export type Place = {
   id: number;
@@ -16,14 +14,8 @@ export type Place = {
   lat: number;
 };
 
-let cache: Place[] | null = null;
-
 export function loadPlaces(): Place[] {
-  if (!cache) {
-    const path = join(process.cwd(), "campus/places.json");
-    cache = JSON.parse(readFileSync(path, "utf8")) as Place[];
-  }
-  return cache;
+  return readCampusJson<Place[]>("places.json");
 }
 
 /**
