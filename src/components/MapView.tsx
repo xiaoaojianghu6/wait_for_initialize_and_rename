@@ -164,6 +164,28 @@ export default function MapView() {
   /** 群组：一片建筑共用一个名字，选中一栋就能加进某个已有群组 */
   const [devGroupNames, setDevGroupNames] = useState<string[]>([]);
   const [devGroup, setDevGroup] = useState("");
+  /** 表单模式：全屏，左边是全部楼的文字列表，右边改属性；不进地图、不弹第二层 */
+  const [devForm, setDevForm] = useState(false);
+  const [formRows, setFormRows] = useState<
+    {
+      id: string;
+      name: string;
+      category: Category;
+      tier: number;
+      group: string | null;
+      college: string;
+      note: string;
+    }[]
+  >([]);
+  const [formQ, setFormQ] = useState("");
+  const [formCat, setFormCat] = useState<Category | "">("");
+  const [formTierFilter, setFormTierFilter] = useState<number | "">("");
+  const [formSel, setFormSel] = useState<string | null>(null);
+  const [formMsg, setFormMsg] = useState<string | null>(null);
+  const [formUnnamed, setFormUnnamed] = useState(false);
+  const [formCatE, setFormCatE] = useState<Category | "">("");
+  const [formCollege, setFormCollege] = useState("");
+  const [formNote, setFormNote] = useState("");
   /** 只显示没名字的楼：补名字时一趟趟扫，有名字的先藏起来 */
   const [devUnnamed, setDevUnnamed] = useState(false);
   /** 地点页里选中的点或楼，改名前先看它现在叫什么 */
@@ -901,6 +923,114 @@ export default function MapView() {
     }
   };
 
+  // ---- 表单模式：读全部楼、改层级与属性 ----
+  useEffect(() => {
+    if (!devForm) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const data = (await fetch("/api/buildings").then((r) => r.json())) as {
+          features?: { properties: Record<string, unknown> }[];
+        };
+        const rows = (data.features ?? []).map((f) => {
+          const p = (f.properties ?? {}) as Record<string, unknown>;
+          const tags = (p.tags ?? {}) as Record<string, string>;
+          return {
+            id: String(p.id ?? ""),
+            name: String(p.name ?? ""),
+            category: ((p.category as Category) ?? "other") as Category,
+            tier: Number(p.labelTier ?? 2),
+            group: (p.groupName as string) ?? null,
+            college: tags.college ?? "",
+            note: (p.note as string) ?? "",
+          };
+        });
+        if (alive) setFormRows(rows);
+      } catch {
+        if (alive) setFormMsg("读建筑列表失败");
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [devForm]);
+
+  /** 同一栋楼只留一条待保存的层级改动，免得点了三次攒三条 */
+  const queueLabel = (name: string, tier: number | null) => {
+    if (!name.trim()) {
+      setFormMsg("这栋楼还没有名字，先在右侧给它起个名字，再设它第几层出现");
+      return;
+    }
+    setDevQueue((q) => {
+      const rest = q.filter((i) => !(i.kind === "label" && i.name === name));
+      return [
+        ...rest,
+        {
+          kind: "label",
+          key: `label:${name}`,
+          label: `${name}：${tier === null ? "按类别" : `${tier} 级出现`}`,
+          name,
+          tier,
+        },
+      ];
+    });
+    setFormMsg(`${name} 已加入待保存`);
+  };
+
+  /** 右侧改归类/所属/备注，同样只入队，不立刻重建 */
+  const queueAttrs = (
+    row: { id: string; name: string; category: Category; college: string; note: string },
+    category: Category | "",
+    college: string,
+    note: string,
+  ) => {
+    const entry: Record<string, unknown> = { action: "set", id: row.id };
+    if (category && category !== row.category) entry.category = category;
+    if (college !== row.college) entry.tags = { college };
+    if (note !== row.note) entry.note = note;
+    if (Object.keys(entry).length <= 2) {
+      setFormMsg("属性没有改动");
+      return;
+    }
+    setDevQueue((q) => [
+      ...q,
+      {
+        kind: "edit",
+        key: `edit:${row.id}:${q.length}`,
+        label: `改属性 ${row.name || row.id}`,
+        entry,
+      },
+    ]);
+    setFormMsg(`${row.name || row.id} 的属性已加入待保存`);
+  };
+
+  /** 待保存里的层级改动，覆盖列表上显示的层级 */
+  const pendingLabelTier = new Map<string, number | null>();
+  for (const q of devQueue) if (q.kind === "label") pendingLabelTier.set(q.name, q.tier);
+
+  const formVisible = formRows
+    .filter((r) => {
+      if (formCat && r.category !== formCat) return false;
+      if (formTierFilter !== "") {
+        const t = pendingLabelTier.has(r.name) ? pendingLabelTier.get(r.name) : r.tier;
+        if (t !== formTierFilter) return false;
+      }
+      if (formUnnamed && r.name) return false;
+      if (formQ.trim()) {
+        const q = formQ.trim().toLowerCase();
+        if (!r.name.toLowerCase().includes(q) && !r.id.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        (a.name ? 0 : 1) - (b.name ? 0 : 1) ||
+        a.tier - b.tier ||
+        a.name.localeCompare(b.name, "zh"),
+    );
+
+  const formSelected = formRows.find((r) => r.id === formSel) ?? null;
+
   // ---- 开发者模式：框选一批点 / 一批楼 ----
   useEffect(() => {
     const m = map.current;
@@ -1116,6 +1246,15 @@ export default function MapView() {
       }
     }
   }, [visible, mapReady]);
+
+  // 支持 ?form=1 直接进建筑表单：他自己点来点去烦，发个链接就能开
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("form");
+    if (raw === "1") {
+      setDevMode(true);
+      setDevForm(true);
+    }
+  }, []);
 
   // 支持 ?cat=college 直接带筛选打开：演示、核对颜色、给同事发链接都用得上
   useEffect(() => {
@@ -1600,6 +1739,12 @@ export default function MapView() {
                 {label}
               </button>
             ))}
+            <button
+              onClick={() => setDevForm(true)}
+              className="ml-auto rounded-md px-sm py-xs text-xs ring-1 ring-text/15 text-text/70"
+            >
+              表单
+            </button>
           </div>
 
           {devTab === "cut" && (
@@ -2194,6 +2339,242 @@ export default function MapView() {
             改多少次都行，最后点一次保存；保存时只重建一遍数据。
           </p>
           {devMsg && <p className="px-sm pt-xs text-xs text-danger">{devMsg}</p>}
+        </div>
+      )}
+
+      {/* 表单模式：全屏一页把楼名层级过一遍。左边全部楼，右边改属性；不弹第二层 */}
+      {devForm && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-surface">
+          <div className="flex items-center gap-sm border-b border-text/10 px-md py-sm">
+            <p className="text-sm text-text">
+              建筑表单 · 显示 {formVisible.length} / 共 {formRows.length} 栋
+            </p>
+            {devQueue.length > 0 && (
+              <span className="text-xs text-primary">待保存 {devQueue.length}</span>
+            )}
+            <div className="ml-auto flex items-center gap-sm">
+              <button
+                onClick={() => void saveAll()}
+                disabled={devBusy || !devQueue.length}
+                className="rounded-md bg-danger px-sm py-xs text-xs text-primary-fg disabled:opacity-40"
+              >
+                {devBusy ? "保存中…" : `保存并刷新${devQueue.length ? `（${devQueue.length}）` : ""}`}
+              </button>
+              <button
+                onClick={undoLast}
+                disabled={devBusy}
+                className="rounded-md px-sm py-xs text-xs ring-1 ring-text/15 disabled:opacity-40"
+              >
+                撤销上一步
+              </button>
+              <button
+                onClick={() => setDevQueue([])}
+                disabled={devBusy || !devQueue.length}
+                className="rounded-md px-sm py-xs text-xs ring-1 ring-text/15 disabled:opacity-40"
+              >
+                丢弃
+              </button>
+              <button
+                onClick={() => setDevForm(false)}
+                className="rounded-md px-sm py-xs text-xs ring-1 ring-text/15"
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-xs border-b border-text/10 px-md py-sm">
+            <input
+              value={formQ}
+              onChange={(e) => setFormQ(e.target.value)}
+              placeholder="搜楼名或 id"
+              className="w-52 rounded-md px-sm py-xs text-sm ring-1 ring-text/15"
+            />
+            <button
+              onClick={() => setFormCat("")}
+              className={`rounded-md px-xs py-xs text-xs ring-1 ${
+                formCat === "" ? "bg-primary text-primary-fg ring-primary" : "ring-text/15 text-text/70"
+              }`}
+            >
+              全部类别
+            </button>
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                onClick={() => setFormCat((v) => (v === c ? "" : c))}
+                className={`flex items-center gap-xs rounded-md px-xs py-xs text-xs ring-1 ${
+                  formCat === c ? "bg-primary/10 text-text ring-primary" : "ring-text/15 text-text/70"
+                }`}
+              >
+                <span
+                  className="h-3 w-3 rounded-sm ring-1 ring-text/20"
+                  style={{ background: CATEGORY_COLORS[c] }}
+                />
+                {CATEGORY_LABELS[c]}
+              </button>
+            ))}
+            <span className="mx-xs h-4 w-px bg-text/15" />
+            <button
+              onClick={() => setFormTierFilter("")}
+              className={`rounded-md px-xs py-xs text-xs ring-1 ${
+                formTierFilter === "" ? "bg-primary text-primary-fg ring-primary" : "ring-text/15 text-text/70"
+              }`}
+            >
+              全部层级
+            </button>
+            {[
+              [0, "14 级"],
+              [1, "16 级"],
+              [2, "18 级"],
+              [99, "不画"],
+            ].map(([v, text]) => (
+              <button
+                key={String(v)}
+                onClick={() => setFormTierFilter((cur) => (cur === v ? "" : (v as number)))}
+                className={`rounded-md px-xs py-xs text-xs ring-1 ${
+                  formTierFilter === v ? "bg-primary/10 text-text ring-primary" : "ring-text/15 text-text/70"
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+            <label className="ml-auto flex items-center gap-xs text-xs text-text/70">
+              <input
+                type="checkbox"
+                checked={formUnnamed}
+                onChange={(e) => setFormUnnamed(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              只看没名字的
+            </label>
+          </div>
+
+          <div className="flex min-h-0 flex-1">
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="sticky top-0 z-10 grid grid-cols-[1fr_5rem_4rem_14rem] gap-sm border-b border-text/10 bg-surface px-md py-xs text-xs text-text/50">
+                <span>楼</span>
+                <span>类别</span>
+                <span>现在</span>
+                <span>设成</span>
+              </div>
+              {formVisible.length === 0 && (
+                <p className="px-md py-md text-sm text-text/40">这个筛选下没有楼。</p>
+              )}
+              {formVisible.map((r) => {
+                const t = pendingLabelTier.has(r.name) ? pendingLabelTier.get(r.name) : r.tier;
+                const tierText =
+                  t === 99 ? "不画" : t === 0 ? "14 级" : t === 1 ? "16 级" : t === 2 ? "18 级" : "—";
+                const dirty = pendingLabelTier.has(r.name);
+                return (
+                  <div
+                    key={r.id}
+                    onClick={() => {
+                      setFormSel(r.id);
+                      setFormCatE(r.category);
+                      setFormCollege(r.college);
+                      setFormNote(r.note);
+                    }}
+                    className={`grid cursor-pointer grid-cols-[1fr_5rem_4rem_14rem] items-center gap-sm border-b border-text/5 px-md py-xs text-sm ${
+                      formSel === r.id ? "bg-primary/10" : "hover:bg-text/5"
+                    }`}
+                  >
+                    <span className="truncate text-text">
+                      {r.name || <span className="text-text/40">（无名）</span>}
+                      {r.group && <span className="ml-xs text-xs text-text/40">群组 · {r.group}</span>}
+                    </span>
+                    <span className="truncate text-xs text-text/60">{CATEGORY_LABELS[r.category]}</span>
+                    <span className={`text-xs ${dirty ? "text-primary" : "text-text/60"}`}>{tierText}</span>
+                    <span className="flex gap-xs">
+                      {[
+                        [0, "14"],
+                        [1, "16"],
+                        [2, "18"],
+                      ].map(([tier, text]) => (
+                        <button
+                          key={String(tier)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            queueLabel(r.name, tier as number);
+                          }}
+                          className={`rounded px-xs py-xs text-xs ring-1 ${
+                            t === tier ? "bg-primary/10 text-text ring-primary" : "ring-text/15 text-text/70"
+                          }`}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          queueLabel(r.name, null);
+                        }}
+                        className="rounded px-xs py-xs text-xs ring-1 ring-text/15 text-text/70"
+                      >
+                        按类别
+                      </button>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="w-80 shrink-0 overflow-y-auto border-l border-text/10 px-md py-sm">
+              {formSelected ? (
+                <>
+                  <p className="text-sm text-text">{formSelected.name || "（无名）"}</p>
+                  <p className="pb-sm text-xs text-text/40">{formSelected.id}</p>
+                  {formSelected.group && (
+                    <p className="pb-sm text-xs text-text/60">在群组「{formSelected.group}」里</p>
+                  )}
+                  <p className="pb-xs text-xs text-text/50">归类</p>
+                  <div className="flex flex-wrap gap-xs pb-sm">
+                    {CATEGORIES.map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => setFormCatE(c)}
+                        className={`rounded-md px-xs py-xs text-xs ring-1 ${
+                          formCatE === c ? "bg-primary/10 text-text ring-primary" : "ring-text/15 text-text/70"
+                        }`}
+                      >
+                        {CATEGORY_LABELS[c]}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="pb-xs text-xs text-text/50">所属单位</p>
+                  <input
+                    value={formCollege}
+                    onChange={(e) => setFormCollege(e.target.value)}
+                    placeholder="例如 计算机科学与技术学院"
+                    className="mb-sm w-full rounded-md px-sm py-xs text-sm ring-1 ring-text/15"
+                  />
+                  <p className="pb-xs text-xs text-text/50">备注</p>
+                  <textarea
+                    value={formNote}
+                    onChange={(e) => setFormNote(e.target.value)}
+                    rows={3}
+                    className="mb-sm w-full rounded-md px-sm py-xs text-sm ring-1 ring-text/15"
+                  />
+                  <button
+                    onClick={() =>
+                      queueAttrs(formSelected, formCatE, formCollege, formNote)
+                    }
+                    className="w-full rounded-md bg-primary px-sm py-sm text-sm text-primary-fg"
+                  >
+                    保存这个楼的属性
+                  </button>
+                  <p className="pt-xs text-xs text-text/40">
+                    层级改动在左边那一列点数字；这里管归类、所属、备注。都要点顶部「保存并刷新」才生效。
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-text/40">点左边任意一栋楼，右边改它的属性。</p>
+              )}
+            </div>
+          </div>
+
+          {formMsg && (
+            <p className="border-t border-text/10 px-md py-xs text-xs text-primary">{formMsg}</p>
+          )}
         </div>
       )}
 
