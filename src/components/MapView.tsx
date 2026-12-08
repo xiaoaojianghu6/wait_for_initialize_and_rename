@@ -134,6 +134,8 @@ export default function MapView() {
   const [devCat, setDevCat] = useState<Category | "">("");
   const [devCollege, setDevCollege] = useState("");
   const [devNote, setDevNote] = useState("");
+  /** 选中时记下原始值，保存时只提交改动过的那几项（清空也算改动） */
+  const [devOrig, setDevOrig] = useState<{ college: string; note: string }>({ college: "", note: "" });
   const [devEdits, setDevEdits] = useState<
     {
       action: string;
@@ -416,6 +418,7 @@ export default function MapView() {
           );
           setDevCollege("");
           setDevNote("");
+          setDevOrig({ college: "", note: "" });
           return;
         }
         const b = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
@@ -436,6 +439,7 @@ export default function MapView() {
           const tags = p.tags as Record<string, string> | undefined;
           setDevCollege(tags?.college ?? "");
           setDevNote((p.note as string) ?? "");
+          setDevOrig({ college: tags?.college ?? "", note: (p.note as string) ?? "" });
           return;
         }
         setDevSel(null);
@@ -573,7 +577,7 @@ export default function MapView() {
   };
 
   /** 把一条修订写进 campus/edits.yaml，然后重建数据并刷新页面 */
-  const submitEdit = async (action: "rename" | "hide" | "delete", to?: string) => {
+  const submitEdit = async (action: "hide" | "delete") => {
     if (!devSel) return;
     setDevBusy(true);
     setDevMsg(null);
@@ -581,7 +585,7 @@ export default function MapView() {
       const res = await fetch("/api/dev/edit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, id: devSel.id || undefined, name: devSel.name, to }),
+        body: JSON.stringify({ action, id: devSel.id || undefined, name: devSel.name }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "提交失败");
@@ -593,8 +597,8 @@ export default function MapView() {
     }
   };
 
-  /** 改楼栋属性：归类、所属院系、备注，写同一条 edits.yaml */
-  const submitSet = async () => {
+  /** 保存：名字、归类、所属、备注一次提交，落到同一条 edits.yaml */
+  const submitSave = async () => {
     if (!devSel) return;
     setDevBusy(true);
     setDevMsg(null);
@@ -604,11 +608,14 @@ export default function MapView() {
         id: devSel.id || undefined,
         name: devSel.name,
       };
+      const to = devName.trim();
+      if (to && to !== devSel.name) body.to = to;
       if (devCat && devCat !== devSel.category) body.category = devCat;
-      if (devCollege) body.tags = { college: devCollege };
-      if (devNote !== "") body.note = devNote;
-      if (!body.category && !body.tags && !body.note) {
-        setDevMsg("没有要改的属性");
+      const college = devCollege.trim();
+      if (college !== devOrig.college) body.tags = { college };
+      if (devNote.trim() !== devOrig.note) body.note = devNote.trim();
+      if (!body.to && !body.category && !body.tags && !body.note) {
+        setDevMsg("没有改动");
         setDevBusy(false);
         return;
       }
@@ -619,7 +626,7 @@ export default function MapView() {
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "提交失败");
-      setDevMsg("属性已写进 campus/edits.yaml，重建完成，刷新中…");
+      setDevMsg("已写进 campus/edits.yaml，重建完成，刷新中…");
       setTimeout(() => window.location.reload(), 700);
     } catch (err) {
       setDevMsg((err as Error).message);
@@ -1221,7 +1228,7 @@ export default function MapView() {
           {devTab === "place" && (
             <>
               <p className="px-sm text-sm leading-relaxed">
-                点地图上任意一个点或楼：在上面改名，或改归类、所属、备注；也可以隐藏、删掉。写进 campus/edits.yaml，重建后生效。
+                点地图上任意一个点或楼，改完点一次「保存」：名字、归类、所属、备注一起提交。写进 campus/edits.yaml，重建后生效。
               </p>
               {devSel ? (
                 <div className="mt-sm px-sm">
@@ -1230,57 +1237,27 @@ export default function MapView() {
                     {devSel.category && ` · ${devSel.category}`} · id {devSel.id || "（无）"}
                   </p>
                   <p className="pb-xs text-sm">现在叫「{devSel.name || "未命名"}」</p>
-                  <input
-                    value={devName}
-                    onChange={(ev) => setDevName(ev.target.value)}
-                    placeholder="新名字"
-                    className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
-                  />
-                  <div className="flex gap-sm pt-sm">
-                    <button
-                      onClick={() => submitEdit("rename", devName)}
-                      disabled={devBusy || !devName.trim() || devName === devSel.name}
-                      className="flex-1 rounded-md bg-primary px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
-                    >
-                      保存名字
-                    </button>
-                    <button
-                      onClick={() => submitEdit("hide")}
-                      disabled={devBusy}
-                      className="rounded-md px-sm py-sm text-sm ring-1 ring-text/15 disabled:opacity-40"
-                    >
-                      隐藏
-                    </button>
-                    <button
-                      onClick={() => submitEdit("delete")}
-                      disabled={devBusy}
-                      className="rounded-md px-sm py-sm text-sm text-danger ring-1 ring-danger/40 disabled:opacity-40"
-                    >
-                      删除
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p className="px-sm pt-sm text-xs text-text/50">还没选中，先在地图上点一下。</p>
-              )}
-
-              {devSel && (
-                <div className="mt-sm border-t border-text/10 pt-sm">
-                  <p className="px-sm pb-xs text-xs text-text/50">归类（决定地图上的颜色和图例）</p>
-                  <div className="flex flex-wrap gap-xs px-sm">
-                    {CATEGORIES.map((c) => (
-                      <button
-                        key={c}
-                        onClick={() => setDevCat(c)}
-                        className={`rounded-md px-xs py-xs text-xs ${
-                          devCat === c ? "bg-text text-primary-fg" : "ring-1 ring-text/15 text-text/70"
-                        }`}
-                      >
-                        {CATEGORY_LABELS[c]}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="space-y-xs px-sm pt-sm">
+                  <div className="space-y-xs">
+                    <input
+                      value={devName}
+                      onChange={(ev) => setDevName(ev.target.value)}
+                      placeholder="新名字（不改就留原样）"
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                    <p className="pt-xs text-xs text-text/50">归类（决定地图上的颜色和图例）</p>
+                    <div className="flex flex-wrap gap-xs">
+                      {CATEGORIES.map((c) => (
+                        <button
+                          key={c}
+                          onClick={() => setDevCat(c)}
+                          className={`rounded-md px-xs py-xs text-xs ${
+                            devCat === c ? "bg-text text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                          }`}
+                        >
+                          {CATEGORY_LABELS[c]}
+                        </button>
+                      ))}
+                    </div>
                     <input
                       value={devCollege}
                       onChange={(ev) => setDevCollege(ev.target.value)}
@@ -1295,13 +1272,31 @@ export default function MapView() {
                     />
                   </div>
                   <button
-                    onClick={submitSet}
+                    onClick={submitSave}
                     disabled={devBusy}
-                    className="mt-xs w-full rounded-md px-sm py-sm text-sm ring-1 ring-primary/40 text-primary disabled:opacity-40"
+                    className="mt-sm w-full rounded-md bg-primary px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
                   >
-                    保存属性
+                    保存
                   </button>
+                  <div className="flex gap-sm pt-sm">
+                    <button
+                      onClick={() => submitEdit("hide")}
+                      disabled={devBusy}
+                      className="flex-1 rounded-md px-sm py-sm text-sm ring-1 ring-text/15 disabled:opacity-40"
+                    >
+                      隐藏
+                    </button>
+                    <button
+                      onClick={() => submitEdit("delete")}
+                      disabled={devBusy}
+                      className="flex-1 rounded-md px-sm py-sm text-sm text-danger ring-1 ring-danger/40 disabled:opacity-40"
+                    >
+                      删除
+                    </button>
+                  </div>
                 </div>
+              ) : (
+                <p className="px-sm pt-sm text-xs text-text/50">还没选中，先在地图上点一下。</p>
               )}
               {devEdits.length > 0 && (
                 <div className="mt-sm border-t border-text/10 pt-sm">

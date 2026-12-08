@@ -98,8 +98,13 @@ export async function POST(req: Request) {
     return bad("改名要给出 to");
   }
   if (action === "set") {
-    const has = ["category", "tags", "note"].some((k) => body[k as keyof typeof body] !== undefined);
-    if (!has) return bad("set 至少要给出 category / tags / note 之一");
+    const has = ["to", "category", "tags", "note"].some(
+      (k) => body[k as keyof typeof body] !== undefined,
+    );
+    if (!has) return bad("set 至少要给出 to / category / tags / note 之一");
+    if (body.to !== undefined && (typeof body.to !== "string" || !body.to.trim())) {
+      return bad("to 要是非空字符串");
+    }
     if (body.category !== undefined && typeof body.category !== "string") return bad("category 要是字符串");
     if (body.tags !== undefined && (typeof body.tags !== "object" || body.tags === null)) {
       return bad("tags 要是对象");
@@ -114,6 +119,7 @@ export async function POST(req: Request) {
   };
   if (action === "rename") entry.to = (body.to as string).trim();
   if (action === "set") {
+    if (typeof body.to === "string") entry.to = body.to.trim();
     if (typeof body.category === "string") entry.category = body.category;
     if (body.tags && typeof body.tags === "object") entry.tags = body.tags as Record<string, string>;
     if (typeof body.note === "string") entry.note = body.note;
