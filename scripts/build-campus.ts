@@ -881,6 +881,8 @@ async function main() {
     }
 
     if (e.action === "set") {
+      // 一条修订可以同时做两件事：改名 + 改属性。界面上是一个「保存」，落到这里也是一条。
+      const to = e.to?.trim();
       const nextCat =
         e.category && (CATEGORIES as readonly string[]).includes(e.category)
           ? (e.category as Category)
@@ -891,20 +893,27 @@ async function main() {
       let touched = 0;
       for (const p of places) {
         if (!names.has(p.name) && !idHit(p.id)) continue;
+        if (to) p.name = to;
         if (nextCat) (p as { category?: Category }).category = nextCat;
         touched++;
       }
       for (const b of buildings) {
         const bp = b.properties as unknown as BuildingProps;
         if (!((bp.name && names.has(bp.name)) || idHit(bp.id))) continue;
+        if (to) bp.name = to;
         if (nextCat) bp.category = nextCat;
-        if (e.tags) bp.tags = { ...(bp.tags ?? {}), ...e.tags };
+        if (e.tags) {
+          // tags 里给空字符串＝把这个标签去掉（界面上把「所属」清空就是清掉）
+          const merged: Record<string, string> = { ...(bp.tags ?? {}), ...e.tags };
+          for (const [k, v] of Object.entries(e.tags)) if (v === "") delete merged[k];
+          bp.tags = merged;
+        }
         if (e.note !== undefined) bp.note = e.note;
         touched++;
       }
       if (touched) {
         editLog.push(
-          `属性 ${[...names].join("、") || e.target.id}：${[
+          `${to ? `改名 ${[...names].join("、") || e.target.id} → ${to}` : `属性 ${[...names].join("、") || e.target.id}`}：${[
             nextCat ? `归类 ${nextCat}` : "",
             e.tags ? `标签 ${Object.entries(e.tags).map(([k, v]) => `${k}=${v}`).join(" ")}` : "",
             e.note !== undefined ? "备注已更新" : "",

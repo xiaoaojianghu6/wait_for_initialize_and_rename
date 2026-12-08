@@ -53,7 +53,8 @@
 
 做法与当前实现一致的部分，记在这里供以后改：
 
-- `campus/edits.yaml`：`{ action: rename|hide|delete|set, target: {id|name}, to?, category?, tags?, note? }`，
+- `campus/edits.yaml`：`{ action: rename|hide|delete|set, target: {id|name}, to?, category?, tags?, note? }`；
+  `set` 一条里可以同时给出 `to` 与属性，界面上「保存」就是一次提交、一条记录；
   `POST /api/dev/edit` 追加、`DELETE ?id=N` 撤销。`set` 用来改归类、补标签（college/dorm/dept/use）、写备注，
   归类只接受 8 个类别之一，非法值在构建日志里报错并跳过
 - 构建期按它改 `places.json`／`buildings.json`：改名同时改同名的地点与建筑，避免搜索列表和地图文字各说各话

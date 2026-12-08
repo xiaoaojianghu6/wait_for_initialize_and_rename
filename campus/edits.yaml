@@ -14,3 +14,11 @@ edits:
       id: way/98867881
     category: college
     note: 生命学院所在地，按学院归，不按教学楼归
+  - action: set
+    target:
+      id: way/1484333085
+    category: sports
+  - action: set
+    target:
+      id: way/1484333085
+    to: 韵苑体育馆
