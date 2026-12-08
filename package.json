@@ -16,7 +16,9 @@
     "annotations:export": "tsx scripts/annotations-export.ts",
     "renhe:seed": "tsx scripts/renhe/seed.ts",
     "renhe:demo": "tsx scripts/renhe/demo.ts",
-    "semantic:setup": "node scripts/setup-semantic.mjs"
+    "semantic:setup": "node scripts/setup-semantic.mjs",
+    "events:sync": "tsx scripts/events/sync.ts",
+    "events:gazetteer": "tsx scripts/events/sync.ts --offline"
   },
   "dependencies": {
     "maplibre-gl": "^5.1.0",
