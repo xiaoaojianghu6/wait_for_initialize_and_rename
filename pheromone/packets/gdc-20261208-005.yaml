@@ -104,7 +104,7 @@ known_mismatches:
   - "调研规则说字重可用 400 / 500 / 700；实现只用 400 / 500，没有用 700。"
 
 risks:
-  - "两个窗口同时起 dev server 会抢 3000：Next 遇到端口被占会自动顺延到下一个端口。约定是人和用 3000、地利用 3100，写在 README 里；地利窗口没合 feat/renhe 之前看不到这条约定，可能再把 3000 占回去。"
+  - "两个窗口各起一个 dev server 会抢 3000：Next 遇到端口被占会自动顺延到下一个端口。仓库现在的约定是两个工作区合成一个服务（默认 3000，被占自动往后找），人和窗口的 worktree 已合入 feat/mvp-map 的全部提交，可以直接起这个服务。"
   - "字号只有四档，以后想加介于两档之间的字号要先改 ui.tsx 的 typeScale，不要在组件里写 text-[13px]。"
   - "小标签上限 3 个是我按克制定的，william 觉得不够可以调 MAX_TAGS。"
   - "收起状态的详情仍在文档里（高度 0、inert），读屏和键盘不可达，但打印或复制整页文本会带上。"
@@ -161,4 +161,4 @@ next_agent:
         path: "src/matching/scenes/index.ts"
         pattern: "personLead"
 
-notes_for_humans: "人和界面打磨包，接替 003。PR 目标分支 feat/mvp-map（PR #7）。端口约定：人和 3000、地利 3100（两个窗口各起一个服务时）。"
+notes_for_humans: "人和界面打磨包，接替 003。PR 目标分支 feat/mvp-map（PR #7）。端口：两个工作区合成一个服务，默认 3000，被占自动往后找。"
