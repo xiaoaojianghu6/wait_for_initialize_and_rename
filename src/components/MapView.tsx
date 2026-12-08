@@ -9,7 +9,7 @@ import { colors } from "@/styles/tokens";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
 import { cutRegion, type LngLat } from "@/map/dev/cut";
 
-type Place = { id: number; name: string; kind: string; lng: number; lat: number };
+type Place = { id: number; name: string; kind: string; lng: number; lat: number; meters?: number };
 type Pt = { lng: number; lat: number; label: string };
 type Route = {
   coords: [number, number][];
@@ -37,6 +37,12 @@ function signedArea(ring: [number, number][]): number {
   return s / 2;
 }
 const SNAP_WARN = 80;
+
+/** 搜索结果里的距离，够近就说到米，远了说公里 */
+function fmtMeters(m?: number): string | null {
+  if (m === undefined) return null;
+  return m < 1000 ? `距 ${m} 米` : `距 ${(m / 1000).toFixed(1)} 公里`;
+}
 
 export default function MapView() {
   const container = useRef<HTMLDivElement>(null);
@@ -494,7 +500,11 @@ export default function MapView() {
     }
     const t = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/places?q=${encodeURIComponent(q)}`);
+        // 带参照点：有起点用它，否则用屏幕中心，搜「充电桩」才能按远近排
+        const ref =
+          start ?? (map.current ? map.current.getCenter() : undefined);
+        const pos = ref ? `&lng=${ref.lng}&lat=${ref.lat}` : "";
+        const res = await fetch(`/api/places?q=${encodeURIComponent(q)}${pos}`);
         const data = await res.json();
         setResults(data.items ?? []);
       } catch {
@@ -502,7 +512,7 @@ export default function MapView() {
       }
     }, 180);
     return () => clearTimeout(t);
-  }, [query]);
+  }, [query, start]);
 
   // ---- 图层可见性 ----
   useEffect(() => {
@@ -747,7 +757,9 @@ export default function MapView() {
                       className="flex w-full items-baseline gap-sm border-b border-text/5 px-md py-sm text-left last:border-b-0 active:bg-text/5"
                     >
                       <span className="truncate text-sm text-text">{p.name}</span>
-                      <span className="shrink-0 text-xs text-text/40">{p.kind}</span>
+                      <span className="shrink-0 text-xs text-text/40">
+                        {fmtMeters(p.meters) ?? p.kind}
+                      </span>
                     </button>
                   </li>
                 ))}
