@@ -35,6 +35,38 @@ function signedArea(ring: [number, number][]): number {
   return s / 2;
 }
 
+/**
+ * 校外遮罩：把校园边界每一段向外拉成四边形条带，围成一圈填满。
+ *
+ * 不用「世界环挖洞」是因为 MapLibre 渲染超大带洞多边形时洞会失效，
+ * 校外的中国地质大学、喻家湖照样露出来。条带都是简单四边形，不依赖洞的语义。
+ */
+function buildMaskBands(ring: [number, number][]) {
+  const FAR = 12; // 向外拉多少度，远超视野范围
+  const features = [];
+  for (let i = 0; i + 1 < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[i + 1];
+    // 从边界线段向外（远离校园中心）延伸
+    const mid: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const out = (p: [number, number]): [number, number] => {
+      const dx = p[0] - mid[0];
+      const dy = p[1] - mid[1];
+      const len = Math.hypot(dx, dy) || 1;
+      return [p[0] + (dx / len) * FAR, p[1] + (dy / len) * FAR];
+    };
+    features.push({
+      type: "Feature" as const,
+      properties: {},
+      geometry: {
+        type: "Polygon" as const,
+        coordinates: [[a, b, out(b), out(a), a]],
+      },
+    });
+  }
+  return features;
+}
+
 export default function MapView() {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -168,22 +200,17 @@ export default function MapView() {
           },
         });
 
-        // 校外遮罩：整个世界减去校园，填成底色。
-        // 洞必须和外环环绕方向相反，否则 MapLibre 会把洞当独立多边形，
-        // 把整个校园填成底色、连路网和建筑一起盖掉。
-        const world: [number, number][] = [
-          [-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85],
-        ];
-        const hole = signedArea(world) > 0 === signedArea(bd.ring) > 0
-          ? [...bd.ring].reverse()
-          : bd.ring;
+        // 校外遮罩。
+        //
+        // 试过「世界环挖洞」：洞的环绕方向按 GeoJSON 规范设对了（外环逆时针、
+        // 洞顺时针），但 MapLibre 渲染超大带洞多边形时会把洞当独立多边形，
+        // 在地大位置渲染出 6 个要素——遮罩失效，校外的地大、喻家湖照样露出来。
+        //
+        // 换成把遮罩拆成一圈条带：绕着校园边界向外扩，填满四周但校园内是空的。
+        // 每条带都是简单四边形，不依赖洞的语义。
         m.addSource("mask", {
           type: "geojson",
-          data: {
-            type: "Feature",
-            properties: {},
-            geometry: { type: "Polygon", coordinates: [world, hole] },
-          },
+          data: { type: "FeatureCollection", features: buildMaskBands(bd.ring) },
         });
         m.addLayer({
           id: "mask-fill",

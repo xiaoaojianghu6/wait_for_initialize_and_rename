@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { load } from "js-yaml";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "campus");
@@ -452,6 +453,65 @@ async function main() {
     for (const ring of stitchRings(rel.members, wayRefs)) {
       const pts = ring.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
       addArea(pts, rel.tags.name ?? null, c.kind, c.area);
+    }
+  }
+
+  // ---- 合并人工标注 ----
+  // campus/annotations.yaml 里是公开资料和实地采集来的补充信息：
+  // 楼栋编号、学院归属、别名。按 name 或 near 匹配到 OSM 建筑上。
+  type AnnotationEntry = {
+    match: { name?: string; near?: [number, number] };
+    name: string;
+    aliases?: string[];
+    tags?: Record<string, string>;
+    note?: string;
+    source?: string;
+  };
+  const annotationFile = join(root, "campus/annotations.yaml");
+  const annotations: AnnotationEntry[] = existsSync(annotationFile)
+    ? ((load(readFileSync(annotationFile, "utf8")) as { annotations?: AnnotationEntry[] })
+        .annotations ?? [])
+    : [];
+
+  const centroid = (f: Building): [number, number] => {
+    const ring = f.geometry.coordinates[0];
+    return [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
+  };
+
+  const unmatched: string[] = [];
+  const aliasMap = new Map<string, string[]>();
+  for (const a of annotations) {
+    let hit: Building | undefined;
+    if (a.match.name) {
+      hit = buildings.find((b) => b.properties.name === a.match.name);
+    } else if (a.match.near) {
+      let best = Infinity;
+      for (const b of buildings) {
+        const [cx, cy] = centroid(b);
+        const d = haversine(a.match.near, [cx, cy]);
+        if (d < best) {
+          best = d;
+          hit = b;
+        }
+      }
+      // 超过 80 米说明坐标写错了，别硬套到别的楼上
+      if (hit && best > 80) hit = undefined;
+    }
+    if (!hit) {
+      unmatched.push(a.match.name ?? `near ${a.match.near?.join(",")}`);
+      continue;
+    }
+    hit.properties.name = a.name;
+    if (a.aliases?.length) aliasMap.set(a.name, a.aliases);
+  }
+
+  // 标注过的楼重新算一遍 places，名字和别名都进搜索
+  for (const f of buildings) {
+    if (!f.properties.name) continue;
+    const [lon, lat] = centroid(f);
+    addPlace(f.properties.name, f.properties.kind, lon, lat);
+    for (const alias of aliasMap.get(f.properties.name) ?? []) {
+      addPlace(alias, f.properties.kind, lon, lat);
     }
   }
 
