@@ -1,7 +1,8 @@
 # 冰岩黑客松 · 华科校园地图（地利 + 人和）
 
 > 三人 × 本地 Agent × 同一 Git 仓。决策写成可检查的包，目录占用写在另一张短表上。  
-> 演示脚本（当天按这个走）：[`docs/DEMO.md`](docs/DEMO.md)
+> 演示脚本（当天按这个走）：[`docs/DEMO.md`](docs/DEMO.md)  
+> 待办与谁卡着：[`docs/TODO.md`](docs/TODO.md)｜开发者模式（在页面上改数据）：[`docs/DEV_MODE.md`](docs/DEV_MODE.md)
 
 评委路径：本 README → `product/README.md`（PRD）→ `docs/STATUS.md`（现状）→ `law/INFOSEMON.md` → `pheromone/packets/`。
 
@@ -69,6 +70,8 @@ pnpm annotations:export  # 把地图上标的点导出成 yaml，确认后合并
 - 室内教室级导航未做（学校平面图锁在 ArcGIS token 后）；东九楼 A/B/C/D 只有别名无栋级轮廓
 - 标注匿名自报，未接统一认证；运行时标注存 `campus/annotations.json`（不进 git）
 - 喻家湖那块（附中正上方）靠开发者模式标线裁的，裁切线在 `campus/cuts.json`，改线要重跑 `pnpm campus:build`
+- 两个工作区各起一个服务时（地利 3100 / 人和 3000），开发者模式的改动只落在起服务那个目录；
+  面板顶部会显示目标目录，`/api/health` 返回 `{app:"dili", root:"云端仓库"}`，用它确认端口上是哪个应用
 
 `scripts/run-check.sh` 只检查信息素包与租约，与应用是否可运行无关，不是部署步骤。
 

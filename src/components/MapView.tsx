@@ -115,6 +115,8 @@ export default function MapView() {
   const [devPts, setDevPts] = useState<LngLat[]>([]);
   const [devBusy, setDevBusy] = useState(false);
   const [devMsg, setDevMsg] = useState<string | null>(null);
+  /** 这个页面连的是哪个工作目录、已保存几条裁切线——避免在 3000/3100 之间搞混 */
+  const [devWhere, setDevWhere] = useState<{ root: string; saved: number } | null>(null);
 
   // ---- 地图初始化 ----
   useEffect(() => {
@@ -453,6 +455,26 @@ export default function MapView() {
     }
     region.setData({ type: "FeatureCollection", features: cut } as never);
   }, [devPts, mapReady]);
+
+  // 进开发者模式时问一下：服务是哪个目录起的、已经存了几条线。
+  // 两个工作区各起一个服务时，点下去的改动只会落在它自己那个目录里。
+  useEffect(() => {
+    if (!devMode) return;
+    (async () => {
+      try {
+        const [h, c] = await Promise.all([
+          fetch("/api/health").then((r) => r.json()),
+          fetch("/api/dev/cut").then((r) => r.json()),
+        ]);
+        setDevWhere({
+          root: (h as { root?: string }).root ?? "未知目录",
+          saved: ((c as { segments?: unknown[] }).segments ?? []).length,
+        });
+      } catch {
+        setDevWhere(null);
+      }
+    })();
+  }, [devMode]);
 
   const applyDevCut = async () => {
     if (devPts.length !== 2) return;
@@ -983,7 +1005,10 @@ export default function MapView() {
       {/* 开发者模式：裁切线面板 */}
       {devMode && (
         <div className="absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
-          <p className="px-sm pb-xs text-xs text-text/50">开发者模式 · 裁切线</p>
+          <p className="px-sm pb-xs text-xs text-text/50">
+            开发者模式 · 裁切线
+            {devWhere && `（写进 ${devWhere.root}/campus/cuts.json，已存 ${devWhere.saved} 条）`}
+          </p>
           <p className="px-sm text-sm leading-relaxed">
             在地图上点两个点。红线<b>以上</b>、两点经度之间的区域会从校园数据里裁掉，其余不动。
           </p>
