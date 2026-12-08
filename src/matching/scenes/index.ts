@@ -19,6 +19,8 @@ export type FreeformField = {
 export type SceneConfig = {
   key: SceneKey;
   label: string;
+  /** 选场景时的一句话说明 */
+  blurb: string;
   /** 供应侧按钮上的说法 */
   supplyLabel: string;
   /** 需求侧按钮上的说法 */
@@ -36,6 +38,7 @@ export type SceneConfig = {
 const PAIR: SceneConfig = {
   key: "pair",
   label: "人找人",
+  blurb: "丢了东西、代取快递、借东西、拼单",
   supplyLabel: "我有",
   demandLabel: "我要",
   vocab: {
@@ -57,6 +60,7 @@ const PAIR: SceneConfig = {
 const GROUP: SceneConfig = {
   key: "group",
   label: "拉人组队",
+  blurb: "看电影、约饭、运动、社团招新、竞赛",
   supplyLabel: "我拉人",
   demandLabel: "我想参加",
   vocab: {
@@ -79,6 +83,7 @@ const GROUP: SceneConfig = {
 const VENUE: SceneConfig = {
   key: "venue",
   label: "场地转让",
+  blurb: "羽毛球、篮球、教室、会议室、自习座位",
   supplyLabel: "我有场地",
   demandLabel: "我要场地",
   vocab: {
