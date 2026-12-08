@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>校园空间互动网络｜MVP 前产品讨论留存</title>
+<style>
+:root{--bg:#f4f6f9;--paper:#fff;--ink:#192333;--muted:#657184;--line:#e5e9ef;--blue:#2457d6;--bluebg:#edf3ff;--green:#087b59;--greenbg:#eaf7f1;--amber:#946100;--amberbg:#fff5dc;--purple:#6941a5;--purplebg:#f3edff;--red:#b33b3b;--redbg:#fff0ef}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.page{max-width:1120px;margin:auto;padding:32px 22px 70px}.hero{padding:44px 46px;border-radius:22px;color:#fff;background:linear-gradient(130deg,#111d38,#234578 60%,#176c68);box-shadow:0 8px 28px #18263a12}
+.eyebrow{font-size:12px;letter-spacing:.16em;color:#a9d8d0;font-weight:700}h1{font-size:clamp(30px,5vw,47px);line-height:1.2;margin:14px 0;letter-spacing:-.03em}.hero p{max-width:780px;color:#dce7f6;margin:0;font-size:17px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}.meta span{font-size:12px;border:1px solid #ffffff38;background:#ffffff12;padding:4px 10px;border-radius:30px}
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}nav{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 5px 20px #18263a0b}nav b{display:block;margin-bottom:10px;font-size:13px}nav a{display:block;padding:5px 7px;border-radius:7px;font-size:13px;color:#596579;text-decoration:none}nav a:hover{background:var(--bluebg);color:var(--blue)}
+main{min-width:0}section,.intro{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:28px 32px;margin-bottom:17px;box-shadow:0 5px 20px #18263a09}h2{font-size:25px;line-height:1.35;margin:0 0 16px}h3{font-size:18px;margin:25px 0 8px}h4{font-size:15px;margin:0 0 7px}p{margin:8px 0}.lead{font-size:17px;color:#39465a}.small{font-size:13px;color:var(--muted)}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.tag{display:inline-block;border-radius:30px;padding:3px 9px;font-size:12px;font-weight:650}.fact{background:var(--greenbg);color:var(--green)}.decision{background:var(--bluebg);color:var(--blue)}.hyp{background:var(--amberbg);color:var(--amber)}.open{background:var(--purplebg);color:var(--purple)}.reject{background:var(--redbg);color:var(--red)}
+.callout{border-left:4px solid var(--blue);background:var(--bluebg);padding:13px 17px;border-radius:0 10px 10px 0;margin:15px 0}.callout.green{border-color:var(--green);background:var(--greenbg)}.callout.amber{border-color:#d69b22;background:var(--amberbg)}.callout.red{border-color:var(--red);background:var(--redbg)}
+table{width:100%;border-collapse:collapse;margin:13px 0;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}th{background:#f7f8fa;color:#475365}ul,ol{padding-left:22px}li{margin:5px 0}.quote{font-size:18px;font-weight:650;background:#f6f8fb;padding:15px 18px;border-radius:10px;color:#26364c;margin:14px 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.card{border:1px solid var(--line);border-radius:12px;padding:15px}.flow{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:15px 0}.flow span{background:#f1f4f8;border:1px solid #e3e8ef;padding:8px 11px;border-radius:9px;font-size:13px}.flow b{color:#8793a3}
+.timeline{border-left:2px solid #dce4f2;margin:18px 0 0 8px;padding-left:21px}.event{position:relative;margin-bottom:20px}.event:before{content:"";position:absolute;left:-28px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 1px #b9c9ed}.event strong{display:block}
+.footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}code{background:#f0f2f5;padding:2px 5px;border-radius:4px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}nav{position:static;max-height:none}.hero{padding:30px 24px}section,.intro{padding:23px 19px}.grid2{grid-template-columns:1fr}}
+@media print{body{background:#fff;font-size:12px}.page{max-width:none;padding:0}.hero{border-radius:0;print-color-adjust:exact}.layout{display:block}nav{display:none}section,.intro{box-shadow:none;border-radius:0;break-inside:avoid;padding:18px}.footer{display:none}}
+</style>
+</head>
+<body><div class="page">
+<header class="hero">
+<div class="eyebrow">PRODUCT DISCOVERY · HISTORICAL RECORD</div>
+<h1>校园空间互动网络<br>——MVP 前产品讨论留存</h1>
+<p>记录从黑客松破冰问题出发，逐步讨论陌生人交流、校园多人组队、需求匹配与地图融合的产品探索过程。本文用于团队理解上下文、承接讨论和避免重复探索；不是 PRD，也不是当前代码实现说明。</p>
+<div class="meta"><span>讨论阶段：MVP 构建前</span><span>场景：高校校园 / 线下活动</span><span>文档性质：历史讨论与决策留存</span></div>
+</header>
+<div class="layout">
+<nav><b>文档目录</b>
+<a href="#readme">阅读说明</a><a href="#summary">一页摘要</a><a href="#origin">1. 起点：黑客松与破冰</a><a href="#evidence">2. 真实观察与需求重构</a><a href="#evolution">3. 产品方向演变</a><a href="#team">4. 多人组队研究</a><a href="#map">5. 地图与人和融合</a><a href="#workflow">6. 七环节研究框架</a><a href="#competitors">7. 竞品与边界</a><a href="#principles">8. 产品原则与约束</a><a href="#decisions">9. 决策记录</a><a href="#open">10. 待验证问题</a><a href="#scope">11. MVP 前范围边界</a><a href="#handoff">12. 后续交接</a>
+</nav>
+<main>
+<section class="intro" id="readme">
+<h2>阅读说明</h2><p class="lead">这份文档不是为了证明某个想法正确，而是保留：为什么讨论到这里、哪些证据支持它、哪些地方仍然不确定。</p>
+<div class="tags"><span class="tag fact">已观察 / 已知</span><span class="tag decision">用户明确表达的选择</span><span class="tag hyp">待验证假设</span><span class="tag open">建议 / 机会</span><span class="tag reject">质疑 / 暂不做</span></div>
+<ul><li><b>已观察 / 已知：</b>来自用户对开幕式经历、组织者反馈、团队讨论或明确给出的约束。</li><li><b>用户明确表达的选择：</b>用户明确倾向或决定的事项，不代表技术或商业上已验证。</li><li><b>待验证假设：</b>合理但尚无充分用户证据或实验结果支持的判断。</li><li><b>建议 / 机会：</b>讨论中提出的方向或建议，不能当作团队已定决策。</li><li><b>质疑 / 暂不做：</b>被指出风险、与目标不符或不应进入当前阶段的方向。</li></ul>
+<div class="callout amber"><b>范围声明：</b>本文只整理 MVP 构建之前的产品讨论。后续仓库中已经实现的地图、路网、匹配 API、数据维护工具等，不作为本文的既定产品需求或当时已完成能力。</div>
+<p class="small">时间线依据对话中可确认的事件顺序整理；没有精确日期的内容按阶段记录，不臆造日期。</p>
+</section>
+
+<section id="summary"><h2>一页摘要</h2><p class="lead">产品思路经历了从「让陌生人开口」到「让校园中的人、需求、资源和空间发生连接」的逐步扩展。</p>
+<div class="flow"><span>黑客松破冰</span><b>→</b><span>开口门槛</span><b>→</b><span>多人组队</span><b>→</b><span>校园需求匹配</span><b>→</b><span>地图与人和联动</span></div>
+<div class="grid2">
+<div class="card"><h4>最初观察</h4><p>陌生人交流的第一步困难，不一定是缺少话题或缺少匹配，而是缺少自然、低压力的开口理由。</p></div>
+<div class="card"><h4>方向扩展</h4><p>从破冰活动扩展到校园组队、互助、场地与资源对接，以及地图上的地点发现和线下会合。</p></div>
+<div class="card"><h4>价值主张（待验证）</h4><p>帮助用户发现校园机会，找到合适的人，并把线上意向推进到线下会合或实际协作。</p></div>
+<div class="card"><h4>主要风险</h4><p>方向可能过宽；若没有优先场景和明确痛点，容易变成校园信息门户、社交软件或功能集合。</p></div>
+</div>
+<div class="callout green"><b>当前最稳妥的判断：</b>先证明「地点与机会的发现」和「人与人之间的有效对接」能否互相增强。不要因为地图、匹配、活动、任务都能做，就在第一阶段全部展开。</div>
+</section>
+
+<section id="origin"><h2>1. 起点：黑客松与陌生人破冰</h2>
+<h3>1.1 活动背景</h3><p>讨论发生在校园黑客松背景下。活动设置两个赛道：</p>
+<table><tr><th>赛道</th><th>命题表述</th><th>讨论含义</th></tr><tr><td>校园产品</td><td>基于大学生需求视角制作产品</td><td>从校园用户具体需求出发。</td></tr><tr><td>多人互动（企业命题）</td><td>围绕实现多人互动效果制作产品</td><td>不能只是信息页面，需要体现多人参与、互动或协作。</td></tr></table>
+<p>组织方说明赛道没有更具体的功能限制，只要贴合命题即可。作品提交要求包括 GitHub 公开仓库；现场展示后有投票环节并据此评奖。因此，讨论同时考虑真实用户价值、赛道契合、开发可行性和现场演示效果。</p>
+<div class="tags"><span class="tag fact">已知：赛道开放</span><span class="tag fact">已知：现场投票</span><span class="tag hyp">待验证：投票偏好如何影响产品选择</span></div>
+<h3>1.2 最初想法：非对称信息多人破冰</h3><p>最初构想：参与者扫码进入匹配池，各自编辑一条愿意让别人知道的信息（称为「筹码」）；系统分析互补关系并匹配；系统给配对者分发相同编号，双方根据编号找到彼此并面对面交流。</p>
+<div class="flow"><span>扫码入池</span><b>→</b><span>填写信息筹码</span><b>→</b><span>互补匹配</span><b>→</b><span>相同编号</span><b>→</b><span>面对面交流</span></div>
+<p>该构想希望用轻量机制替代陌生人直接搭讪的压力。随后讨论了编号如何帮助双方找到彼此、是否需要定位硬件、如何避免强迫交流等问题。</p>
+<div class="callout amber"><b>关键质疑：</b>「陌生人之间通过信息互补完成共同任务」是否真有必要？信息差可能自然驱动交流，复杂匹配未必是破冰的必要条件。</div>
+</section>
+
+<section id="evidence"><h2>2. 真实观察与需求重构</h2>
+<h3>2.1 来自开幕式的现场观察</h3>
+<table><tr><th>来源</th><th>用户提供的信息</th><th>能够支持的判断</th></tr>
+<tr><td>组织者</td><td>口头鼓励自由交流；现场仍会冷场；交流多发生在熟人之间；一部分人不太敢参与。</td><td>仅靠口头鼓励不一定能让陌生人自然互动。</td></tr>
+<tr><td>参与者（用户本人）</td><td>开场最初几分钟查看可交换的信息、寻找周围未组队的人；想主动开口，但持续犹豫和紧张。</td><td>至少存在「有交流意愿但难以启动」的情况。</td></tr>
+<tr><td>参与者体验</td><td>体验过强制游戏；担心个人信息和活动中出现越界行为。</td><td>机制不能只追求互动数量，还要考虑自主权、边界和安全感。</td></tr></table>
+<h3>2.2 用户对成功的重新定义</h3><div class="quote">「降低开口门槛即可。」</div>
+<ul><li>信息交换卡让用户感觉轻松很多，因为它提供了自然的开口理由。</li><li>破冰最重要的结果是认识几个新人。</li><li>交流后不继续联系，也可以算成功。</li></ul>
+<div class="callout green"><b>需求重构：</b>最初的问题不是「怎样把陌生人匹配得足够精准」，而是「怎样给有交流意愿的人一个自然、低压力、可自主选择的开口理由」。</div>
+<h3>2.3 设计约束</h3><ul><li>不把持续社交关系、好友增长或长期联系作为必要成功指标。</li><li>不能假设所有参与者都喜欢被安排或被强制配对。</li><li>允许用户选择加入、旁观、拒绝或退出。</li><li>个人信息由本人决定披露范围，不为匹配强制公开敏感信息。</li></ul>
+<div class="tags"><span class="tag fact">现场观察</span><span class="tag decision">低压力开口</span><span class="tag decision">认识新人即算成功</span></div>
+</section>
+
+<section id="evolution"><h2>3. 产品方向如何演变</h2>
+<div class="timeline">
+<div class="event"><strong>阶段 A：非对称信息破冰</strong><p>通过信息筹码、互补匹配和编号配对，给陌生人一个交流理由。</p><span class="tag reject">复杂匹配必要性受到质疑</span></div>
+<div class="event"><strong>阶段 B：轻量、可选择的交流机制</strong><p>从「系统替用户配对」转向「降低开口门槛」，讨论自由交流与引导式互动的偏好差异。</p><span class="tag decision">不强迫持续联系</span></div>
+<div class="event"><strong>阶段 C：多人互动与组队</strong><p>为贴合企业赛道的多人互动命题，开始研究黑客松、科创项目组队，以及多人协作如何从匹配走向实际行动。</p><span class="tag open">从两人撮合深化到多人组织</span></div>
+<div class="event"><strong>阶段 D：校园需求与资源连接</strong><p>团队把问题归纳为「地利」与「人和」：人与地点、地点与行动之间的发现和引导；人与人之间的需求匹配和关系建立。</p><span class="tag hyp">校园场景价值仍需验证</span></div>
+<div class="event"><strong>阶段 E：地图与人和融合</strong><p>探索地图是否承载校园地点、活动机会、组队需求和线下会合，让空间发现与人员匹配形成闭环。</p><span class="tag open">空间化互动是候选形态</span></div>
+</div>
+<h3>3.1 「地利」与「人和」框架</h3><div class="grid2">
+<div class="card"><h4>地利：人与地点、地点与行动</h4><p>下课找不到车；不知道活动或讲座在哪里；不知道具体怎么去；不知道附近有哪些可用地点或服务。</p><p class="small">核心关系：地点发现、空间信息与行动引导。</p></div>
+<div class="card"><h4>人和：人与人、人与需求</h4><p>项目组队、社团招新、场馆预约转让、失物招领、代取快递、拼单、临时互助等。</p><p class="small">核心关系：需求表达、资源发现、规则匹配与对接。</p></div></div>
+<p>团队初步认为，若已有校园平台覆盖课表、活动公告、预约等个人化信息或基础设施信息，那么地点与行动引导、人与人的需求关系可能构成补充。但平台覆盖范围、接口能力和用户使用情况，不能凭印象推断，需要逐项核实。</p>
+</section>
+
+<section id="team"><h2>4. 多人组队：从个人匹配走向团队形成</h2>
+<h3>4.1 为什么深入研究黑客松与科创项目组队</h3><p>这是多人匹配的重点候选场景，因为它同时具备明确任务、角色差异、能力互补、时间约束和可观察的协作结果。</p>
+<h3>4.2 需求形成到合作结果的七个环节</h3>
+<table><tr><th>环节</th><th>核心研究问题</th><th>潜在断点</th></tr>
+<tr><td>需求产生</td><td>为什么想组队：参赛、学习、找项目伙伴还是完成任务？</td><td>用户说「想找队友」，真实动机可能不同。</td></tr>
+<tr><td>需求表达</td><td>如何描述目标、技能、角色、时间、经验和合作偏好？</td><td>表达模糊，或不知道自己缺什么。</td></tr>
+<tr><td>资源发现</td><td>去哪里找潜在队友、项目、社团或活动？</td><td>信息散落在群聊、熟人网络和现场交流中。</td></tr>
+<tr><td>匹配筛选</td><td>怎样判断目标、能力、时间和偏好是否兼容？</td><td>只按专业或技能标签匹配，忽略目标与协作方式。</td></tr>
+<tr><td>沟通确认</td><td>双方如何了解对方、确认意愿和分工？</td><td>推荐不等于接受；接受不等于承诺。</td></tr>
+<tr><td>实际履约</td><td>是否见面、开始工作、完成第一个任务？</td><td>线上组队成功，线下却没有启动。</td></tr>
+<tr><td>结果反馈</td><td>团队是否稳定、完成目标、成员是否满意？</td><td>缺少反馈，无法改善推荐和流程。</td></tr></table>
+<h3>4.3 多人匹配与两人撮合的区别</h3><div class="grid2">
+<div class="card"><h4>两人撮合</h4><p>判断 A 与 B 是否互补、是否愿意联系，适合互助、交换、简单供需关系。</p></div>
+<div class="card"><h4>多人团队形成</h4><p>判断一组成员能否共同完成任务，需要同时考虑团队能力覆盖、目标一致、时间兼容和成员意愿。</p></div></div>
+<p>逐个找到「相似的人」不等于形成「能力互补的团队」。团队匹配需要关注整个团队的缺口，而不只是单条人际关系。</p>
+<h3>4.4 曾讨论的匹配机制</h3>
+<table><tr><th>机制</th><th>优点</th><th>风险</th></tr><tr><td>自主组队</td><td>选择自由，容易理解。</td><td>熟人优势明显，热门成员集中，部分人难以进入团队。</td></tr><tr><td>系统自动分配</td><td>可整体考虑角色和人数。</td><td>用户可能不认可分配结果，缺少自主权。</td></tr><tr><td>混合匹配</td><td>系统推荐候选或初步组合，成员自主确认和调整。</td><td>需处理拒绝、补位、重新匹配和团队状态。</td></tr></table>
+<div class="callout green"><b>讨论倾向：</b>更倾向「系统推荐 + 用户确认 + 可调整」的混合机制。这是产品设计建议，尚未通过真实用户实验验证。</div>
+<h3>4.5 候选匹配信息</h3><ul><li>任务目标：想完成什么、参加什么项目。</li><li>能力与角色：能承担什么、擅长什么、团队缺什么。</li><li>时间投入：可参与时段、投入强度和持续时间。</li><li>合作偏好：希望学习、获奖、完成作品还是认识伙伴。</li><li>意愿与约束：是否接受邀请、能否线下见面、是否已有团队。</li></ul>
+<p class="small">这些是候选维度，不等于最终表单字段；是否必要仍应通过用户访谈和填写行为验证。</p>
+</section>
+
+<section id="map"><h2>5. 地图与人和融合：从两个模块到空间互动</h2>
+<h3>5.1 为什么需要地图</h3><p>地图方向不只是展示校园建筑，而是希望把地点、需求、活动和线下行动关联起来。讨论中反复出现的校园问题包括：找不到车、找不到活动地点、不知道如何前往、需要寻找场地或附近的人。</p>
+<h3>5.2 三种融合形态</h3>
+<table><tr><th>形态</th><th>核心逻辑</th><th>主要风险</th></tr><tr><td>地图 + 人员推荐</td><td>地图显示附近的人，点击查看并发起联系。</td><td>容易变成地图版社交软件；实时位置与隐私成本较高。</td></tr><tr><td>地图 + 活动 + 多人匹配</td><td>地图显示活动、需求与机会，进入场景后组织多人。</td><td>「活动空间」可能过度抽象，不适合所有供需场景。</td></tr><tr><td>地图 + 动态任务 + 多人协作</td><td>组队后在地图上完成任务、前往地点或签到。</td><td>开发与组织成本高，可能偏离核心匹配痛点。</td></tr></table>
+<div class="callout amber"><b>概念修正：</b>曾提出用统一的「活动空间」连接地图与匹配；随后发现人找人、组队、场地转让的业务语义不同，不应强行把所有条目包装成活动。可以共享地点引用，但场景规则和详情表达应分别处理。</div>
+<h3>5.3 地图上可能出现的三类机会</h3><div class="grid2">
+<div class="card"><h4>人找人 / 校园互助</h4><p>代取快递、失物招领、拼单。地图展示需求区域或服务地点，不默认公开用户精确位置。</p></div>
+<div class="card"><h4>拉人组队 / 活动机会</h4><p>找人打球、组队参赛、自习。地图展示活动区域、招募状态和集合地点。</p></div>
+<div class="card"><h4>场地转让 / 空间资源</h4><p>羽毛球场、篮球场、教室或自习座位。地图对象是场地，匹配条目围绕场地和时段产生。</p></div>
+<div class="card"><h4>地点与行动引导</h4><p>用户从地图发现地点或机会，查看详情，再进入对接；匹配后可引导会合。</p></div></div>
+<h3>5.4 用户路径设想</h3><div class="flow"><span>地图发现地点 / 机会</span><b>→</b><span>查看关联需求</span><b>→</b><span>进入匹配详情</span><b>→</b><span>申请 / 确认</span><b>→</b><span>约定会合</span><b>→</b><span>线下完成</span></div>
+<p>反向路径也应存在：用户先发布需求，再选择地图区域或具体地点；发布成功后，条目可在地图相应位置被发现。</p>
+<h3>5.5 空间信息与隐私</h3><ul><li>未撮合前优先展示区域或用户主动公开的地点。</li><li>具体交接地点、联系方式或更精确的位置，应按场景和双方同意开放。</li><li>地图上的机会标记不等于公开个人实时位置。</li><li>地点数据与动态匹配条目应分开管理。</li></ul>
+</section>
+
+<section id="workflow"><h2>6. 从需求到履约：七环节研究框架</h2><p>团队希望按规范的产品路径推进，而不是先堆功能。以下框架用于后续访谈、竞品研究和验证。</p>
+<table><tr><th>环节</th><th>核心问题</th><th>要收集的证据</th><th>可能机会</th></tr>
+<tr><td><b>1. 需求产生</b></td><td>什么事件让用户想找人、资源或地点？</td><td>最近一次真实经历、频率、后果、替代办法。</td><td>识别真实触发场景。</td></tr>
+<tr><td><b>2. 需求表达</b></td><td>能否说清要什么、能提供什么？</td><td>原始表达、信息缺失、填写困难、用户词汇。</td><td>结构化表达、模板、渐进填写。</td></tr>
+<tr><td><b>3. 资源发现</b></td><td>现在去哪里找人、地点、活动或资源？</td><td>群聊、熟人、公告、平台、线下询问路径。</td><td>跨来源发现、地图入口、机会聚合。</td></tr>
+<tr><td><b>4. 匹配筛选</b></td><td>依据什么判断人或资源合适？</td><td>硬条件、偏好、拒绝原因、排序依据。</td><td>互补匹配、团队缺口、解释型推荐。</td></tr>
+<tr><td><b>5. 沟通确认</b></td><td>怎样建立信任、沟通细节并达成一致？</td><td>响应时间、沟通轮次、爽约原因、隐私顾虑。</td><td>临时会话、双向确认、分级披露。</td></tr>
+<tr><td><b>6. 实际履约</b></td><td>线上确认后是否见面、交接或开始协作？</td><td>会合成功率、完成情况、临时变化。</td><td>集合点、路线引导、签到、动态补位。</td></tr>
+<tr><td><b>7. 结果反馈</b></td><td>是否解决问题，是否愿意再次使用？</td><td>结果、满意度、失败原因、复用意愿。</td><td>改进匹配规则、识别高价值场景。</td></tr></table>
+<div class="callout green"><b>研究原则：</b>不要只问「你想要什么功能」，追问最近一次真实事件：发生了什么、怎么处理、花了多少时间、哪里失败、最后造成什么影响。</div>
+</section>
+
+<section id="competitors"><h2>7. 竞品与边界：避免重复建设</h2>
+<h3>7.1 团队点名的现有校园项目</h3><ul><li><b>Hustoday</b></li><li><b>1037.wiki</b></li><li><b>冰岩开放平台</b></li></ul>
+<p>讨论还提到，校园内已有平台可能覆盖课表、活动公告、羽毛球预约等偏个人化数据或基础信息服务。初步想法是：不必复制已有数据基础设施，而应研究地点发现、人与人的需求关系和线下组织问题。</p>
+<div class="callout amber"><b>证据边界：</b>历史讨论没有形成上述项目的完整功能矩阵、用户规模、活跃度或接口审计。因此不能据此断言它们具体缺少什么；后续需要逐项体验、记录功能重合和用户反馈。</div>
+<h3>7.2 应避免的产品形态</h3><ul><li>不要做泛化校园社交软件、朋友圈或表白墙。</li><li>不要简单复制课表、百科、活动公告、预约等基础服务。</li><li>不要把「地图上显示人」当作核心创新。</li><li>不要为展示技术而加入与核心痛点无关的天气、复杂任务或硬件定位。</li></ul>
+<h3>7.3 竞品研究应回答</h3><ol><li>现有产品是否解决同一场景的同一问题？</li><li>用户使用它们的真实工作流是什么？</li><li>用户仍遇到什么麻烦，为什么现有产品没有解决？</li><li>差距来自体验、数据覆盖、信任、供给不足，还是线下履约？</li><li>我们能否在一个具体场景做得明显更好？</li></ol>
+</section>
+
+<section id="principles"><h2>8. 产品原则与已知约束</h2>
+<h3>8.1 需求优先，而不是功能优先</h3><div class="quote">功能永远服务于解决痛点。第一阶段只讨论「如果没有这个功能，用户会不会因此遇到麻烦」。</div>
+<p>希望遵循：痛点确定 → 场景调研 → 用户研究 → 竞品研究 → 差异化切入点 → 明确不做什么 → 再讨论实现方式与验收。</p>
+<h3>8.2 用户自主权</h3><ul><li>用户对交流、组队和信息披露有选择权。</li><li>系统推荐不等于强制分配。</li><li>拒绝邀请不应被视为负面信用。</li><li>对接后双方决定是否交换更具体的信息。</li></ul>
+<h3>8.3 技术与场景约束</h3>
+<table><tr><th>约束</th><th>讨论中的选择或原因</th></tr>
+<tr><td>平台</td><td>先做网页，尽量不依赖原生硬件。</td></tr>
+<tr><td>场地</td><td>活动可能同时包含室内和室外。</td></tr>
+<tr><td>寻人方式</td><td>用户倾向采用临时会话，由双方沟通位置和会合方式。</td></tr>
+<tr><td>定位硬件</td><td>讨论过 UWB；考虑设备支持、网页能力和室内 GPS 不稳定，不把 UWB 作为第一版前提。</td></tr>
+<tr><td>地图</td><td>可用于地点发现和路线引导，但不应把精确实时定位作为核心依赖。</td></tr></table>
+<h3>8.4 先小范围验证</h3><p>曾提出先从一个校园或一个具体活动场景做起，避免一开始覆盖全校所有需求。小范围可降低供需冷启动、数据维护和匹配质量验证的复杂度。</p>
+</section>
+
+<section id="decisions"><h2>9. 决策记录：明确选择与未定建议</h2>
+<h3>9.1 用户明确表达或团队讨论中较明确的选择</h3>
+<table><tr><th>事项</th><th>记录</th><th>状态</th></tr>
+<tr><td>破冰价值</td><td>降低开口门槛；认识几个新人即可算成功，不要求持续联系。</td><td><span class="tag decision">明确表达</span></td></tr>
+<tr><td>交互偏好</td><td>不同人对强引导和自由交流的偏好不同，不能默认强制配对适合所有人。</td><td><span class="tag decision">明确提出</span></td></tr>
+<tr><td>平台</td><td>先做网页，尽可能不依赖原生硬件。</td><td><span class="tag decision">明确选择</span></td></tr>
+<tr><td>场景</td><td>室内外都要考虑。</td><td><span class="tag decision">明确约束</span></td></tr>
+<tr><td>线下寻人</td><td>选择临时会话方案，而不是依赖 UWB 方位箭头。</td><td><span class="tag decision">明确倾向</span></td></tr>
+<tr><td>研究重点</td><td>深入研究黑客松与科创项目组队的痛点、工作流、竞品和市场缺口。</td><td><span class="tag decision">明确提出</span></td></tr>
+<tr><td>产品方法</td><td>先验证痛点与场景，不先敲定功能或直接生成 PRD。</td><td><span class="tag decision">明确提出</span></td></tr></table>
+<h3>9.2 讨论建议，尚不能视为已定案</h3>
+<table><tr><th>建议</th><th>定案前需要的证据</th></tr>
+<tr><td>地图作为活动与需求发现入口。</td><td>用户是否会通过地图发现需求；相比列表或搜索是否更有效。</td></tr>
+<tr><td>地图与匹配共享地点标识。</td><td>发布和匹配流程中地点关联是否必要，数据质量是否足够。</td></tr>
+<tr><td>系统推荐 + 人工确认的混合组队。</td><td>对比自主组队、系统推荐、混合组队的启动率和满意度。</td></tr>
+<tr><td>地图按场景展示互助、组队和场地机会。</td><td>条目的地理属性是否明确，用户是否有地图浏览需求。</td></tr>
+<tr><td>集合点、路线和签到形成履约闭环。</td><td>会合失败是否是主要痛点；签到是否必要。</td></tr></table>
+</section>
+
+<section id="open"><h2>10. 待验证问题：不要把假设当成事实</h2>
+<h3>10.1 用户与需求</h3><ul><li>校园用户最常见、后果最明显的找人场景是什么？频率和紧迫程度如何？</li><li>组队失败主要发生在资源发现、能力判断、沟通确认，还是实际履约？</li><li>用户是否愿意填写能力、时间、目标和偏好？哪些字段会造成流失？</li><li>陌生人交流中，低压力开口机制是否比推荐算法更重要？</li></ul>
+<h3>10.2 多人匹配</h3><ul><li>首个场景是两人互助、临时多人活动，还是三至五人的项目组队？</li><li>用户更看重技能互补、目标一致、时间兼容，还是合作偏好？</li><li>系统推荐能否比微信群、熟人介绍或现场自由组队更快形成有效团队？</li><li>如何处理拒绝、候补、成员退出、团队缺口和重复邀请？</li></ul>
+<h3>10.3 地图与空间</h3><ul><li>用户会主动在地图上寻找活动和需求，还是更习惯搜索、列表或群聊？</li><li>哪些需求需要精确地点，哪些只需要区域？</li><li>室内场景需要楼层、房间级信息，还是约定地标就足够？</li><li>地图能否提升发现效率或线下会合成功率？</li></ul>
+<h3>10.4 供给、信任与治理</h3><ul><li>初期谁提供足够多的需求和机会？如何避免「有地图、没内容」？</li><li>用户如何判断对方可信？是否需要校园身份认证？</li><li>个人资料、精确位置和联系方式在何种时机开放？</li><li>失物、代取、场地转让是否需要不同审核、纠纷处理和安全规则？</li></ul>
+<div class="callout red"><b>重要提醒：</b>「地图 + 匹配」本身不是已经证明的创新缺口。必须先证明现有方案在哪个具体环节让用户遇到麻烦，再判断地图或匹配是否是合适的解决方式。</div>
+</section>
+
+<section id="scope"><h2>11. MVP 前范围边界</h2><p>以下是讨论阶段建议保持的边界，不是后续代码实际实现清单。</p>
+<h3>优先研究 / 候选核心</h3><ul><li>一个明确校园场景中的真实需求。</li><li>用户如何表达需求、发现合适的人或资源。</li><li>匹配双方如何确认、沟通并完成线下对接。</li><li>如果场景确实依赖地点，再验证地图能否改善发现或会合。</li></ul>
+<h3>暂不作为第一阶段前提</h3><ul><li>完整校园社交网络、动态信息流、好友体系。</li><li>全校所有活动、服务和资源的全量聚合。</li><li>复杂 AI 人格画像或永久个人能力排名。</li><li>UWB、蓝牙测向、持续实时位置追踪。</li><li>室内逐房间导航、多楼层实时导航。</li><li>多地点任务闯关、复杂游戏化活动系统。</li><li>与核心痛点无关的天气等附加功能。</li></ul>
+<div class="callout amber"><b>范围判断标准：</b>如果拿掉某项功能，用户是否会在目标场景中遇到明显麻烦？如果答案不明确，先不要把它纳入核心范围。</div>
+</section>
+
+<section id="handoff"><h2>12. 给后续团队的交接</h2>
+<h3>建议下一步顺序</h3><ol>
+<li><b>选定首个场景。</b>不要同时验证破冰、项目组队、互助、场地转让和全校地图。</li>
+<li><b>补真实用户证据。</b>访谈最近有过该需求的人，复盘实际做法，而不是只收集功能愿望。</li>
+<li><b>画出当前工作流。</b>记录从需求触发到最终完成的每一步、工具、等待时间和失败点。</li>
+<li><b>审查现有替代方案。</b>体验 Hustoday、1037.wiki、冰岩开放平台及常用群聊、表单和线下方式，建立功能与体验对照。</li>
+<li><b>找出最窄的创新切口。</b>只解决一个高价值断点，并说明现有替代方案为什么没有解决。</li>
+<li><b>做低成本验证。</b>先用人工撮合、可点击原型或小范围活动验证，再决定是否需要算法和地图联动。</li>
+<li><b>最后才进入 PRD。</b>明确不做什么、实现方法、成功指标和验收标准。</li></ol>
+<h3>每次讨论应留下的记录</h3>
+<table><tr><th>记录项</th><th>需要回答</th></tr><tr><td>事实</td><td>我们直接观察或从用户经历中确认了什么？</td></tr><tr><td>解释</td><td>我们认为问题为什么发生？证据是什么？</td></tr><tr><td>假设</td><td>还有哪些尚未证实的判断？</td></tr><tr><td>决策</td><td>这次决定了什么？谁认可？适用范围是什么？</td></tr><tr><td>反证</td><td>什么证据出现时，我们应该放弃或修改方向？</td></tr><tr><td>下一步</td><td>谁在什么时候，通过什么行动验证？</td></tr></table>
+<div class="callout green"><b>交接结论：</b>不要从「我们已经能做什么」倒推产品需求。先选一个真实场景，确认用户目前在哪一步遇到麻烦，再决定现有地图、匹配和数据维护能力中哪些值得组合起来。</div>
+</section>
+<div class="footer">校园空间互动网络 · MVP 前产品讨论留存<br>历史讨论整理稿：事实、用户选择、建议和待验证假设尽量分层。后续如有新证据，请新增决策记录，不要静默覆盖历史判断。</div>
+</main></div></div></body></html>
