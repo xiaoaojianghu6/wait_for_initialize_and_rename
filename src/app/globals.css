@@ -14,6 +14,18 @@
   --color-surface: rgb(var(--token-color-surface));
   --color-text: rgb(var(--token-color-text));
 
+  /* 白底卡片：复用 primary-fg 的白色，不新增色值 */
+  --color-card: rgb(var(--token-color-primary-fg));
+
+  /* 头像、标签的浅底色：复用地图分类色，不新增色值 */
+  --color-tint-dorm: rgb(var(--token-color-cat-dorm));
+  --color-tint-teaching: rgb(var(--token-color-cat-teaching));
+  --color-tint-college: rgb(var(--token-color-cat-college));
+  --color-tint-sports: rgb(var(--token-color-cat-sports));
+  --color-tint-canteen: rgb(var(--token-color-cat-canteen));
+  --color-tint-public: rgb(var(--token-color-cat-public));
+  --color-tint-staff: rgb(var(--token-color-cat-staff));
+
   --radius-sm: var(--token-radius-sm);
   --radius-md: var(--token-radius-md);
   --radius-lg: var(--token-radius-lg);

@@ -1,0 +1,429 @@
+"use client";
+
+/**
+ * 发布向导：四步，每步只问一类事。
+ *   1 选条目（场景 + 我有/我要 + 类型）→ 2 定时间 → 3 选地点 → 4 写说明
+ * 一次只做一个决定，下一步的按钮在当前步填好之前不可点。
+ * 场景和类型同属「这条是什么」，放同一步；时间、地点、说明各自单独一步。
+ */
+
+import { useEffect, useMemo, useState } from "react";
+import type { Item } from "@/matching/item";
+import type { SceneConfig } from "@/matching/scenes";
+import { AREA_HINT, AREA_KEYS, AREA_LABEL, type AreaKey } from "@/matching/zones";
+import { call, clock, messageOf, toLocalInput } from "./client";
+import { Chip, Icon, StepBar, TopBar, hint, input, primaryBtn } from "./ui";
+
+type StepKey = "kind" | "when" | "where" | "text";
+
+const STEPS: { key: StepKey; label: string }[] = [
+  { key: "kind", label: "选条目" },
+  { key: "when", label: "定时间" },
+  { key: "where", label: "选地点" },
+  { key: "text", label: "写说明" },
+];
+
+type Slot = { key: string; label: string; day: number; from: number; to: number };
+
+const SLOTS: Slot[] = [
+  { key: "today-am", label: "今天上午", day: 0, from: 9, to: 12 },
+  { key: "today-pm", label: "今天下午", day: 0, from: 14, to: 18 },
+  { key: "today-night", label: "今天晚上", day: 0, from: 19, to: 23 },
+  { key: "tmr-am", label: "明天上午", day: 1, from: 9, to: 12 },
+  { key: "tmr-pm", label: "明天下午", day: 1, from: 14, to: 18 },
+  { key: "tmr-night", label: "明天晚上", day: 1, from: 19, to: 23 },
+];
+
+type PlaceLite = { id: number; name: string };
+
+function rangeOf(slot: Slot): { start: Date; end: Date } {
+  const start = new Date();
+  start.setDate(start.getDate() + slot.day);
+  start.setHours(slot.from, 0, 0, 0);
+  const end = new Date(start);
+  end.setHours(slot.to, 0, 0, 0);
+  return { start, end };
+}
+
+export function PublishWizard({
+  viewer,
+  scenes,
+  onPublished,
+  onCancel,
+  onError,
+}: {
+  viewer: string;
+  scenes: SceneConfig[];
+  onPublished: (item: Item) => void;
+  onCancel: () => void;
+  onError: (message: string) => void;
+}) {
+  const [step, setStep] = useState<StepKey>("kind");
+  const [sceneKey, setSceneKey] = useState<string | null>(null);
+  const [side, setSide] = useState<"supply" | "demand">("supply");
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const [freeform, setFreeform] = useState<Record<string, string>>({});
+  const [preset, setPreset] = useState<string | null>(null);
+  const [whenStart, setWhenStart] = useState("");
+  const [whenEnd, setWhenEnd] = useState("");
+  const [area, setArea] = useState<AreaKey | null>(null);
+  const [place, setPlace] = useState<PlaceLite | null>(null);
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [places, setPlaces] = useState<PlaceLite[]>([]);
+  const [peopleMax, setPeopleMax] = useState("4");
+  const [randomOptIn, setRandomOptIn] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const scene = scenes.find((entry) => entry.key === sceneKey) ?? null;
+  const index = STEPS.findIndex((entry) => entry.key === step);
+  const last = index === STEPS.length - 1;
+
+  // 已经过去的时间段不显示
+  const slots = useMemo(
+    () => SLOTS.map((slot) => ({ ...slot, ...rangeOf(slot) })).filter((slot) => slot.start.getTime() > Date.now()),
+    [],
+  );
+
+  useEffect(() => {
+    const query = placeQuery.trim();
+    if (!query) {
+      setPlaces([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void call<{ items: PlaceLite[] }>(`/api/places?q=${encodeURIComponent(query)}`, viewer)
+        .then((data) => setPlaces(data.items.slice(0, 6)))
+        .catch(() => setPlaces([]));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [placeQuery, viewer]);
+
+  function pickScene(key: string) {
+    setSceneKey(key);
+    setChoices({});
+    setFreeform({});
+    setRandomOptIn(false);
+  }
+
+  function toggleChoice(field: string, value: string) {
+    setChoices((now) => ({ ...now, [field]: now[field] === value ? "" : value }));
+  }
+
+  function pickSlot(key: string, start: Date, end: Date) {
+    setPreset(key);
+    setWhenStart(toLocalInput(start));
+    setWhenEnd(toLocalInput(end));
+  }
+
+  const ready = (() => {
+    switch (step) {
+      case "kind":
+        return scene !== null && Boolean(choices.kind);
+      case "when":
+        return Boolean(whenStart && whenEnd && new Date(whenEnd) > new Date(whenStart));
+      case "where":
+        return area !== null;
+      default:
+        return true;
+    }
+  })();
+
+  function back() {
+    if (index === 0) onCancel();
+    else setStep(STEPS[index - 1].key);
+  }
+
+  async function submit() {
+    if (!scene) return;
+    setSubmitting(true);
+    try {
+      const item = await call<Item>("/api/items", viewer, {
+        method: "POST",
+        body: JSON.stringify({
+          scene: scene.key,
+          side,
+          whenStart: new Date(whenStart).toISOString(),
+          whenEnd: new Date(whenEnd).toISOString(),
+          area,
+          placeId: place?.id ?? null,
+          placeName: place?.name ?? "",
+          choices,
+          freeform,
+          payload: scene.peopleMax && side === "supply" ? { peopleMax: Number(peopleMax) } : {},
+          randomOptIn: scene.key === "group" ? randomOptIn : false,
+        }),
+      });
+      onPublished(item);
+    } catch (error) {
+      onError(messageOf(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const whenText =
+    whenStart && whenEnd
+      ? `${clock.format(new Date(whenStart))} 到 ${clock.format(new Date(whenEnd))}`
+      : "还没定";
+
+  return (
+    <div className="pb-lg">
+      <TopBar title="发布" onBack={back} />
+      <StepBar step={index + 1} total={STEPS.length} label={STEPS[index].label} />
+
+      <div className="px-md pt-md">
+        {step === "kind" && (
+          <div>
+            <p className="text-sm font-medium">哪一类</p>
+            <div className="mt-sm grid gap-sm">
+              {scenes.map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  onClick={() => pickScene(entry.key)}
+                  aria-pressed={entry.key === sceneKey}
+                  className={`rounded-lg border p-md text-left ${
+                    entry.key === sceneKey
+                      ? "border-primary bg-primary/5"
+                      : "border-text/10 bg-card"
+                  }`}
+                >
+                  <p className="text-base font-medium">{entry.label}</p>
+                  <p className="mt-xs text-xs text-text/60">{entry.blurb}</p>
+                </button>
+              ))}
+            </div>
+
+            {scene && (
+              <div className="mt-lg border-t border-text/10 pt-lg">
+                <div className="grid grid-cols-2 gap-sm">
+                  {(["supply", "demand"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setSide(value)}
+                      aria-pressed={side === value}
+                      className={`rounded-lg border px-sm py-md text-center text-sm font-medium ${
+                        side === value
+                          ? "border-primary bg-primary text-primary-fg"
+                          : "border-text/10 bg-card"
+                      }`}
+                    >
+                      {value === "supply" ? scene.supplyLabel : scene.demandLabel}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-lg">
+                  <p className="text-sm font-medium">{scene.fieldLabels.kind ?? "类型"}</p>
+                  <div className="mt-sm flex flex-wrap gap-xs">
+                    {scene.vocab.kind.map((value) => (
+                      <Chip key={value} on={choices.kind === value} onClick={() => toggleChoice("kind", value)}>
+                        {value}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+
+                {Object.entries(scene.vocab)
+                  .filter(([field]) => field !== "kind")
+                  .map(([field, values]) => (
+                    <div key={field} className="mt-lg">
+                      <p className="text-sm font-medium">{scene.fieldLabels[field] ?? field}</p>
+                      <div className="mt-sm flex flex-wrap gap-xs">
+                        {values.map((value) => (
+                          <Chip
+                            key={value}
+                            on={choices[field] === value}
+                            onClick={() => toggleChoice(field, value)}
+                          >
+                            {value}
+                          </Chip>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === "when" && (
+          <div>
+            <p className="text-sm font-medium">大概什么时候</p>
+            <div className="mt-sm flex flex-wrap gap-xs">
+              {slots.map((slot) => (
+                <Chip key={slot.key} on={preset === slot.key} onClick={() => pickSlot(slot.key, slot.start, slot.end)}>
+                  {slot.label}
+                </Chip>
+              ))}
+              <Chip on={preset === "custom"} onClick={() => setPreset("custom")}>
+                自己定
+              </Chip>
+            </div>
+
+            {preset === "custom" ? (
+              <div className="mt-md grid gap-sm">
+                <label className="block">
+                  <span className={hint}>开始</span>
+                  <input
+                    type="datetime-local"
+                    className={`${input} mt-xs`}
+                    value={whenStart}
+                    onChange={(event) => setWhenStart(event.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className={hint}>结束</span>
+                  <input
+                    type="datetime-local"
+                    className={`${input} mt-xs`}
+                    value={whenEnd}
+                    onChange={(event) => setWhenEnd(event.target.value)}
+                  />
+                </label>
+              </div>
+            ) : (
+              <p className="mt-md text-sm text-text/70">{whenText}</p>
+            )}
+            <p className="mt-sm text-xs text-text/50">时间段重叠的人才会被找到。</p>
+          </div>
+        )}
+
+        {step === "where" && (
+          <div>
+            <p className="text-sm font-medium">在哪个区域</p>
+            <div className="mt-sm flex flex-wrap gap-xs">
+              {AREA_KEYS.map((key) => (
+                <Chip key={key} on={area === key} onClick={() => setArea(area === key ? null : key)}>
+                  {AREA_LABEL[key]}
+                </Chip>
+              ))}
+            </div>
+            {area && <p className="mt-sm text-xs text-text/60">{AREA_HINT[area]}</p>}
+
+            <div className="mt-lg">
+              <p className="text-sm font-medium">具体地点（可不填）</p>
+              <p className="mt-xs text-xs text-text/50">只在撮合成功后用来告诉对方你们隔多远。</p>
+              {place ? (
+                <div className="mt-sm flex items-center gap-sm rounded-md border border-text/10 bg-card px-sm py-sm">
+                  <Icon name="pin" className="h-4 w-4 text-text/50" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{place.name}</span>
+                  <button
+                    type="button"
+                    className="text-xs text-primary"
+                    onClick={() => setPlace(null)}
+                  >
+                    换地点
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="relative mt-sm">
+                    <Icon
+                      name="search"
+                      className="pointer-events-none absolute left-sm top-1/2 h-4 w-4 -translate-y-1/2 text-text/40"
+                    />
+                    <input
+                      className={`${input} pl-lg`}
+                      placeholder="搜校园地点，例：东九楼"
+                      value={placeQuery}
+                      onChange={(event) => setPlaceQuery(event.target.value)}
+                    />
+                  </div>
+                  {places.length > 0 && (
+                    <ul className="mt-xs divide-y divide-text/10 rounded-md border border-text/10 bg-card">
+                      {places.map((entry) => (
+                        <li key={entry.id}>
+                          <button
+                            type="button"
+                            className="block w-full px-sm py-sm text-left text-sm"
+                            onClick={() => {
+                              setPlace(entry);
+                              setPlaceQuery("");
+                              setPlaces([]);
+                            }}
+                          >
+                            {entry.name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step === "text" && scene && (
+          <div>
+            <div className="rounded-md border border-text/10 bg-card px-sm py-sm">
+              <p className="text-sm">
+                {scene.label} · {side === "supply" ? scene.supplyLabel : scene.demandLabel} ·{" "}
+                {choices.kind || "还没选类型"}
+              </p>
+              <p className="mt-xs text-xs text-text/60">
+                {area ? AREA_LABEL[area] : "还没选区域"} · {whenText}
+              </p>
+            </div>
+
+            {scene.freeformFields.map((field) => (
+              <label key={field.key} className="mt-md block">
+                <span className="text-sm font-medium">{field.label}</span>
+                <textarea
+                  className={`${input} mt-xs min-h-[4rem]`}
+                  placeholder={field.placeholder}
+                  value={freeform[field.key] ?? ""}
+                  onChange={(event) =>
+                    setFreeform((now) => ({ ...now, [field.key]: event.target.value }))
+                  }
+                />
+              </label>
+            ))}
+
+            {scene.peopleMax && side === "supply" && (
+              <label className="mt-md block">
+                <span className="text-sm font-medium">人数上限</span>
+                <p className="mt-xs text-xs text-text/50">收满之后这条自动下架。</p>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  className={`${input} mt-xs`}
+                  value={peopleMax}
+                  onChange={(event) => setPeopleMax(event.target.value)}
+                />
+              </label>
+            )}
+
+            {scene.key === "group" && (
+              <label className="mt-md flex items-start gap-sm rounded-md border border-text/10 bg-card p-sm">
+                <input
+                  type="checkbox"
+                  className="mt-xs"
+                  checked={randomOptIn}
+                  onChange={(event) => setRandomOptIn(event.target.checked)}
+                />
+                <span className="text-xs leading-relaxed text-text/70">
+                  愿意随机组队：双方都勾了这一项，系统会直接配对并互相公开联系方式，没有确认环节。
+                </span>
+              </label>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="px-md pt-lg">
+        <button
+          type="button"
+          className={primaryBtn}
+          disabled={!ready || submitting}
+          onClick={() => (last ? void submit() : setStep(STEPS[index + 1].key))}
+        >
+          {last ? (submitting ? "发布中…" : "发布") : "下一步"}
+        </button>
+      </div>
+    </div>
+  );
+}

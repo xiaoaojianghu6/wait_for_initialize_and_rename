@@ -1,48 +1,49 @@
 /**
  * 匹配引擎。
  *
- * 两步：硬过滤（拦掉不合适的，并说明为什么拦）+ 打分（排序，并说明每一分
- * 从哪来）。被拦掉的候选也要返回——「为什么没匹配上」和「为什么匹配上了」
- * 同样重要，演示时要能逐条讲清楚。
+ * 三层：硬拦（不能配的，直接给原因）→ 规则分（选项）→ 语义分（自由文本）。
  *
- * 规则匹配只吃选项式字段。自由文本字段走语义路径（见 semantic.ts），
- * 不允许把自由文本解析成选项再回来做规则匹配。
+ * 分数构成，满分 74：
+ * - 区域：同区 +8，跨区 −8，有一方没填 0
+ * - 选项（种类以外，每项）：一致 +6，不一致 −6，最多两项
+ * - 时间重合：0 到 6（每 10 分钟 1 分）
+ * - 文本相似：相似度 × 60
+ *
+ * 详细地点的步行时间不参与打分，只在对接成功后作为信息展示。
+ * 相同输入结果完全一致：分数降序，同分按条目 id 升序，被拦的排在后面按 id 升序。
  */
-import { haversine } from "@/map/graph/route";
-import type { Item } from "./item";
+
+import { isExpired, overlapMinutes, STATE_LABEL, type Item } from "./item";
+import type { Profile } from "./profile";
+import { getScene } from "./scenes";
+import { AREA_LABEL } from "./zones";
+
+export type Candidate = {
+  item: Item;
+  profile: Profile;
+  /** 这条条目已经撮合成功的人数（只有供应侧带人数上限时有用） */
+  acceptedCount: number;
+};
+
+export type MatchContext = {
+  now: Date;
+  similarity: (a: string, b: string) => number | Promise<number>;
+  /** 语义通道的说明，界面上要原样显示 */
+  semanticLabel: string;
+};
 
 export type Reason = {
   code: string;
   label: string;
-  /** 对总分的贡献，可以为负 */
   delta: number;
-  /** 具体数字证据：分钟数、距离、等级差 */
-  detail: Record<string, string | number>;
+  detail: string;
   source: "rule" | "semantic";
 };
 
 export type Block = {
   code: string;
   label: string;
-  detail: Record<string, string | number>;
-};
-
-export type MatchContext = {
-  /** 注入时钟，禁止在引擎里调 Date.now()，否则演示不可复现 */
-  now: Date;
-  /** 按条目查地点坐标。placeId 为 null 时返回 null */
-  coordOf: (item: Item) => { lng: number; lat: number } | null;
-  /** 路网可达性查询：两点间步行分钟数。返回 null 表示算不出来 */
-  walkMinutes: (
-    from: { lng: number; lat: number },
-    to: { lng: number; lat: number },
-  ) => number | null;
-};
-
-export type Candidate = {
-  item: Item;
-  /** 地点坐标。placeId 为 null 时没有 */
-  coord: { lng: number; lat: number } | null;
+  detail: string;
 };
 
 export type MatchResult = {
@@ -50,88 +51,186 @@ export type MatchResult = {
   verdict: "match" | "blocked";
   score: number;
   reasons: Reason[];
-  blockedBy: Block[];
+  blockedBy: Block | null;
 };
 
-export type SceneConfig = {
-  key: string;
-  label: string;
-  /** 选项式字段的受控词表。界面上渲染成下拉/单选 */
-  vocab: Record<string, string[]>;
-  /** 自由文本字段。界面上渲染成输入框，匹配时走语义 */
-  freeformFields: string[];
-  /** 场景自己的硬过滤。返回 null 表示通过，返回 Block 表示拦掉 */
-  filters: (a: Item, b: Item, ctx: MatchContext) => Block[];
-  /** 场景自己的打分。返回理由数组，总分是 delta 之和 */
-  scorer: (a: Item, b: Item, ctx: MatchContext) => Reason[];
-};
+export const WEIGHT = {
+  area: 8,
+  choice: 6,
+  overlapMax: 6,
+  semantic: 60,
+} as const;
 
-/** 通用硬过滤：方向相反 + 时间窗重叠 */
-function commonFilters(a: Item, b: Item): Block[] {
-  const blocks: Block[] = [];
-  if (a.side === b.side) {
-    blocks.push({
-      code: "H_SIDE",
-      label: "都是同一侧，凑不到一起",
-      detail: { side: a.side },
-    });
-  }
-  if (!(new Date(a.whenStart) < new Date(b.whenEnd) && new Date(b.whenStart) < new Date(a.whenEnd))) {
-    blocks.push({
-      code: "H_TIME",
-      label: "时间窗不重叠",
-      detail: { a: `${a.whenStart} ~ ${a.whenEnd}`, b: `${b.whenStart} ~ ${b.whenEnd}` },
-    });
-  }
-  return blocks;
+/** 供应侧带人数上限时还剩几个名额；没有上限返回 null */
+export function slotsLeft(item: Item, acceptedCount: number): number | null {
+  if (item.side !== "supply" || item.payload.peopleMax == null) return null;
+  return Math.max(0, item.payload.peopleMax - acceptedCount);
 }
 
-export function match(
-  scene: SceneConfig,
-  item: Item,
+/** 参与语义匹配的文本：条目的自由文本 + 发布人的自我介绍 */
+export function matchText(item: Item, profile: Profile): string {
+  return [...Object.values(item.freeform), profile.intro].filter(Boolean).join(" ").trim();
+}
+
+function blocked(candidateId: string, block: Block): MatchResult {
+  return { candidateId, verdict: "blocked", score: 0, reasons: [], blockedBy: block };
+}
+
+/**
+ * 第一条命中的硬拦原因，没有则返回 null。顺序固定，所以同一个候选永远给同一个原因。
+ * 申请对接时也用它把关，保证「能配上的」和「能申请的」是同一套规则。
+ */
+export function incompatibility(base: Candidate, cand: Candidate, now: Date): Block | null {
+  const a = base.item;
+  const b = cand.item;
+  if (a.id === b.id) return { code: "H_SELF", label: "自己", detail: "这是你自己发的条目" };
+  const kindA = a.choices.kind;
+  const kindB = b.choices.kind;
+  // 名额满了的条目状态是「已撮合」，对带上限的供应侧要说清是名额满了
+  const full = slotsLeft(b, cand.acceptedCount) === 0;
+  if (b.state !== "open") {
+    if (full) {
+      return {
+        code: "H_FULL",
+        label: "名额已满",
+        detail: `对方「${kindB}」的 ${b.payload.peopleMax} 个名额已满`,
+      };
+    }
+    return { code: "H_STATE", label: "已结束", detail: `对方条目${STATE_LABEL[b.state]}` };
+  }
+  if (isExpired(b, now)) {
+    return { code: "H_EXPIRED", label: "已过期", detail: "对方条目的结束时间早于现在" };
+  }
+  if (a.side === b.side) {
+    const side = a.side === "supply" ? "供应" : "需求";
+    return { code: "H_SIDE", label: "方向相同", detail: `两边都是${side}，配不上` };
+  }
+  if (kindA !== kindB) {
+    return { code: "H_KIND", label: "种类不同", detail: `你是「${kindA}」，对方是「${kindB}」` };
+  }
+  if (overlapMinutes(a, b) <= 0) {
+    return { code: "H_TIME", label: "时间不重合", detail: "两边的时间窗没有重叠" };
+  }
+  if (full) {
+    return {
+      code: "H_FULL",
+      label: "名额已满",
+      detail: `对方「${kindB}」的 ${b.payload.peopleMax} 个名额已满`,
+    };
+  }
+  return null;
+}
+
+function areaReason(a: Item, b: Item): Reason {
+  if (!a.area || !b.area) {
+    const detail = a.area ? "对方没填区域" : b.area ? "你没填区域" : "两边都没填区域";
+    return { code: "R_AREA", label: "区域", delta: 0, detail, source: "rule" };
+  }
+  if (a.area === b.area) {
+    return {
+      code: "R_AREA",
+      label: "同区",
+      delta: WEIGHT.area,
+      detail: `都在${AREA_LABEL[a.area]}`,
+      source: "rule",
+    };
+  }
+  return {
+    code: "R_AREA",
+    label: "跨区",
+    delta: -WEIGHT.area,
+    detail: `你在${AREA_LABEL[a.area]}，对方在${AREA_LABEL[b.area]}`,
+    source: "rule",
+  };
+}
+
+function choiceReasons(a: Item, b: Item, fields: string[], labels: Record<string, string>): Reason[] {
+  return fields.slice(0, 2).map((field) => {
+    const va = a.choices[field];
+    const vb = b.choices[field];
+    const base = { code: `R_CHOICE_${field.toUpperCase()}`, label: labels[field] ?? field, source: "rule" as const };
+    if (!va || !vb) {
+      return { ...base, delta: 0, detail: "有一方没选，不加不扣" };
+    }
+    if (va === vb) {
+      return { ...base, delta: WEIGHT.choice, detail: `都是「${va}」` };
+    }
+    return { ...base, delta: -WEIGHT.choice, detail: `你是「${va}」，对方是「${vb}」` };
+  });
+}
+
+function overlapReason(a: Item, b: Item): Reason {
+  const minutes = overlapMinutes(a, b);
+  return {
+    code: "R_OVERLAP",
+    label: "时间重合",
+    delta: Math.min(WEIGHT.overlapMax, Math.round(minutes / 10)),
+    detail: `时间重合 ${minutes} 分钟`,
+    source: "rule",
+  };
+}
+
+async function semanticReason(base: Candidate, cand: Candidate, ctx: MatchContext): Promise<Reason> {
+  const ta = matchText(base.item, base.profile);
+  const tb = matchText(cand.item, cand.profile);
+  const head = { code: "R_SEMANTIC", label: "文本相似", source: "semantic" as const };
+  if (!ta || !tb) {
+    return { ...head, delta: 0, detail: "有一方没写自由文本或自我介绍，不加不扣" };
+  }
+  const raw = await ctx.similarity(ta, tb);
+  const sim = Math.max(0, Math.min(1, Number.isFinite(raw) ? raw : 0));
+  return {
+    ...head,
+    delta: Math.round(sim * WEIGHT.semantic),
+    detail: `${ctx.semanticLabel} ${sim.toFixed(2)} × ${WEIGHT.semantic}`,
+  };
+}
+
+/**
+ * 给 base 匹配候选。候选必须和 base 同场景（不同场景没有可比性，调用方过滤）。
+ * 返回值包含被拦的候选和原因，调用方要一并展示。
+ */
+export async function match(
+  sceneKey: string,
+  base: Candidate,
   candidates: Candidate[],
   ctx: MatchContext,
-): MatchResult[] {
-  const out: MatchResult[] = [];
+): Promise<MatchResult[]> {
+  const scene = getScene(sceneKey);
+  if (!scene) throw new Error(`未知场景: ${sceneKey}`);
 
-  for (const c of candidates) {
-    if (c.item.id === item.id) continue;
-    const blocks = [
-      ...commonFilters(item, c.item),
-      ...scene.filters(item, c.item, ctx),
-    ];
+  const ownExpired = isExpired(base.item, ctx.now);
+  const results: MatchResult[] = [];
 
-    if (blocks.length) {
-      out.push({
-        candidateId: c.item.id,
-        verdict: "blocked",
-        score: 0,
-        reasons: [],
-        blockedBy: blocks,
-      });
+  for (const cand of candidates) {
+    if (ownExpired) {
+      results.push(
+        blocked(cand.item.id, {
+          code: "H_EXPIRED_OWN",
+          label: "这条已过期",
+          detail: "你的条目结束时间早于现在，匹配已停止",
+        }),
+      );
       continue;
     }
-
-    const reasons = scene.scorer(item, c.item, ctx);
-    out.push({
-      candidateId: c.item.id,
-      verdict: "match",
-      score: reasons.reduce((s, r) => s + r.delta, 0),
-      reasons,
-      blockedBy: [],
-    });
+    const block = incompatibility(base, cand, ctx.now);
+    if (block) {
+      results.push(blocked(cand.item.id, block));
+      continue;
+    }
+    const reasons: Reason[] = [
+      areaReason(base.item, cand.item),
+      ...choiceReasons(base.item, cand.item, scene.compareFields, scene.fieldLabels),
+      overlapReason(base.item, cand.item),
+      await semanticReason(base, cand, ctx),
+    ];
+    const score = reasons.reduce((sum, r) => sum + r.delta, 0);
+    results.push({ candidateId: cand.item.id, verdict: "match", score, reasons, blockedBy: null });
   }
 
-  // 确定性排序：分数降序，同分按 id 升序。不这样做演示两次结果会不一样。
-  out.sort((x, y) => y.score - x.score || x.candidateId.localeCompare(y.candidateId));
-  return out;
-}
-
-/** 直线距离兜底，仅在算不出路网时间时用，且必须在理由里标明是估算 */
-export function straightMeters(
-  a: { lng: number; lat: number } | null,
-  b: { lng: number; lat: number } | null,
-): number | null {
-  if (!a || !b) return null;
-  return Math.round(haversine([a.lng, a.lat], [b.lng, b.lat]));
+  return results.sort((x, y) => {
+    if (x.verdict !== y.verdict) return x.verdict === "match" ? -1 : 1;
+    if (x.score !== y.score) return y.score - x.score;
+    return x.candidateId < y.candidateId ? -1 : x.candidateId > y.candidateId ? 1 : 0;
+  });
 }
