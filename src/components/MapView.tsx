@@ -258,7 +258,8 @@ export default function MapView() {
         });
         // 校内图层必须盖在遮罩之上。
         for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
-                          "buildings-label", "ways-ride", "ways-foot",
+                          "buildings-label", "buildings-label-1", "buildings-label-2",
+                          "ways-ride", "ways-foot",
                           "pois-circle", "pois-label",
                           "annotations-circle", "annotations-label"]) {
           if (m.getLayer(id)) m.moveLayer(id);
@@ -587,7 +588,13 @@ export default function MapView() {
     setF("buildings-fill", byCat
       ? ["all", ["!=", ["get", "area"], "ground"], byCat]
       : ["!=", ["get", "area"], "ground"]);
-    setF("buildings-label", byCat);
+    // 楼名有三层（14/16/18 级），过滤时要把层级条件一起带上，否则分类筛选会把层级冲掉
+    ([0, 1, 2] as const).forEach((tier) => {
+      const id = tier === 0 ? "buildings-label" : `buildings-label-${tier}`;
+      setF(id, byCat
+        ? ["all", ["==", ["get", "labelTier"], tier], byCat]
+        : ["==", ["get", "labelTier"], tier]);
+    });
     setF("buildings-outline", byCat);
     setF("buildings-ground", catFilter && catFilter !== "sports"
       ? ["==", ["get", "category"], "__none__"]
