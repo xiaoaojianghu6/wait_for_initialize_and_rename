@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { jsonResponse } from "@/core/http";
 import { loadGraph } from "@/map/graph/load";
 
 /**
@@ -21,5 +21,5 @@ export async function GET() {
         coordinates: [graph.nodes[a], graph.nodes[b]],
       },
     }));
-  return NextResponse.json({ type: "FeatureCollection", features });
+  return jsonResponse({ type: "FeatureCollection", features });
 }
