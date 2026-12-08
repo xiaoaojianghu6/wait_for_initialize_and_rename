@@ -1,45 +1,85 @@
-/**
- * pnpm demo —— 起开发服务器，给出可直接演示的深链。
- *
- * 前置：pnpm seed（数据已构建）。本脚本只负责起服务、等就绪、打印演示步骤。
- * 深链 ?from=&to= 由 MapView 解析，打开就预设好起终点并算路线。
- */
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
+import { createServer } from "node:net";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = Number(process.env.PORT ?? 3000);
-const BASE = `http://localhost:${PORT}`;
+const SELF = root.split("/").pop() ?? "";
 
 if (!existsSync(join(root, "campus/places.json"))) {
   console.error("demo: 还没有校园数据，先跑 pnpm seed");
   process.exit(1);
 }
 
-const child = spawn("pnpm", ["dev", "--port", String(PORT)], {
-  cwd: root,
-  stdio: "inherit",
-});
-process.on("SIGINT", () => child.kill("SIGINT"));
-process.on("SIGTERM", () => child.kill("SIGTERM"));
-
-// 等服务器就绪（Next 首次编译可能要几十秒）
-const deadline = Date.now() + 120_000;
-let ready = false;
-while (Date.now() < deadline) {
+/** 端口上是不是「本仓库的地利应用」——两个窗口共用代码，只看 200 会认错人 */
+async function isOurs(port: number): Promise<boolean> {
   try {
-    const res = await fetch(`${BASE}/api/places?q=南大门`);
-    if (res.ok) { ready = true; break; }
-  } catch { /* 还没起来 */ }
-  await new Promise((r) => setTimeout(r, 1000));
+    const res = await fetch(`http://localhost:${port}/api/health`, {
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) return false;
+    const body = (await res.json()) as { app?: string; root?: string };
+    return body.app === "dili" && body.root === SELF;
+  } catch {
+    return false;
+  }
+}
+
+function isFree(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const srv = createServer();
+    srv.once("error", () => resolve(false));
+    srv.once("listening", () => srv.close(() => resolve(true)));
+    srv.listen(port, "127.0.0.1");
+  });
+}
+
+const candidates = process.env.PORT
+  ? [Number(process.env.PORT)]
+  : [3100, 3101, 3000, 3001];
+
+let PORT = candidates[0];
+let child: ReturnType<typeof spawn> | null = null;
+let ready = false;
+
+// 先在候选端口里找一个「已经是本项目在跑」的，直接复用
+for (const port of candidates) {
+  if (await isOurs(port)) {
+    PORT = port;
+    ready = true;
+    console.log(`demo: ${`http://localhost:${port}`} 已经是本仓库在跑，直接用它`);
+    break;
+  }
+}
+if (!ready) {
+  // 否则找一个空闲端口起服务
+  for (const port of candidates) {
+    if (await isFree(port)) {
+      PORT = port;
+      break;
+    }
+  }
+  child = spawn("pnpm", ["dev", "--port", String(PORT)], { cwd: root, stdio: "inherit" });
+  const stop = () => child?.kill("SIGINT");
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    if (await isOurs(PORT)) {
+      ready = true;
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
 }
 if (!ready) {
   console.error("demo: 120 秒内服务器没就绪，看上面的日志");
-  child.kill("SIGINT");
+  child?.kill("SIGINT");
   process.exit(1);
 }
+
+const BASE = `http://localhost:${PORT}`;
 
 const link = (from: string, to: string) =>
   `${BASE}/?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
@@ -52,12 +92,16 @@ console.log(`
 1. 找充电桩    ${link("南大门", "南二舍电动车充电棚")}
 2. 找教室      ${link("南大门", "东九教学楼")}
 3. 找快递      ${link("韵苑学生食堂", "菜鸟驿站（沁苑）")}
+4. 找我的车    ${link("南大门", "我的车")}   ← 先在地图右侧「我的车」里记一次车位
 
 演示要点：
 - 建筑按类别上色（宿舍/教学/学院/体育/食堂…），右侧图例可点选过滤
 - 点建筑弹信息卡：学院归属、别名、来源；点生活点（充电/快递/校车/打印）带来源链接
 - 搜「沁苑」能命中东九至东十三舍（别名）；步行/骑车切换，台阶路段骑车会提示下车推
-- 右上「标注」可打点补充数据，标注列表可确认/删除
+- 点建筑右侧「我的车」记下停车位置（只存本机），之后搜「我的车」直接导航回去
+- 搜索按距离排序：搜「充电桩」先给最近的，结果右边带「距 xxx 米」
+- 「标注」可打点补充数据，标注列表可确认/删除
+- 右侧扳手是开发者模式：点两个点裁掉连线以上区域（生产环境关闭）
 
 Ctrl+C 退出。
 ==========================================

@@ -1,4 +1,5 @@
-# 人和层界面包：接替 002（打分、数据模型、语义通道、闭环规则全部沿用 002，本包只改界面）。
+# 人和层界面包：接替 004（打分、数据模型、语义通道、闭环规则全部沿用 004，本包只改界面）。
+# 004 原编号 002，与地利窗口的开发者模式标线包撞号，合并时把人和这个旧包改号为 004。
 packet_id: "gdc-20261208-003"
 schema_version: "1.1"
 status: "active"
@@ -7,7 +8,7 @@ timezone: "Asia/Shanghai"
 author:
   human: "william"
   agent_tool: "dsh"
-supersedes: "gdc-20261208-002"
+supersedes: "gdc-20261208-004"
 
 goal: "人和界面按 App 的信息架构重做：首屏只有一张个人信息卡和三个入口（编辑、发布、信息结果），发布走分步向导，信息结果只呈现人和条目本身，不给用户看匹配分数、理由、被拦候选和计算过程。"
 
@@ -141,4 +142,4 @@ next_agent:
         path: "src/app/match"
         pattern: "#[0-9a-fA-F]{6}"
 
-notes_for_humans: "人和界面包，接替 002。PR 目标分支 feat/mvp-map（合入方式待 william 定）。"
+notes_for_humans: "人和界面包，接替 004（原编号 002，与地利窗口的包撞号后改号）。PR 目标分支 feat/mvp-map（合入方式待 william 定）。"
