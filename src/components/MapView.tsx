@@ -168,7 +168,9 @@ export default function MapView() {
           },
         });
 
-        // 校外遮罩。洞的环绕方向必须和外环相反，否则 MapLibre 会把洞填实。
+        // 校外遮罩：整个世界减去校园，填成底色。
+        // 洞必须和外环环绕方向相反，否则 MapLibre 会把洞当独立多边形，
+        // 把整个校园填成底色、连路网和建筑一起盖掉。
         const world: [number, number][] = [
           [-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85],
         ];
@@ -189,6 +191,13 @@ export default function MapView() {
           source: "mask",
           paint: { "fill-color": "#F7F8FA", "fill-opacity": 1 },
         });
+        // 关键：遮罩必须在校内图层之下。遮罩本来只该盖校外，
+        // 但它排在路网和建筑之后，会把校内内容一起盖掉。
+        for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
+                          "buildings-label", "ways-ride", "ways-foot",
+                          "annotations-circle", "annotations-label"]) {
+          if (m.getLayer(id)) m.moveLayer(id);
+        }
 
         m.addSource("route", {
           type: "geojson",
