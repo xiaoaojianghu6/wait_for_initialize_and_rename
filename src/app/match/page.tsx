@@ -1,28 +1,23 @@
 "use client";
 
+/**
+ * 人和：首屏一张信息卡 + 三个入口（编辑、发布、信息结果）。
+ * 发布是四步向导；结果页只呈现人和条目，不给用户看分数、被过滤掉的候选和打分过程。
+ */
+
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Item } from "@/matching/item";
+import { effectiveState, type Item } from "@/matching/item";
 import type { Profile, PublicProfile } from "@/matching/profile";
 import type { SceneConfig } from "@/matching/scenes";
 import type { InboxView, MatchView } from "@/matching/views";
 import { call, messageOf, newViewerId, readViewer, writeViewer } from "./client";
-import {
-  IdentityBar,
-  InboxPanel,
-  MatchPanel,
-  MyItems,
-  NEW_IDENTITY,
-  ProfileEditor,
-  PublishForm,
-} from "./sections";
+import { EditProfileScreen } from "./edit";
+import { HomeScreen, NEW_IDENTITY } from "./home";
+import { PublishWizard } from "./publish";
+import { ResultsScreen } from "./results";
+import { Avatar, Icon, Sheet } from "./ui";
 
-type Tab = "publish" | "mine" | "inbox";
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: "publish", label: "发布" },
-  { key: "mine", label: "我的条目" },
-  { key: "inbox", label: "信箱" },
-];
+type Screen = "home" | "edit" | "publish" | "results";
 
 const EMPTY_INBOX: InboxView = { incoming: [], outgoing: [] };
 
@@ -37,15 +32,17 @@ export default function MatchPage() {
   const [view, setView] = useState<MatchView | null>(null);
   const [matching, setMatching] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<Tab>("publish");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [screen, setScreen] = useState<Screen>("home");
+  const [identityOpen, setIdentityOpen] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const fail = useCallback((message: string) => setNotice(message), []);
+  const fail = useCallback((message: string) => setNotice({ text: message, error: true }), []);
+  const done = useCallback((message: string) => setNotice({ text: message, error: false }), []);
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 5000);
+    const timer = window.setTimeout(() => setNotice(null), 4000);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
@@ -76,7 +73,7 @@ export default function MatchPage() {
     void refresh(id);
   }, [refresh]);
 
-  // 信箱轮询：别人确认或申请后，这里能自己更新
+  // 申请轮询：别人确认或申请后，这里能自己更新
   useEffect(() => {
     if (!viewer) return;
     const timer = window.setInterval(() => {
@@ -92,24 +89,21 @@ export default function MatchPage() {
     [items, viewer],
   );
 
-  // 没选条目时默认选第一条；身份换了、选中的条目没了也回到第一条
+  // 没选条目时默认选最近发的、还在进行中的那条；选中的条目没了也回退
   useEffect(() => {
     if (mine.length === 0) {
       if (activeId !== null) setActiveId(null);
       return;
     }
-    if (!activeId || !mine.some((item) => item.id === activeId)) setActiveId(mine[0].id);
+    if (activeId && mine.some((item) => item.id === activeId)) return;
+    const now = new Date();
+    const live = mine.find((item) => effectiveState(item, now) === "open");
+    setActiveId((live ?? mine[0]).id);
   }, [mine, activeId]);
 
-  // 条目数从 0 变成有（刚发完、刚换身份）时切到「我的条目」
+  // 只在结果页拉匹配结果：首屏不需要
   useEffect(() => {
-    setTab(mine.length > 0 ? "mine" : "publish");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mine.length]);
-
-  // 选中条目后拉匹配结果
-  useEffect(() => {
-    if (!viewer || !activeId) {
+    if (!viewer || !activeId || screen !== "results") {
       setView(null);
       return;
     }
@@ -130,7 +124,7 @@ export default function MatchPage() {
     return () => {
       alive = false;
     };
-  }, [viewer, activeId, reloadKey, fail]);
+  }, [viewer, activeId, screen, reloadKey, fail]);
 
   function switchIdentity(id: string) {
     const next = id === NEW_IDENTITY ? newViewerId() : id;
@@ -139,14 +133,16 @@ export default function MatchPage() {
     setActiveId(null);
     setView(null);
     setMe(null);
+    setIdentityOpen(false);
+    setScreen("home");
     void refresh(next);
   }
 
-  async function run(action: () => Promise<void>, done: string) {
+  async function run(action: () => Promise<void>, message: string) {
     setBusy(true);
     try {
       await action();
-      setNotice(done);
+      done(message);
     } catch (error) {
       fail(messageOf(error));
     } finally {
@@ -163,7 +159,7 @@ export default function MatchPage() {
       });
       await refresh(viewer);
       setReloadKey((n) => n + 1);
-    }, "已申请，等待对方确认。对方确认后才会看到联系方式。");
+    }, "已申请，等对方确认后才会看到联系方式。");
   }
 
   function random(itemId: string) {
@@ -175,7 +171,7 @@ export default function MatchPage() {
       });
       await refresh(viewer);
       setReloadKey((n) => n + 1);
-    }, "随机组队成功：已经直接配对，联系方式互相公开。");
+    }, "已经直接配上，联系方式互相公开。");
   }
 
   function decide(id: string, decision: "accepted" | "declined") {
@@ -210,84 +206,138 @@ export default function MatchPage() {
     );
   }
 
-  const pending = inbox.incoming.filter((interest) => interest.state === "pending").length;
-  const scene = scenes.find((s) => s.key === view?.item.scene) ?? null;
+  const pending = inbox.incoming.filter((entry) => entry.state === "pending").length;
 
   return (
     <main className="mx-auto min-h-dvh max-w-[28rem] bg-surface pb-24">
-      <header className="sticky top-0 z-10 border-b border-text/10 bg-surface px-md py-sm">
-        <h1 className="text-base font-medium">人和 · 匹配</h1>
-        {notice && <p className="mt-xs text-xs text-danger">{notice}</p>}
-      </header>
+      {screen === "home" && (
+        <>
+          <header className="sticky top-0 z-10 flex items-center justify-between bg-surface px-md py-sm">
+            <h1 className="text-base font-medium">人和</h1>
+            <button
+              type="button"
+              onClick={() => setIdentityOpen(true)}
+              className="flex items-center gap-xs rounded-full border border-text/10 bg-card px-sm py-xs text-xs text-text/60"
+            >
+              <Icon name="switch" className="h-4 w-4" />
+              切换身份
+            </button>
+          </header>
+          <HomeScreen
+            me={me}
+            pending={pending}
+            onEdit={() => setScreen("edit")}
+            onPublish={() => setScreen("publish")}
+            onResults={() => setScreen("results")}
+          />
+        </>
+      )}
 
-      <IdentityBar viewer={viewer} profiles={profiles} onSwitch={switchIdentity} />
-      <ProfileEditor
-        viewer={viewer}
-        me={me}
-        onSaved={(saved) => {
-          setMe(saved);
-          void refresh(viewer);
-        }}
-        onError={fail}
-      />
-
-      <nav className="grid grid-cols-3 gap-xs px-md pt-md">
-        {TABS.map((entry) => (
-          <button
-            key={entry.key}
-            type="button"
-            className={`rounded-sm border px-sm py-xs text-sm ${
-              tab === entry.key ? "border-primary bg-primary text-primary-fg" : "border-text/20"
-            }`}
-            onClick={() => setTab(entry.key)}
-          >
-            {entry.label}
-            {entry.key === "inbox" && pending > 0 ? `（${pending}）` : ""}
-          </button>
-        ))}
-      </nav>
-
-      {tab === "publish" && (
-        <PublishForm
+      {screen === "edit" && (
+        <EditProfileScreen
           viewer={viewer}
-          scenes={scenes}
-          canPublish={me !== null}
-          onPublished={(item) => {
-            setActiveId(item.id);
-            setTab("mine");
+          me={me}
+          onCancel={() => setScreen("home")}
+          onSaved={(saved) => {
+            setMe(saved);
+            setScreen("home");
             void refresh(viewer);
-            setReloadKey((n) => n + 1);
           }}
           onError={fail}
         />
       )}
 
-      {tab === "mine" && (
-        <>
-          <MyItems
-            items={mine}
-            activeId={activeId}
-            busy={busy}
-            onSelect={setActiveId}
-            onState={changeState}
-          />
-          <MatchPanel
-            scene={scene}
-            view={view}
-            loading={matching}
-            inbox={inbox}
-            busy={busy}
-            onApply={apply}
-            onRandom={random}
-          />
-        </>
+      {screen === "publish" && (
+        <PublishWizard
+          viewer={viewer}
+          scenes={scenes}
+          onCancel={() => setScreen("home")}
+          onPublished={(item) => {
+            setActiveId(item.id);
+            setScreen("results");
+            void refresh(viewer);
+            setReloadKey((n) => n + 1);
+            done("已发布，正在找可能合适的人。");
+          }}
+          onError={fail}
+        />
       )}
 
-      {tab === "inbox" && <InboxPanel inbox={inbox} busy={busy} onDecide={decide} />}
+      {screen === "results" && (
+        <ResultsScreen
+          items={mine}
+          scenes={scenes}
+          activeId={activeId}
+          view={view}
+          loading={matching}
+          inbox={inbox}
+          busy={busy}
+          onSelect={setActiveId}
+          onApply={apply}
+          onRandom={random}
+          onDecide={decide}
+          onState={changeState}
+          onPublish={() => setScreen("publish")}
+          onBack={() => setScreen("home")}
+        />
+      )}
 
-      <footer className="px-md py-lg text-xs text-text/50">
-        匹配理由里的文本相似度是词面相似（字符 n-gram 余弦），不是语义理解，换个说法就可能改变分数。联系方式只在对方确认后才公开。
-      </footer>
+      {notice && (
+        <div
+          role="status"
+          className={`fixed inset-x-0 bottom-20 z-30 mx-auto max-w-[28rem] px-md`}
+        >
+          <p
+            className={`rounded-md px-sm py-sm text-xs shadow-sm ${
+              notice.error ? "bg-danger text-primary-fg" : "bg-text text-primary-fg"
+            }`}
+          >
+            {notice.text}
+          </p>
+        </div>
+      )}
+
+      {identityOpen && (
+        <Sheet title="切换演示身份" onClose={() => setIdentityOpen(false)}>
+          <p className="text-xs text-text/50">
+            演示用：身份是浏览器本地的一个编号，没有登录校验。换一个身份就能扮演另一个人走流程。
+          </p>
+          <ul className="mt-sm grid gap-xs">
+            {profiles.map((profile) => (
+              <li key={profile.id}>
+                <button
+                  type="button"
+                  onClick={() => switchIdentity(profile.id)}
+                  className={`flex w-full items-center gap-sm rounded-md px-sm py-xs text-left ${
+                    profile.id === viewer ? "bg-primary/10" : ""
+                  }`}
+                >
+                  <Avatar id={profile.id} name={profile.name} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {profile.name}
+                    <span className="text-text/50">
+                      {profile.major ? ` · ${profile.major}` : ""}
+                    </span>
+                  </span>
+                  {profile.id === viewer && <Icon name="check" className="h-4 w-4 text-primary" />}
+                </button>
+              </li>
+            ))}
+            <li>
+              <button
+                type="button"
+                onClick={() => switchIdentity(NEW_IDENTITY)}
+                className="flex w-full items-center gap-sm rounded-md px-sm py-xs text-left text-sm text-primary"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-primary">
+                  <Icon name="plus" className="h-4 w-4" />
+                </span>
+                换成新身份（空白）
+              </button>
+            </li>
+          </ul>
+        </Sheet>
+      )}
     </main>
   );
 }

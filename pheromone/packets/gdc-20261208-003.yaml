@@ -1,0 +1,144 @@
+# 人和层界面包：接替 002（打分、数据模型、语义通道、闭环规则全部沿用 002，本包只改界面）。
+packet_id: "gdc-20261208-003"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-08T18:25:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "dsh"
+supersedes: "gdc-20261208-002"
+
+goal: "人和界面按 App 的信息架构重做：首屏只有一张个人信息卡和三个入口（编辑、发布、信息结果），发布走分步向导，信息结果只呈现人和条目本身，不给用户看匹配分数、理由、被拦候选和计算过程。"
+
+decision:
+  what: "界面重做，打分与数据模型不动。首屏：一张信息卡（渐变头带、首字头像、名字、年级专业、兴趣标签、自我介绍、带锁的联系方式、卡内编辑按钮）加两个入口磁贴「发布」「信息结果」（待确认数角标），右上角「切换身份」收进底部面板；没建卡时是空白卡加「建信息卡」。编辑是独立子页。发布是四步向导：选条目（场景加我有/我要加类型）、定时间、选地点、写说明；每步只问一类事，下一步在当前步填好前不可点；时间用预设时段，地点先选区域再可选搜具体地点。信息结果分两段：「可能合适的人」和「申请」。候选卡只放对方的名字、年级专业、条目内容、区域时间地点、剩余名额、兴趣标签、自我介绍、联系方式闸门，外加一行不带数字的共同点（同区、时间对得上、投入强度一致）。不显示分数、逐条理由、被拦候选。申请段分等我确认、我发起的、已处理，同意后才显示联系方式和步行分钟。空状态不留白。颜色全部派生自 design/tokens（新增 bg-card 与 bg-tint-* 映射），不新增色值；图标用内联线性 SVG，不用 emoji。"
+  why: "william 原话：这什么垃圾，UI非常丑，完全没有人和ui理念，你把所有东西全部放在同一层级/首屏，这怎么行？首屏应该只有个人好看的信息卡（呈现样式），然后有编辑入口，然后有发布入口，和信息结果入口；进入发布，在逐步选条目等；什么被拦的几条，什么匹配分数，什么过程计算，这些为什么要呈现给用户？你完全没有过脑子吗？这是类似于app啊，不知道就去看看人家的原则，经验，服了。调研结论：NN/g 渐进式披露要求高频前置、其余进第二层；Apple HIG 要求只包含必要的东西并建立层级；Tinder 明说不用兼容性分数；OkCupid 把 30% 显示成 90% 后用户只是多发消息，分数改变行为不改变结果；Soul 的匹配度加共同点被拆解者评为突兀；闲鱼发布 3 到 4 屏、每屏一个下一步。"
+
+assumptions:
+  - id: "A1"
+    claim: "首屏只有信息卡和三个入口，表单、列表、分数都不在首屏。"
+    status: "believed"
+  - id: "A2"
+    claim: "匹配分数、逐条理由、被拦候选只在接口和测试里，界面不显示。"
+    status: "believed"
+  - id: "A3"
+    claim: "发布向导四步以内，每步只问一类事。"
+    status: "believed"
+  - id: "A4"
+    claim: "候选卡上那一行不带数字的共同点不算暴露计算过程，william 会接受。"
+    status: "doubtful"
+  - id: "A5"
+    claim: "身份切换是演示级操作，放底部面板，不占首屏。"
+    status: "believed"
+  - id: "A6"
+    claim: "界面颜色只用令牌派生（bg-card、bg-tint-*），不改 design/tokens。"
+    status: "believed"
+  - id: "A7"
+    claim: "界面不做 URL 同步，子页靠左上角返回，硬件返回键暂不支持。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "在旧三页签页面上小修（加折叠、分区）"
+    why_rejected: "william 指出把所有东西放同一层级和首屏本身就是问题。"
+  - option: "结果页显示匹配分数和逐条理由"
+    why_rejected: "william 明确不要；调研显示分数制造精确的错觉并诱导行为。"
+  - option: "结果页显示被拦候选和拦截原因"
+    why_rejected: "william 明确不要；接口保留，供测试和排查。"
+  - option: "底部四项导航（我的卡、结果、信箱、我的条目）"
+    why_rejected: "调研建议，但 william 明确说首屏只有信息卡和三个入口；申请和我的条目收进「信息结果」两段。"
+  - option: "五步发布向导（场景与类型分开）"
+    why_rejected: "调研建议最多四步；场景与类型同属这条是什么，合成一步。"
+
+evidence:
+  files:
+    - path: "src/app/match/page.tsx"
+      role: "exists"
+      note: "屏幕状态机 home/edit/publish/results，匹配结果只在结果页拉"
+    - path: "src/app/match/home.tsx"
+      role: "exists"
+      note: "首屏：信息卡 + 发布 / 信息结果入口"
+    - path: "src/app/match/edit.tsx"
+      role: "exists"
+      note: "编辑信息卡子页"
+    - path: "src/app/match/publish.tsx"
+      role: "exists"
+      note: "四步发布向导"
+    - path: "src/app/match/results.tsx"
+      role: "exists"
+      note: "候选卡 + 申请两段；只呈现人和条目，外加一行共同点"
+    - path: "src/app/match/ui.tsx"
+      role: "exists"
+      note: "样式原子、线性图标、头像、顶栏、步骤条、底部面板、空状态"
+    - path: "src/app/match/sections.tsx"
+      role: "deleted"
+      note: "旧的三页签界面"
+    - path: "src/app/match/client.ts"
+      role: "exists"
+      note: "加 toLocalInput"
+    - path: "src/app/globals.css"
+      role: "exists"
+      note: "新增 --color-card 与 --color-tint-* 映射，派生自 design/tokens"
+    - path: "src/matching/scenes/index.ts"
+      role: "exists"
+      note: "SceneConfig 加 blurb，选场景时的一句话说明"
+  commits: []
+  prs:
+    - "https://github.com/xiaoaojianghu6/wait_for_initialize_and_rename/pull/7"
+
+progress:
+  done:
+    - "调研：NN/g 渐进式披露、卡片、空状态；Apple HIG 设计原则与标签栏；Material 3 导航栏与角标；探探、积目、Soul、搭搭校园、闲鱼的做法；Tinder 与 OkCupid 对分数的处理"
+    - "首屏重做：信息卡 + 编辑 / 发布 / 信息结果三入口，身份切换收进底部面板"
+    - "编辑独立子页；发布四步向导；信息结果两段，只呈现人和条目"
+    - "删除 src/app/match/sections.tsx"
+    - "Playwright 走通：首屏三入口且无表单、令牌样式生效、四步发布、结果页无分数无相似度无被拦、控制台无报错"
+    - "文档口径修订：docs/STATUS.md 的匹配页整段重写，product/README.md 的成功标准第 6 条改为接口返回、界面不展示"
+  not_done:
+    - "界面观感只核对了结构与计算样式，没有人工看图（当时的模型不接收图片）"
+    - "共同点那一行是否保留，等 william 看过再定"
+    - "URL 同步与硬件返回键"
+    - "合入 feat/mvp-map 的 PR（合入方式待 william 定）"
+
+known_mismatches: []
+
+risks:
+  - "共同点那一行是从规则理由里挑出来的，属于解释层；william 若仍觉得是计算过程，删掉 commonPoints 和那一行即可。"
+  - "发布向导把场景和类型放在同一步，这一步的信息量比其余三步大。"
+  - "界面没有 URL 同步，刷新页面会回到首屏。"
+  - "结果页底部仍如实标注词面相似不是语义理解。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/packets/gdc-20261208-003.yaml"
+    - "pheromone/leases.yaml"
+    - "src/app/match/page.tsx"
+    - "law/UPLOAD.md"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "首屏组件里不应有表单控件。"
+      check:
+        kind: "absent"
+        path: "src/app/match/home.tsx"
+        pattern: "<input|<textarea|<select"
+    - assumption_id: "A2"
+      how: "界面代码不应引用分数、被拦字段和拦截字样。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "\\.score|blockedBy|被拦|拦截"
+    - assumption_id: "A3"
+      how: "发布向导第一步应是选条目。"
+      check:
+        kind: "contains"
+        path: "src/app/match/publish.tsx"
+        pattern: "label: \"选条目\""
+    - assumption_id: "A6"
+      how: "界面代码不应写六位 hex 色值。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "#[0-9a-fA-F]{6}"
+
+notes_for_humans: "人和界面包，接替 002。PR 目标分支 feat/mvp-map（合入方式待 william 定）。"

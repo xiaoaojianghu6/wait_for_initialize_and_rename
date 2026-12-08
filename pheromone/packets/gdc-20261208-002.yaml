@@ -2,7 +2,7 @@
 # 本包记录 william 批准的人和层重做决策；协议规则仍以 003 为准，地利决策仍以 001 为准。
 packet_id: "gdc-20261208-002"
 schema_version: "1.1"
-status: "active"
+status: "superseded"
 created_at: "2026-12-08T17:05:00+08:00"
 timezone: "Asia/Shanghai"
 author:
@@ -93,8 +93,8 @@ evidence:
       role: "exists"
       note: "已重写：时间窗可输入、区域选项、联系方式闸门、信箱"
     - path: "src/app/match/sections.tsx"
-      role: "exists"
-      note: "身份栏、信息卡、发布、我的条目、匹配结果、信箱"
+      role: "deleted"
+      note: "旧的三页签界面，2026-12-08 界面重做时删除"
     - path: "seed/seed.ts"
       role: "exists"
       note: "8 张信息卡、21 条条目、2 条对接，时间相对 now 生成"

@@ -69,6 +69,11 @@ export function localInput(offsetHours: number): string {
   const date = new Date(Date.now() + offsetHours * 3600_000);
   date.setSeconds(0, 0);
   date.setMinutes(date.getMinutes() < 30 ? 30 : 60);
+  return toLocalInput(date);
+}
+
+/** 任意时刻 → datetime-local 输入框的值（本地时区） */
+export function toLocalInput(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
     `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
