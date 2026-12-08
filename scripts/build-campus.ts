@@ -163,7 +163,8 @@ async function fetchOsm(): Promise<string> {
   return path;
 }
 
-type Way = { refs: string[]; tags: Record<string, string> };
+type Way = { id: string; refs: string[]; tags: Record<string, string> };
+type Relation = { members: { type: string; ref: string; role: string }[]; tags: Record<string, string> };
 
 function attr(s: string, name: string): string | undefined {
   return new RegExp(`\\b${name}="([^"]*)"`).exec(s)?.[1];
@@ -173,6 +174,7 @@ function parse(xml: string) {
   const nodes = new Map<string, [number, number]>();
   const nodeTags = new Map<string, Record<string, string>>();
   const ways: Way[] = [];
+  const relations: Relation[] = [];
 
   // 逐个标签扫，不建 DOM：文件 7 MB，DOM 树占内存且慢。
   // 注意开标签必须排除自闭合：否则 <node .../> 会被当成有 body 的节点，
@@ -202,10 +204,68 @@ function parse(xml: string) {
     const refs = [...body.matchAll(/<nd ref="(\d+)"/g)].map((r) => r[1]);
     const tags: Record<string, string> = {};
     for (const t of body.matchAll(/<tag k="([^"]*)" v="([^"]*)"/g)) tags[t[1]] = t[2];
-    ways.push({ refs, tags });
+    ways.push({ id: attr(m[1], "id") ?? "", refs, tags });
   }
 
-  return { nodes, nodeTags, ways };
+  // 大型建筑常是 multipolygon relation（西十二楼、新光电信息大楼、逸夫图书馆都是）。
+  // 只处理 way 会把这些整个丢掉。
+  const relRe = /<relation\b([^>]*)>([\s\S]*?)<\/relation>/g;
+  for (let m = relRe.exec(xml); m; m = relRe.exec(xml)) {
+    const body = m[2];
+    const members = [...body.matchAll(/<member\b([^>]*?)\/?>/g)].map((mm) => ({
+      type: attr(mm[1], "type") ?? "",
+      ref: attr(mm[1], "ref") ?? "",
+      role: attr(mm[1], "role") ?? "",
+    }));
+    const tags: Record<string, string> = {};
+    for (const t of body.matchAll(/<tag k="([^"]*)" v="([^"]*)"/g)) tags[t[1]] = t[2];
+    relations.push({ members, tags });
+  }
+
+  return { nodes, nodeTags, ways, relations };
+}
+
+/**
+ * 把 relation 的 outer 成员 way 拼成闭合环。
+ *
+ * 成员 way 首尾相接但顺序不保证，所以反复找「首尾能对上」的下一段接上去，
+ * 直到接不动为止。接不成环的返回空数组——宁可丢掉也不要半个多边形。
+ */
+function stitchRings(
+  members: { ref: string; role: string }[],
+  wayRefs: Map<string, string[]>,
+): string[][] {
+  const pool = members
+    .filter((m) => m.role !== "inner")
+    .map((m) => wayRefs.get(m.ref))
+    .filter((r): r is string[] => Boolean(r));
+  const rings: string[][] = [];
+
+  while (pool.length) {
+    const ring = [...pool.shift()!];
+    let joined = true;
+    while (joined && pool.length) {
+      joined = false;
+      const tail = ring[ring.length - 1];
+      for (let i = 0; i < pool.length; i++) {
+        const seg = pool[i];
+        if (seg[0] === tail) {
+          ring.push(...seg.slice(1));
+          pool.splice(i, 1);
+          joined = true;
+          break;
+        }
+        if (seg[seg.length - 1] === tail) {
+          ring.push(...[...seg].reverse().slice(1));
+          pool.splice(i, 1);
+          joined = true;
+          break;
+        }
+      }
+    }
+    if (ring.length >= 4 && ring[0] === ring[ring.length - 1]) rings.push(ring);
+  }
+  return rings;
 }
 
 async function main() {
@@ -215,7 +275,7 @@ async function main() {
   if (!existsSync(path)) throw new Error(`找不到 ${path}`);
   console.log(`读取 ${path}`);
 
-  const { nodes, nodeTags, ways } = parse(readFileSync(path, "utf8"));
+  const { nodes, nodeTags, ways, relations } = parse(readFileSync(path, "utf8"));
   console.log(`解析：节点 ${nodes.size}，way ${ways.length}`);
 
   const inside = new Set<string>();
@@ -290,44 +350,69 @@ async function main() {
   for (const [id, tags] of nodeTags) {
     if (!tags.name || !inside.has(id)) continue;
     const [lon, lat] = nodes.get(id)!;
-    addPlace(tags.name, tags.amenity ?? "poi", lon, lat);
+    addPlace(tags.name, tags.amenity ?? tags.leisure ?? "poi", lon, lat);
   }
+  // 所有有名字的 way 都收。之前分三段只收 building / highway，
+  // 把东校区图书馆（amenity=library）、主校区医院、中心操场这类全漏了。
   for (const w of ways) {
-    if (!w.tags.name || !w.tags.building) continue;
+    if (!w.tags.name) continue;
     const pts = w.refs.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
     if (!pts.length) continue;
     const lon = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    addPlace(w.tags.name, "building", lon, lat);
-  }
-  for (const w of ways) {
-    if (!w.tags.name || w.tags.building || !w.tags.highway) continue;
-    const pts = w.refs.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
-    if (!pts.length) continue;
-    const lon = pts.reduce((s, p) => s + p[0], 0) / pts.length;
-    const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    addPlace(w.tags.name, "road", lon, lat);
+    const kind = w.tags.building
+      ? "building"
+      : (w.tags.amenity ?? w.tags.leisure ?? w.tags.landuse ?? w.tags.tourism ?? "road");
+    addPlace(w.tags.name, kind, lon, lat);
   }
 
-  // ---- 建筑轮廓 ----
+  // ---- 建筑与区域轮廓 ----
   // 通用底图把校园建筑综合成灰块、楼名不渲染。自己拿 OSM 原始轮廓画，
   // 建筑就是矢量的，能点、能高亮、能标名字。
+  //
+  // 只收 building 标签会漏掉一大片：东校区图书馆标的是 amenity=library、
+  // 主校区医院是 amenity=hospital、中心操场是 leisure=sports_centre，
+  // 都没有 building 标签，但它们明明是实体。所以建筑标签和设施标签都收。
   type Building = {
     type: "Feature";
-    properties: { name: string | null; kind: string };
+    properties: { name: string | null; kind: string; solid: boolean };
     geometry: { type: "Polygon"; coordinates: [number, number][][] };
   };
+  const AREA_TAGS = ["building", "amenity", "leisure", "landuse", "tourism"];
   const buildings: Building[] = [];
-  for (const w of ways) {
-    if (!w.tags.building) continue;
-    const pts = w.refs.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
-    if (pts.length < 4) continue;
-    if (!pts.every(([lon, lat]) => inCampus(lat, lon))) continue;
+
+  const addArea = (pts: [number, number][], name: string | null, kind: string, solid: boolean) => {
+    if (pts.length < 4) return;
+    // 任一节点在校园内就收。要求全部节点都在校内会把跨边界的建筑整条丢掉
+    // （紫菘学生公寓就是这么没的）。
+    if (!pts.some(([lon, lat]) => inCampus(lat, lon))) return;
     buildings.push({
       type: "Feature",
-      properties: { name: w.tags.name ?? null, kind: w.tags.building },
+      properties: { name, kind, solid },
       geometry: { type: "Polygon", coordinates: [pts] },
     });
+  };
+
+  for (const w of ways) {
+    const kindTag = AREA_TAGS.find((t) => w.tags[t]);
+    if (!kindTag) continue;
+    // 道路和停车场不是区域轮廓，路网另有图层
+    if (w.tags.highway || w.tags.amenity === "parking") continue;
+    const pts = w.refs.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
+    addArea(pts, w.tags.name ?? null, w.tags[kindTag], kindTag === "building");
+  }
+
+  // relation 里的 multipolygon 建筑
+  const wayRefs = new Map(ways.map((w) => [w.id, w.refs]));
+  for (const rel of relations) {
+    const kindTag = AREA_TAGS.find((t) => rel.tags[t]);
+    if (!kindTag || rel.tags.type !== "multipolygon") continue;
+    if (rel.tags.amenity === "parking") continue;
+    const rings = stitchRings(rel.members, wayRefs);
+    for (const ring of rings) {
+      const pts = ring.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
+      addArea(pts, rel.tags.name ?? null, rel.tags[kindTag], kindTag === "building");
+    }
   }
 
   // ---- 写盘 ----
