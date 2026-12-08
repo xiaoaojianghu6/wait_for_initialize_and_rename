@@ -415,7 +415,7 @@ async function main() {
     kind: string,
     lng: number,
     lat: number,
-    extra?: { category?: string; source?: string; aliases?: string[] },
+    extra?: { category?: string; source?: string; aliases?: string[]; note?: string },
   ) => {
     const key = `${name}|${lng.toFixed(4)}|${lat.toFixed(4)}`;
     if (seen.has(key) || !inCampus(lat, lng)) return;
@@ -614,15 +614,27 @@ async function main() {
     if (a.aliases?.length) aliasMap.set(a.name, a.aliases);
   }
 
-  // 标注过的楼重新算一遍 places，名字和别名都进搜索
+  // 标注过的楼重新算一遍 places，名字和别名都进搜索。
+  // 早先按 way 顶点平均收过同名地点的，把旧条目换成带标注的版本，
+  // 不然别名进不去（addPlace 按名字+坐标去重，旧条目会挡路）。
   for (const f of buildings) {
     if (!f.properties.name) continue;
     const [lon, lat] = centroid(f);
-    addPlace(f.properties.name, f.properties.kind, lon, lat, {
+    const key = `${f.properties.name}|${lon.toFixed(4)}|${lat.toFixed(4)}`;
+    const old = places.findIndex((p) => `${p.name}|${p.lng.toFixed(4)}|${p.lat.toFixed(4)}` === key);
+    const entry = {
+      id: old >= 0 ? places[old].id : places.length,
+      name: f.properties.name,
+      kind: f.properties.kind,
+      lng: lon,
+      lat: lat,
       category: f.properties.category,
       source: f.properties.source ?? "osm",
       aliases: aliasMap.get(f.properties.name),
-    });
+      note: f.properties.note,
+    };
+    if (old >= 0) places[old] = entry;
+    else if (inCampus(lat, lon)) { seen.add(key); places.push(entry); }
   }
 
   // ---- POI 收录 ----
@@ -678,6 +690,58 @@ async function main() {
     const lon = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     addPoi(w.tags, lon, lat);
+  }
+
+  // ---- 自建 POI 库 ----
+  // campus/pois.yaml：公开资料检索来的充电桩、快递点、校车站点、打印店。
+  // OSM 里这四类基本是空白，靠这里补。每条必须带 source；没有坐标的
+  // 按锚点建筑落点（anchor），落点是近似位置，note 里写清楚。
+  type PoiEntry = {
+    name: string;
+    category: string;
+    anchor?: { id?: string; name?: string };
+    coords?: [number, number];
+    /** 相对锚点质心的偏移，米，[东, 北] */
+    offset?: [number, number];
+    aliases?: string[];
+    note?: string;
+    source: string;
+  };
+  const poiFile = join(root, "campus/pois.yaml");
+  const curated: PoiEntry[] = existsSync(poiFile)
+    ? ((load(readFileSync(poiFile, "utf8")) as { pois?: PoiEntry[] }).pois ?? [])
+    : [];
+  const poiUnmatched: string[] = [];
+  const curatedCount = new Map<string, number>();
+  for (const p of curated) {
+    let lng: number | undefined;
+    let lat: number | undefined;
+    if (p.coords) {
+      [lng, lat] = p.coords;
+    } else if (p.anchor) {
+      const b = p.anchor.id
+        ? buildings.find((x) => x.properties.id === p.anchor!.id)
+        : buildings.find((x) => x.properties.name === p.anchor!.name);
+      if (b) [lng, lat] = centroid(b);
+    }
+    if (lng === undefined || lat === undefined) {
+      poiUnmatched.push(p.name);
+      continue;
+    }
+    if (p.offset) {
+      lng += p.offset[0] / (111320 * Math.cos((lat * Math.PI) / 180));
+      lat += p.offset[1] / 110540;
+    }
+    const before = places.length;
+    addPlace(p.name, p.category, lng, lat, {
+      category: p.category,
+      source: p.source,
+      aliases: p.aliases,
+      note: p.note,
+    });
+    if (places.length > before) {
+      curatedCount.set(p.category, (curatedCount.get(p.category) ?? 0) + 1);
+    }
   }
 
   // ---- 写盘 ----
@@ -751,9 +815,20 @@ async function main() {
     console.log(`  ${k.padEnd(16)} ${n}`);
   }
   if (poiCount.size) {
-    console.log(`POI 按类别：`);
+    console.log(`POI 按类别（OSM）：`);
     for (const [k, n] of [...poiCount].sort((a, b) => b[1] - a[1])) {
       console.log(`  ${k.padEnd(10)} ${n}`);
+    }
+  }
+  if (curated.length) {
+    const ok = curated.length - poiUnmatched.length;
+    console.log(`自建 POI ${curated.length} 条，入库 ${ok} 条（全部带来源）：`);
+    for (const [k, n] of [...curatedCount].sort((a, b) => b[1] - a[1])) {
+      console.log(`  ${k.padEnd(10)} ${n}`);
+    }
+    if (poiUnmatched.length) {
+      console.log(`⚠ 以下自建 POI 锚点匹配不到，检查 anchor / coords：`);
+      for (const u of poiUnmatched) console.log(`    ${u}`);
     }
   }
   console.log(`\n写入 campus/graph.json、places.json、buildings.json`);
