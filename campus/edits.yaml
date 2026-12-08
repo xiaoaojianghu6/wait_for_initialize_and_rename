@@ -64,3 +64,88 @@ edits:
       id: '118'
       kind: point
     ts: '2026-12-08T12:28:48.663Z'
+  - action: delete
+    target:
+      id: '595'
+      kind: point
+    ts: '2026-12-08T12:37:36.692Z'
+  - action: delete
+    target:
+      id: '173'
+      kind: point
+    ts: '2026-12-08T12:37:36.693Z'
+  - action: delete
+    target:
+      id: '578'
+      kind: point
+    ts: '2026-12-08T12:37:36.694Z'
+  - action: delete
+    target:
+      id: '610'
+      kind: point
+    ts: '2026-12-08T12:37:36.695Z'
+  - action: delete
+    target:
+      id: '501'
+      kind: point
+    ts: '2026-12-08T12:37:36.696Z'
+  - action: set
+    target:
+      id: '77'
+      name: 爱因斯坦广场
+    move:
+      - 114.43001936316398
+      - 30.516202657750952
+    ts: '2026-12-08T12:38:11.592Z'
+  - action: set
+    target:
+      id: relation/14697753
+    category: sports
+    ts: '2026-12-08T12:40:01.793Z'
+  - action: delete
+    target:
+      id: '560'
+      kind: point
+    ts: '2026-12-08T12:41:56.284Z'
+  - action: delete
+    target:
+      id: '558'
+      kind: point
+    ts: '2026-12-08T12:41:56.285Z'
+  - action: delete
+    target:
+      id: '558'
+      kind: point
+    ts: '2026-12-08T12:41:56.286Z'
+  - action: delete
+    target:
+      id: '556'
+      kind: point
+    ts: '2026-12-08T12:41:56.287Z'
+  - action: delete
+    target:
+      id: '3'
+      kind: point
+    ts: '2026-12-08T12:41:56.288Z'
+  - action: delete
+    target:
+      id: '559'
+      kind: point
+    ts: '2026-12-08T12:42:20.024Z'
+  - action: delete
+    target:
+      id: '557'
+      kind: point
+    ts: '2026-12-08T12:42:20.025Z'
+  - action: set
+    target:
+      id: way/103757021
+    to: 学一学二学生食堂
+    category: canteen
+    ts: '2026-12-08T12:43:17.707Z'
+  - action: set
+    target:
+      id: way/103757021
+    to: 学一学二学生食堂
+    category: canteen
+    ts: '2026-12-08T12:43:17.708Z'

@@ -5,6 +5,7 @@ import maplibregl from "maplibre-gl";
 import { gcj02ToWgs84, pointInPolygon } from "@/map/locate/geo";
 import { allLayers, ROUTE_LAYERS, CATEGORY_COLORS, CATEGORY_LABELS, POI_COLORS, POI_LABELS } from "@/map/layers/registry";
 import {
+  CAMPUS_OUTLINE_ID,
   withUnnamedOnly,
   buildingFillFilter,
   buildingLabelFilter,
@@ -149,8 +150,17 @@ export default function MapView() {
       | { kind: "label"; key: string; label: string; name: string; tier: number | null }
     )[]
   >([]);
-  /** 开发者模式面板里当前在哪个页：裁剪 / 地点 / 显示 */
-  const [devTab, setDevTab] = useState<"cut" | "place" | "label">("cut");
+  /** 开发者模式面板里当前在哪个页：裁剪 / 地点 / 建筑 / 显示 */
+  const [devTab, setDevTab] = useState<"cut" | "place" | "building" | "label">("cut");
+  /** 建筑页：框选多栋楼，把一片建筑统一成一个名字 */
+  const [bldBoxOn, setBldBoxOn] = useState(false);
+  const [bldMulti, setBldMulti] = useState<{ id: string; name: string }[]>([]);
+  const [bldName, setBldName] = useState("");
+  const [bldCat, setBldCat] = useState<Category | "">("");
+  const [bldCollege, setBldCollege] = useState("");
+  const [bldNote, setBldNote] = useState("");
+  /** 地点页：点位的归类是 POI 那一套（充电桩/快递点…），和建筑的八类分开 */
+  const [devPoiCat, setDevPoiCat] = useState<PoiCategory | "">("");
   /** 只显示没名字的楼：补名字时一趟趟扫，有名字的先藏起来 */
   const [devUnnamed, setDevUnnamed] = useState(false);
   /** 地点页里选中的点或楼，改名前先看它现在叫什么 */
@@ -459,6 +469,7 @@ export default function MapView() {
         return;
       }
       if (devMode && devTab === "place" && devBoxOn) return;
+      if (devMode && devTab === "building" && bldBoxOn) return;
       if (devMode && devTab === "place" && devAdd.on) {
         // 新增地点：点哪就是哪，位置进了面板再填名字和归类
         setDevAdd((a) => ({ ...a, at: [lng, lat] }));
@@ -466,55 +477,61 @@ export default function MapView() {
         return;
       }
       if (devMode && devTab === "place") {
-        // 地点页：点谁选中谁，改名/属性/移动都针对它
+        // 地点页只管「点」：充电桩、快递点、校车站…楼在建筑页，两边不混在一起
         const poi = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
-        if (poi.length) {
-          const p = poi[0].properties as Record<string, unknown>;
-          setDevSel({
-            type: "place",
-            id: String(p.id ?? ""),
-            name: String(p.name ?? ""),
-            category: p.category ? String(p.category) : undefined,
-          });
-          setDevName(String(p.name ?? ""));
-          setDevCat(
-            p.category && (CATEGORIES as readonly string[]).includes(String(p.category))
-              ? (String(p.category) as Category)
-              : "",
-          );
-          setDevCollege("");
-          setDevNote("");
-          setDevOrig({ college: "", note: "" });
-          const g = poi[0].geometry;
-          setDevPos({
-            from: g.type === "Point" ? [g.coordinates[0], g.coordinates[1]] : null,
-            to: null,
-          });
+        if (!poi.length) {
+          setDevSel(null);
           return;
         }
+        const p = poi[0].properties as Record<string, unknown>;
+        const cat = p.category ? String(p.category) : undefined;
+        setDevSel({
+          type: "place",
+          id: String(p.id ?? ""),
+          name: String(p.name ?? ""),
+          category: cat,
+        });
+        setDevName(String(p.name ?? ""));
+        setDevCat("");
+        setDevPoiCat(
+          cat && (POI_CATEGORIES as readonly string[]).includes(cat) ? (cat as PoiCategory) : "",
+        );
+        setDevCollege("");
+        setDevNote((p.note as string) ?? "");
+        setDevOrig({ college: "", note: (p.note as string) ?? "" });
+        const g = poi[0].geometry;
+        setDevPos({
+          from: g.type === "Point" ? [g.coordinates[0], g.coordinates[1]] : null,
+          to: null,
+        });
+        return;
+      }
+      if (devMode && devTab === "building") {
+        // 建筑页只管「楼」：点轮廓选中，改名/归类/所属/备注、隐藏删除、调楼名层级
         const b = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
-        if (b.length) {
-          const p = b[0].properties as Record<string, unknown>;
-          setDevSel({
-            type: "building",
-            id: String(p.id ?? ""),
-            name: String(p.name ?? ""),
-            category: p.category ? String(p.category) : undefined,
-          });
-          setDevName(String(p.name ?? ""));
-          setDevCat(
-            p.category && (CATEGORIES as readonly string[]).includes(String(p.category))
-              ? (String(p.category) as Category)
-              : "",
-          );
-          const tags = p.tags as Record<string, string> | undefined;
-          setDevCollege(tags?.college ?? "");
-          setDevNote((p.note as string) ?? "");
-          setDevOrig({ college: tags?.college ?? "", note: (p.note as string) ?? "" });
-          setDevPos({ from: null, to: null });
+        const hit = b.find((f) => String((f.properties as Record<string, unknown>).id) !== CAMPUS_OUTLINE_ID);
+        if (!hit) {
+          setDevSel(null);
           return;
         }
-        setDevSel(null);
+        const p = hit.properties as Record<string, unknown>;
+        const tags = p.tags as Record<string, string> | undefined;
+        setDevSel({
+          type: "building",
+          id: String(p.id ?? ""),
+          name: String(p.name ?? ""),
+          category: p.category ? String(p.category) : undefined,
+        });
+        setDevName(String(p.name ?? ""));
+        setDevCat(
+          p.category && (CATEGORIES as readonly string[]).includes(String(p.category))
+            ? (String(p.category) as Category)
+            : "",
+        );
+        setDevCollege(tags?.college ?? "");
+        setDevNote((p.note as string) ?? "");
+        setDevOrig({ college: tags?.college ?? "", note: (p.note as string) ?? "" });
+        setDevPos({ from: null, to: null });
         return;
       }
       if (!boundary || !pointInPolygon([lng, lat], boundary.ring)) return;
@@ -684,7 +701,12 @@ export default function MapView() {
       };
       const to = devName.trim();
       if (to && to !== devSel.name) body.to = to;
-      if (devCat && devCat !== devSel.category) body.category = devCat;
+      if (devSel.type === "place") {
+        // 点位的归类是充电桩 / 快递点 / 校车站这一套，和建筑的八类不是一回事
+        if (devPoiCat && devPoiCat !== devSel.category) body.category = devPoiCat;
+      } else if (devCat && devCat !== devSel.category) {
+        body.category = devCat;
+      }
       const college = devCollege.trim();
       if (college !== devOrig.college) body.tags = { college };
       if (devNote.trim() !== devOrig.note) body.note = devNote.trim();
@@ -696,7 +718,13 @@ export default function MapView() {
       }
       const what = [
         body.to ? `改名为「${devName.trim()}」` : "",
-        body.category ? `归类 ${CATEGORY_LABELS[devCat as Category]}` : "",
+        body.category
+          ? `归类 ${
+              devSel.type === "place"
+                ? POI_LABELS[devPoiCat as PoiCategory] ?? String(body.category)
+                : CATEGORY_LABELS[devCat as Category]
+            }`
+          : "",
         body.move ? "挪了位置" : "",
         body.tags || body.note !== undefined ? "改属性" : "",
       ]
@@ -730,6 +758,38 @@ export default function MapView() {
     setDevMsg(`${items.length} 个已加入待保存`);
     setDevMulti([]);
     setDevBoxOn(false);
+  };
+
+  /** 建筑页：把框选的一片建筑统一成一个名字（大片公用一个名字） */
+  const submitBuildingBatch = () => {
+    if (!bldMulti.length) return;
+    const to = bldName.trim();
+    const college = bldCollege.trim();
+    const note = bldNote.trim();
+    if (!to && !bldCat && !college && !note) {
+      setDevMsg("先填一个名字，或选一个归类，至少改一样");
+      return;
+    }
+    const entries = bldMulti.map((b, i) => ({
+      kind: "edit" as const,
+      key: `bld-batch-${Date.now()}-${i}`,
+      label: `${b.name || b.id}${to ? ` → ${to}` : ""}`,
+      entry: {
+        action: "set",
+        id: b.id,
+        ...(to ? { to } : {}),
+        ...(bldCat ? { category: bldCat } : {}),
+        ...(college ? { tags: { college } } : {}),
+        ...(note ? { note } : {}),
+      },
+    }));
+    setDevQueue((q) => [...q, ...entries]);
+    setDevMsg(`${entries.length} 栋已加入待保存，点「保存并刷新」一起生效`);
+    setBldMulti([]);
+    setBldBoxOn(false);
+    setBldName("");
+    setBldCollege("");
+    setBldNote("");
   };
 
   /** 撤销上一步：队列里有就先撤队列，没有就撤最近一条已保存的修订 */
@@ -781,10 +841,12 @@ export default function MapView() {
     }
   };
 
-  // ---- 开发者模式：框选一批点 ----
+  // ---- 开发者模式：框选一批点 / 一批楼 ----
   useEffect(() => {
     const m = map.current;
-    if (!m || !mapReady || !devMode || devTab !== "place" || !devBoxOn) return;
+    const boxing = devTab === "place" ? devBoxOn : devTab === "building" ? bldBoxOn : false;
+    if (!m || !mapReady || !devMode || !boxing) return;
+    const onlyBuilding = devTab === "building";
     const canvas = m.getCanvas();
     m.dragPan.disable();
     canvas.style.cursor = "crosshair";
@@ -834,17 +896,25 @@ export default function MapView() {
         [Math.min(startPoint.x, e.point.x), Math.min(startPoint.y, e.point.y)],
         [Math.max(startPoint.x, e.point.x), Math.max(startPoint.y, e.point.y)],
       ];
-      // 框选只选「点」：楼是面，误框一栋就删掉半片校园，所以固定只查点位图层。
-      const hits = m.queryRenderedFeatures(box, { layers: ["pois-circle"] });
+      // 地点页只框「点」；建筑页只框「楼」——两个页各管一类，免得误删。
+      const hits = m.queryRenderedFeatures(box, {
+        layers: onlyBuilding ? ["buildings-fill"] : ["pois-circle"],
+      });
       const picked = new Map<string, { id: string; name: string }>();
       for (const f of hits) {
         const props = f.properties as Record<string, unknown>;
         const id = String(props.id ?? "");
-        if (!id) continue;
+        if (!id || id === CAMPUS_OUTLINE_ID) continue;
+        if (!onlyBuilding && props.dupOfBuilding) continue;
         picked.set(id, { id, name: String(props.name ?? "") });
       }
-      setDevMulti([...picked.values()]);
-      setDevMsg(picked.size ? `框到 ${picked.size} 个点，选隐藏或删除，会进待保存队列` : "框里没有点");
+      if (onlyBuilding) {
+        setBldMulti([...picked.values()]);
+        setDevMsg(picked.size ? `框到 ${picked.size} 栋楼，可以统一起一个名字` : "框里没有楼");
+      } else {
+        setDevMulti([...picked.values()]);
+        setDevMsg(picked.size ? `框到 ${picked.size} 个点，选隐藏或删除，会进待保存队列` : "框里没有点");
+      }
     };
 
     m.on("mousedown", onDown);
@@ -857,7 +927,7 @@ export default function MapView() {
       m.dragPan.enable();
       canvas.style.cursor = "";
     };
-  }, [devMode, devTab, devBoxOn, mapReady]);
+  }, [devMode, devTab, devBoxOn, bldBoxOn, mapReady]);
 
   // ---- 开发者模式：选中的点可以直接在地图上拖 ----
   useEffect(() => {
@@ -1457,11 +1527,12 @@ export default function MapView() {
             {[
               ["cut", `裁剪${devWhere?.saved ? ` ${devWhere.saved}` : ""}`],
               ["place", `地点${devEdits.length ? ` ${devEdits.length}` : ""}`],
+              ["building", "建筑"],
               ["label", "显示"],
             ].map(([key, label]) => (
               <button
                 key={key}
-                onClick={() => setDevTab(key as "cut" | "place" | "label")}
+                onClick={() => setDevTab(key as "cut" | "place" | "building" | "label")}
                 className={`rounded-md px-sm py-xs text-xs ${
                   devTab === key ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
                 }`}
@@ -1509,8 +1580,7 @@ export default function MapView() {
           {devTab === "place" && (
             <>
               <p className="px-sm text-sm leading-relaxed">
-                点地图上任意一个点或楼，改完点一次「保存」：名字、归类、所属、备注一起提交。写进 campus/edits.yaml，重建后生效。
-                要一次处理一批点，就用下面的「框选多个点」。
+                这一页只管「点」：充电桩、快递点、校车站、打印店、店门口这类单点。楼在旁边的「建筑」页。
               </p>
               <div className="flex items-center gap-sm px-sm pt-xs">
                 <button
@@ -1526,6 +1596,7 @@ export default function MapView() {
                   {devBoxOn ? "框选中：在地图上拖一个矩形" : "框选多个点"}
                 </button>
               </div>
+
               <div className="mt-sm border-t border-text/10 px-sm pt-sm">
                 <div className="flex items-center gap-sm">
                   <button
@@ -1595,17 +1666,7 @@ export default function MapView() {
                   </div>
                 )}
               </div>
-              <div className="mt-xs flex items-center gap-sm px-sm">
-                <button
-                  onClick={() => setDevUnnamed((v) => !v)}
-                  className={`rounded-md px-sm py-xs text-xs ${
-                    devUnnamed ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
-                  }`}
-                >
-                  {devUnnamed ? "只看无名楼（开）" : "只看无名楼"}
-                </button>
-                <span className="text-xs text-text/45">补名字时用，有名字的先藏起来</span>
-              </div>
+
               {devMulti.length > 0 && (
                 <div className="mt-xs rounded-lg bg-text/[0.03] px-sm py-sm">
                   <p className="text-xs text-text/70">框到 {devMulti.length} 个点</p>
@@ -1628,11 +1689,12 @@ export default function MapView() {
                   </div>
                 </div>
               )}
-              {devSel ? (
+
+              {devSel && devSel.type === "place" ? (
                 <div className="mt-sm px-sm">
                   <p className="text-xs text-text/50">
-                    {devSel.type === "place" ? "地点" : "建筑"}
-                    {devSel.category && ` · ${devSel.category}`} · id {devSel.id || "（无）"}
+                    地点{devSel.category && ` · ${POI_LABELS[devSel.category as PoiCategory] ?? devSel.category}`} · id{" "}
+                    {devSel.id || "（无）"}
                   </p>
                   <p className="pb-xs text-sm">现在叫「{devSel.name || "未命名"}」</p>
                   <div className="space-y-xs">
@@ -1642,30 +1704,24 @@ export default function MapView() {
                       placeholder="新名字（不改就留原样）"
                       className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
                     />
-                    <p className="pt-xs text-xs text-text/50">归类（决定地图上的颜色和图例）</p>
+                    <p className="pt-xs text-xs text-text/50">归类</p>
                     <div className="flex flex-wrap gap-xs">
-                      {CATEGORIES.map((c) => (
+                      {POI_CATEGORIES.map((c) => (
                         <button
                           key={c}
-                          onClick={() => setDevCat(c)}
+                          onClick={() => setDevPoiCat(c)}
                           className={`rounded-md px-xs py-xs text-xs ${
-                            devCat === c ? "bg-text text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                            devPoiCat === c ? "bg-text text-primary-fg" : "ring-1 ring-text/15 text-text/70"
                           }`}
                         >
-                          {CATEGORY_LABELS[c]}
+                          {POI_LABELS[c]}
                         </button>
                       ))}
                     </div>
                     <input
-                      value={devCollege}
-                      onChange={(ev) => setDevCollege(ev.target.value)}
-                      placeholder="所属院系 / 单位（可空）"
-                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
-                    />
-                    <input
                       value={devNote}
                       onChange={(ev) => setDevNote(ev.target.value)}
-                      placeholder="备注：这是什么、为什么这么归（可空）"
+                      placeholder="备注：具体情况（可空）"
                       className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
                     />
                   </div>
@@ -1674,7 +1730,7 @@ export default function MapView() {
                       位置
                       {devPos.from
                         ? ` · 现在 ${devPos.from[0].toFixed(5)}, ${devPos.from[1].toFixed(5)}`
-                        : " · 建筑是面，不做移动"}
+                        : ""}
                     </p>
                     {devPos.to && (
                       <p className="text-xs text-primary">
@@ -1682,9 +1738,7 @@ export default function MapView() {
                       </p>
                     )}
                     {devPos.from && (
-                      <p className="mt-xs text-xs text-text/60">
-                        地图上那个蓝点可以直接拖动；拖完点「保存」。
-                      </p>
+                      <p className="mt-xs text-xs text-text/60">地图上那个蓝点可以直接拖动；拖完点「保存」。</p>
                     )}
                   </div>
                   <button
@@ -1712,8 +1766,9 @@ export default function MapView() {
                   </div>
                 </div>
               ) : (
-                <p className="px-sm pt-sm text-xs text-text/50">还没选中，先在地图上点一下。</p>
+                <p className="px-sm pt-sm text-xs text-text/50">还没选中点，先在地图上点一下某个点。</p>
               )}
+
               {devEdits.length > 0 && (
                 <div className="mt-sm border-t border-text/10 pt-sm">
                   <p className="px-sm text-xs text-text/50">已做的修订 {devEdits.length} 条</p>
@@ -1752,6 +1807,181 @@ export default function MapView() {
             </>
           )}
 
+          {devTab === "building" && (
+            <>
+              <p className="px-sm text-sm leading-relaxed">
+                这一页只管「楼」：点轮廓选中一栋，或者框选一片建筑、统一起一个名字（大片建筑共用一个名字）。
+              </p>
+              <div className="flex items-center gap-sm px-sm pt-xs">
+                <button
+                  onClick={() => {
+                    setBldBoxOn((v) => !v);
+                    setBldMulti([]);
+                    setDevMsg(null);
+                  }}
+                  className={`rounded-md px-sm py-xs text-xs ${
+                    bldBoxOn ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                  }`}
+                >
+                  {bldBoxOn ? "框选中：在地图上拖一个矩形" : "框选多栋楼"}
+                </button>
+                <button
+                  onClick={() => setDevUnnamed((v) => !v)}
+                  className={`rounded-md px-sm py-xs text-xs ${
+                    devUnnamed ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                  }`}
+                >
+                  {devUnnamed ? "只看无名楼（开）" : "只看无名楼"}
+                </button>
+              </div>
+
+              {bldMulti.length > 0 && (
+                <div className="mt-sm rounded-lg bg-text/[0.03] px-sm py-sm">
+                  <p className="text-xs text-text/70">框到 {bldMulti.length} 栋楼</p>
+                  <p className="max-h-24 overflow-auto text-xs text-text/50">
+                    {bldMulti.map((b) => b.name || b.id).join("、")}
+                  </p>
+                  <div className="mt-xs space-y-xs">
+                    <input
+                      value={bldName}
+                      onChange={(ev) => setBldName(ev.target.value)}
+                      placeholder={`统一叫什么叫（如：韵苑学生公寓；留空则只改下面的属性）`}
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                    <div className="flex flex-wrap gap-xs">
+                      {CATEGORIES.map((c) => (
+                        <button
+                          key={c}
+                          onClick={() => setBldCat((v) => (v === c ? "" : c))}
+                          className={`rounded-md px-xs py-xs text-xs ${
+                            bldCat === c ? "bg-text text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                          }`}
+                        >
+                          {CATEGORY_LABELS[c]}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      value={bldCollege}
+                      onChange={(ev) => setBldCollege(ev.target.value)}
+                      placeholder="所属院系 / 单位（可空）"
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                    <input
+                      value={bldNote}
+                      onChange={(ev) => setBldNote(ev.target.value)}
+                      placeholder="备注（可空）"
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                    <button
+                      onClick={submitBuildingBatch}
+                      disabled={devBusy}
+                      className="w-full rounded-md bg-primary px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
+                    >
+                      把这 {bldMulti.length} 栋加进待保存
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {devSel && devSel.type === "building" ? (
+                <div className="mt-sm px-sm">
+                  <p className="text-xs text-text/50">
+                    建筑{devSel.category && ` · ${CATEGORY_LABELS[devSel.category as Category] ?? devSel.category}`} · id{" "}
+                    {devSel.id || "（无）"}
+                  </p>
+                  <p className="pb-xs text-sm">现在叫「{devSel.name || "未命名"}」</p>
+                  <div className="space-y-xs">
+                    <input
+                      value={devName}
+                      onChange={(ev) => setDevName(ev.target.value)}
+                      placeholder="新名字（不改就留原样）"
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                    <p className="pt-xs text-xs text-text/50">归类（决定地图上的颜色和图例）</p>
+                    <div className="flex flex-wrap gap-xs">
+                      {CATEGORIES.map((c) => (
+                        <button
+                          key={c}
+                          onClick={() => setDevCat(c)}
+                          className={`rounded-md px-xs py-xs text-xs ${
+                            devCat === c ? "bg-text text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                          }`}
+                        >
+                          {CATEGORY_LABELS[c]}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      value={devCollege}
+                      onChange={(ev) => setDevCollege(ev.target.value)}
+                      placeholder="所属院系 / 单位（可空）"
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                    <input
+                      value={devNote}
+                      onChange={(ev) => setDevNote(ev.target.value)}
+                      placeholder="备注：为什么这么归（可空）"
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                  </div>
+                  <button
+                    onClick={submitSave}
+                    disabled={devBusy}
+                    className="mt-sm w-full rounded-md bg-primary px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
+                  >
+                    保存
+                  </button>
+                  <div className="mt-xs flex items-center gap-sm">
+                    <span className="text-xs text-text/50">楼名从几级开始显示</span>
+                    {[14, 16, 18].map((tier) => (
+                      <button
+                        key={tier}
+                        disabled={!devSel.name}
+                        onClick={() => {
+                          const name = devSel.name.trim();
+                          if (!name) return;
+                          setDevQueue((q) => [
+                            ...q,
+                            {
+                              kind: "label",
+                              key: `label-${Date.now()}-${q.length}`,
+                              label: `${name} 的楼名从 ${tier} 级显示`,
+                              name,
+                              tier,
+                            },
+                          ]);
+                          setDevMsg(`已加入待保存：${name} 从 ${tier} 级显示`);
+                        }}
+                        className="rounded-md px-xs py-xs text-xs ring-1 ring-text/15 text-text/70 disabled:opacity-40"
+                      >
+                        {tier} 级
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-sm pt-sm">
+                    <button
+                      onClick={() => submitEdit("hide")}
+                      disabled={devBusy}
+                      className="flex-1 rounded-md px-sm py-sm text-sm ring-1 ring-text/15 disabled:opacity-40"
+                    >
+                      隐藏
+                    </button>
+                    <button
+                      onClick={() => submitEdit("delete")}
+                      disabled={devBusy}
+                      className="flex-1 rounded-md px-sm py-sm text-sm text-danger ring-1 ring-danger/40 disabled:opacity-40"
+                    >
+                      删除
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="px-sm pt-sm text-xs text-text/50">还没选中楼，先在地图上点一栋楼。</p>
+              )}
+            </>
+          )}
+
           {devTab === "label" && (
             <>
               <p className="px-sm text-sm leading-relaxed">
@@ -1766,7 +1996,7 @@ export default function MapView() {
               <div className="mt-sm border-t border-text/10 px-sm pt-sm">
                 <p className="text-xs text-text/60">
                   单栋调整
-                  {devSel?.name ? `「${devSel.name}」` : "（先在地点页选中一栋楼）"}
+                  {devSel?.name ? `「${devSel.name}」` : "（先在「建筑」页选中一栋楼）"}
                 </p>
                 <div className="mt-xs flex flex-wrap gap-xs">
                   {[14, 16, 18].map((tier) => (
