@@ -15,3 +15,7 @@ campus/osm.xml
 .idea/
 .vscode/
 tsconfig.tsbuildinfo
+# 运行时数据：地图上标的点（演示期间随时改、可删，不进 git）
+campus/annotations.json
+# annotations:export 的产物，人工确认后合并进 pois.yaml 再删
+campus/annotations.export.yaml

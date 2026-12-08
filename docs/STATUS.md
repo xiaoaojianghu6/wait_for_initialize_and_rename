@@ -17,8 +17,9 @@
 ## 二、当前能跑的
 
 一键起：`pnpm i && pnpm seed && pnpm demo`（seed 用仓库自带 OSM 离线快照，全程不联网；
-demo 起服务并打印三条演示深链）。本机服务 `pnpm dev --hostname 0.0.0.0 --port 3000`，
-手机同 Wi-Fi 访问 `http://<局域网IP>:3000`。
+demo 起服务并打印三条演示深链）。本机服务 `pnpm dev --hostname 0.0.0.0 --port 3100`
+（人和窗口占 3000，端口撞车时 demo 会自动往后找空闲端口，并靠 `/api/health` 确认
+「端口上跑的是不是本仓库的地利应用」，不会认错应用）。手机同 Wi-Fi 访问 `http://<局域网IP>:3100`。
 
 ### 地图页 `/`
 
@@ -31,6 +32,8 @@ demo 起服务并打印三条演示深链）。本机服务 `pnpm dev --hostname
 - **生活点图层**：停车 41 / 校门 23 / 充电 8 / 快递 16 / 校车 26 / 打印 13 等，
   自建条目全部带来源链接与可信度说明，点选弹卡
 - **标注系统闭环**：打点添加 → 列表查看 → 确认（+1）/ 删除，API 全 no-store
+- **标注导出**：`pnpm annotations:export` 把地图上标的点导成 `campus/annotations.export.yaml`
+  （pois.yaml 的 schema），确认后合并进 `campus/pois.yaml` 再重建，标注就能变成仓库数据
 - 鼠标经纬度读数（右下角），标注对照坐标用
 - 路网分两层：骑行可走画实线，只能步行画虚线
 - 校外遮罩盖住，镜头边界比校园大一圈
@@ -127,7 +130,8 @@ demo 起服务并打印三条演示深链）。本机服务 `pnpm dev --hostname
 
 - 标注权限：现在是匿名自报，接统一认证后换服务端身份
 - 标注类型扩展到路段和建筑，不只是点
-- 运行时标注存 `campus/annotations.json`（未进 git），演示后若要保留需导出合并进 yaml
+- 运行时标注存 `campus/annotations.json`（已进 .gitignore），要保留跑
+  `pnpm annotations:export` 导出、人工确认后合并进 `campus/pois.yaml`
 
 ### P2 其他
 

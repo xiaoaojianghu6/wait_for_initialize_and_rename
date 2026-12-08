@@ -51,11 +51,12 @@ product/       PRD；可选的流程图与原型图
 ```bash
 pnpm i          # 装依赖
 pnpm seed       # 离线构建校园数据（建筑/路网/地点/POI），核对关键数字
-pnpm demo       # 起开发服务器，打印三条演示深链（找充电/找教室/找快递）
+pnpm demo       # 起开发服务器（默认 3100，被占自动往后找），打印三条演示深链
+pnpm annotations:export  # 把地图上标的点导出成 yaml，确认后合并进 campus/pois.yaml
 ```
 
-访问 `http://localhost:3000`。手机同 Wi-Fi 用 `pnpm dev --hostname 0.0.0.0 --port 3000`
-后访问 `http://<局域网IP>:3000`。演示深链形如
+访问 `http://localhost:3100`。手机同 Wi-Fi 用 `pnpm dev --hostname 0.0.0.0 --port 3100`
+后访问 `http://<局域网IP>:3100`。演示深链形如
 `/?from=南大门&to=南二舍电动车充电棚`，打开即预设起终点并算路线。
 
 生产构建：`pnpm build && pnpm start`。
