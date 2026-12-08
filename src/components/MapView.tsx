@@ -344,7 +344,7 @@ export default function MapView() {
         for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
                           "buildings-label", "buildings-label-1", "buildings-label-2",
                           "ways-ride", "ways-foot",
-                          "pois-circle", "pois-label",
+                          "pois-circle", "pois-label", "groups-label",
                           "annotations-circle", "annotations-label"]) {
           if (m.getLayer(id)) m.moveLayer(id);
         }
