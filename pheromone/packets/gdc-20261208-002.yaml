@@ -1,0 +1,169 @@
+# 人和层产品目标决策上下文（与 003 协议自举包、001 地利包并行）。
+# 本包记录 william 批准的人和层重做决策；协议规则仍以 003 为准，地利决策仍以 001 为准。
+packet_id: "gdc-20261208-002"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-08T17:05:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "dsh"
+supersedes: null
+
+goal: "12-13 演示前把人和层做成可演示闭环：发条目、匹配逐条讲理由、申请对接、对方确认、才看到联系方式。组队场景做深（人数上限、满员下架、随机组队），自由文本走语义匹配，默认零依赖、离线、不产生费用。"
+
+decision:
+  what: "匹配打分重写。硬拦：方向相反、时间窗不重叠、种类不同、已过期、已满员、自己、已撮合或已交接。规则分：区域同加 8 跨区减 8 未知 0；种类以外的选项每项一致加 6 不一致减 6，最多两项；时间重合 0 到 6。语义分：自由文本加自我介绍的相似度乘 60，主导排序。排序分数降序、同分按 id 升序。删掉可达性打分，详细地点步行时间不计分，只在对接成功后作为信息展示。地点改用东区、中区、西区、南区、校外五个区域选项走规则匹配。语义通道默认 lexical（纯 TS 字符 n-gram 余弦，零依赖，界面标注词面相似）；可选 bge-small-zh（transformers.js 加 22.9MB int8 ONNX，模型从 ModelScope 下载）放在 .semantic 隔离目录，不进根 pnpm i，缺模型自动退回 lexical，golden test 只用 lexical。数据模型：Item 去掉 contact 与 reachState，加 area、randomOptIn、payload.peopleMax；新增 Profile 信息卡与 Interest 申请；存储迁到 data/（进 .gitignore），种子放 seed/。闭环：时间窗可输入、过期硬拦、状态 open 到 matched 到 handed_off、联系方式闸门、站内信箱轮询。组队做深：人数上限满员硬拦，界面只写已申请等待对方确认，随机组队双方勾选后直接配对。充电协调不做。"
+  why: "william 原话：详细地点为什么参与匹配打分？这本身就不合理，文本基本是唯一打分的模态，地点不就是文本吗？东区，西区等这就是选项，按照规则即可。现有实现里 UI 只发 placeName，placeId 恒为 null，reachState 恒 unknown，每条匹配白吃 R_REACH_UNKNOWN 减 15，A* 步行时间在实际使用中从不参与打分。语义方案 william 原话：没有轻量极快的小模型吗？我记得 Obsidian 里那个插件就是检索，完全不需要 ollama，不能直接调或者极轻量地做到吗？我们尽量不产生费用。场景 william 原话：充电做不了，组队先做，拉人看电影、参加活动、社团招人，场地预约转让，失物招领，都差不多没有啥区别，都可以做。"
+
+assumptions:
+  - id: "A1"
+    claim: "详细地点步行时间不参与打分；地点只用区域选项走规则匹配。"
+    status: "believed"
+  - id: "A2"
+    claim: "自由文本加自我介绍的语义分（上限 60）主导排序，规则分上限约 26。"
+    status: "believed"
+  - id: "A3"
+    claim: "词面相似（字符 n-gram 余弦）零依赖、离线、够演示用；界面如实标注它不是语义理解。"
+    status: "believed"
+  - id: "A4"
+    claim: "huggingface.co 从本机不可达，bge-small-zh-v1.5 的 ONNX 从 ModelScope 下载（约 22.9MB int8）。"
+    status: "believed"
+  - id: "A5"
+    claim: "重运行时（onnxruntime-node 解包约 301MB）不进根 pnpm i，只在 .semantic 隔离目录按需安装。"
+    status: "believed"
+  - id: "A6"
+    claim: "身份是演示级：浏览器本地 profileId 加演示身份切换，不接冰岩账号。"
+    status: "believed"
+  - id: "A7"
+    claim: "站内信箱靠轮询；平台通知只能给自己发，不做推送。"
+    status: "believed"
+  - id: "A8"
+    claim: "配对与撮合的状态机区分已申请与撮合成功，界面不写报名成功。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "详细地点步行时间参与匹配打分"
+    why_rejected: "william 否决：文本基本是唯一打分的模态，地点用区域选项按规则即可。"
+  - option: "Ollama 或付费 API 做语义匹配"
+    why_rejected: "william 要求尽量不产生费用、极轻量、不要 Ollama。"
+  - option: "把 @huggingface/transformers 放进根依赖"
+    why_rejected: "安装期拉原生二进制且体积大，破坏全新 clone 后三分钟出结果、不需要任何 API key 的成功标准。"
+  - option: "充电协调场景"
+    why_rejected: "william：充电做不了。"
+  - option: "用候选词表或 LLM 把自由文本映射成结构化再做规则匹配"
+    why_rejected: "PRD 硬约束：选项走规则、自由文本走语义，两条路并行不互转。"
+
+evidence:
+  files:
+    - path: "src/matching/engine.ts"
+      role: "exists"
+      note: "已重写：硬拦 + 区域/选项/时间规则分 + 文本相似分，可达性打分已删"
+    - path: "src/matching/zones.ts"
+      role: "exists"
+      note: "五个区域按校园实际分界划分（迎宾路、光谷大道、南北纬线）"
+    - path: "src/matching/semantic/lexical.ts"
+      role: "exists"
+      note: "零依赖词面相似，默认通道"
+    - path: "src/matching/golden.test.ts"
+      role: "exists"
+      note: "固定种子与时间下的结果快照，相同输入结果完全一致"
+    - path: "src/matching/profile.ts"
+      role: "exists"
+      note: "信息卡"
+    - path: "src/matching/interest.ts"
+      role: "exists"
+      note: "对接申请"
+    - path: "src/matching/store.ts"
+      role: "exists"
+      note: "data/ 下三个 JSON 的读写"
+    - path: "src/matching/service.ts"
+      role: "exists"
+      note: "接口与 demo 共用的业务逻辑：匹配、申请、确认、随机组队、信箱"
+    - path: "src/matching/views.ts"
+      role: "exists"
+      note: "页面与接口共用的视图类型"
+    - path: "src/app/api/match/route.ts"
+      role: "exists"
+      note: "已改为 matchFor 加语义通道，不再用 A* 步行分钟喂打分"
+    - path: "src/app/api/interests/route.ts"
+      role: "exists"
+      note: "站内信箱与申请"
+    - path: "src/app/match/page.tsx"
+      role: "exists"
+      note: "已重写：时间窗可输入、区域选项、联系方式闸门、信箱"
+    - path: "src/app/match/sections.tsx"
+      role: "exists"
+      note: "身份栏、信息卡、发布、我的条目、匹配结果、信箱"
+    - path: "seed/seed.ts"
+      role: "exists"
+      note: "8 张信息卡、21 条条目、2 条对接，时间相对 now 生成"
+    - path: "scripts/renhe/seed.ts"
+      role: "exists"
+      note: "pnpm renhe:seed；与地利的 pnpm seed（构建校园数据）同名冲突后改名"
+    - path: "scripts/renhe/demo.ts"
+      role: "exists"
+      note: "pnpm renhe:demo 无网络、无 API key 走通闭环，退出码 0；与地利的 pnpm demo（起服务打深链）同名冲突后改名"
+    - path: "scripts/setup-semantic.mjs"
+      role: "planned"
+      note: "可选：装 transformers.js 到 .semantic 并从 ModelScope 取模型"
+  commits: []
+  prs: []
+
+progress:
+  done:
+    - "william 批准人和层推进计划（范围四项全选：闭环、信息卡加随机组队、语义匹配、一个场景做深）"
+    - "蓝图 20261208-人和层闭环重做 已建并批准（7 节点）"
+    - "人和 worktree ../人和 就位，分支 feat/renhe 已快进到 feat/mvp-map 的 a7f6802"
+    - "数据模型与存储迁 data/（Item 去 contact 与 reachState，加 area、randomOptIn、peopleMax；新增 Profile 与 Interest）"
+    - "引擎重写：去可达性、区域规则、选项规则、时间重合、文本相似分、过期、满员、已撮合"
+    - "词面相似默认通道与 golden test、引擎测试、区域测试、闭环测试"
+    - "接口与 /match 页面闭环（信息卡、发布、匹配结果、信箱、联系方式闸门）"
+    - "组队做深与随机组队；seed 与 demo 脚本（与地利的 pnpm seed / pnpm demo 同名冲突，改名到 scripts/renhe/，命令是 pnpm renhe:seed 与 pnpm renhe:demo）"
+    - "浏览器走通闭环：匹配理由、申请、对方确认、联系方式解锁、随机组队、满员硬拦、发布表单"
+    - "文档口径修订：docs/STATUS.md、product/README.md、本地-不上传/调研/需求分析.md"
+  not_done:
+    - "可选的 bge-small-zh 通道（时间盒内做不完就只留 setup 脚本与文档说明）"
+    - "合入 feat/mvp-map 的 PR（合入方式待 william 定）"
+
+known_mismatches: []
+
+risks:
+  - "词面相似会把同词不同意的文本判成相似，界面必须如实标注它不是语义理解。"
+  - "随机组队会把联系方式直接给对方，勾选文案必须写清后果。"
+  - "两窗口共享 package.json、docs/STATUS.md、product/README.md，改前先看对方窗口是否已改。"
+  - "bge 可选通道依赖 ModelScope 可达与 Next 服务端运行时动态加载，时间盒内做不完就只保留 setup 脚本与文档说明。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/packets/gdc-20261208-002.yaml"
+    - "pheromone/leases.yaml"
+    - "docs/STATUS.md"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "引擎与页面里不应再出现可达性打分理由。"
+      check:
+        kind: "absent"
+        path: "src/matching"
+        pattern: "reachReason|R_REACH"
+    - assumption_id: "A5"
+      how: "根 package.json 不应依赖 transformers.js。"
+      check:
+        kind: "absent"
+        path: "package.json"
+        pattern: "@huggingface/transformers"
+    - assumption_id: "A3"
+      how: "匹配页应如实标注词面相似。"
+      check:
+        kind: "contains"
+        path: "src/app/match"
+        pattern: "词面相似"
+    - assumption_id: "A8"
+      how: "页面不应出现报名成功字样。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "报名成功"
+
+notes_for_humans: "人和产品包，与 003、001 并行。PR 目标分支 feat/mvp-map（合入方式待 william 定）。"

@@ -39,3 +39,21 @@ leases:
       - "src/bingyan/**"
     until: "2026-12-13T23:59:00+08:00"
     packet_id: "gdc-20261208-001"
+  - id: renhe-loop
+    holder: william
+    paths:
+      - "src/matching/**"
+      - "src/app/match/**"
+      - "src/app/api/items/**"
+      - "src/app/api/match/**"
+      - "src/app/api/profiles/**"
+      - "src/app/api/interests/**"
+      - "seed/**"
+      - "scripts/renhe/**"
+      - "scripts/setup-semantic.mjs"
+      - "package.json"
+      - ".gitignore"
+      - "docs/STATUS.md"
+      - "product/README.md"
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261208-002"
