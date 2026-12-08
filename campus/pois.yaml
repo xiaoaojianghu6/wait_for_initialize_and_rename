@@ -357,3 +357,80 @@ pois:
     offset: [-20, 0]
     note: 西十二楼内。2023年资料，待实地核实。
     source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+
+  # ---- 喻园教育超市（7 条）----
+  # 一手来源：总务后勤处《服务指南》https://hq.hust.edu.cn/syfw/fwzn.htm
+  #   同文另一版 https://hq.hust.edu.cn/info/1103/1522.htm （2022-06-16），逐店有地址、营业时间、电话。
+  # 店名体系只存在于后勤页面；Google Maps 上「百惠园超市」「韵苑超市」「华科喻园小区超市」
+  # 「喻园教工服务中心」等近似点经核对都错位（偏 700m / 出东区边界 800m / 纬度低 1.2km / 无店名佐证），未采用。
+  # 后勤《商业服务简介》称全校 9 家超市，比这里的 7 个店名多 2 家，差额待补。
+  - name: 喻园教育超市·韵苑店
+    category: shop
+    coords: [114.42651, 30.51674]
+    aliases: [教育超市韵苑店, 韵苑超市, 韵苑教育超市]
+    note: 官方地址「东校区韵苑学生公寓入口处」，7:30–22:30，电话 027-87792184。坐标取 OSM 韵苑学生服务中心，偏差约 50 米。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·喻园店
+    category: shop
+    coords: [114.4163, 30.5204]
+    aliases: [教育超市喻园店, 喻园教育超市]
+    note: 官方地址「喻园小区第一号楼 1-9 门面、第二号楼 1 号门面（绝望坡）」，7:30–22:00，电话 027-87559388。OSM 无喻园小区楼栋轮廓，坐标取自公开网页数据。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·粮油店
+    category: shop
+    coords: [114.40858, 30.51878]
+    aliases: [教育超市粮油店, 集贸市场粮油店]
+    note: 官方地址「集贸市场内」（北门在校医院南面），7:30–20:30，电话 027-87540443。OSM 无集贸市场轮廓，坐标为地块位置，待实地核实。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·东学店
+    category: shop
+    coords: [114.4136, 30.5131]
+    aliases: [教育超市东学店, 东学超市]
+    note: 官方地址「紫荆路与东三路交会处」，7:30–22:30，电话 027-87540909。坐标为按东三食堂与路口推算（100 米内），可信度低，待实地核实。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·西学店
+    category: shop
+    anchor: { name: 西学生超市 }
+    aliases: [教育超市西学店, 西学超市]
+    note: 官方地址「南一路与紫菘路交会处」，7:30–22:30，电话 027-87542237。OSM 已有「西学生超市」点位，互为印证。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·高层店
+    category: shop
+    anchor: { name: 高层小区1栋 }
+    offset: [0, -20]
+    aliases: [教育超市高层店, 高层超市]
+    note: 官方地址「高层小区与喻园路交会处」，7:30–22:00，电话 027-87557470。坐标取高层小区 1 栋南侧路口。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·百惠店
+    category: shop
+    anchor: { name: 紫菘公寓1栋 }
+    aliases: [教育超市百惠店, 百惠店超市]
+    note: 官方地址「紫菘学生公寓入口处」，7:30–22:30，电话 027-87556327。坐标取紫菘公寓 1 栋附近；与「百惠园」是否同一处待实地核实。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  # ---- 校车站点补遗（4 条）----
+  # 线路站序来自 H1；这四站的「站名 = 哪栋楼」用公开资料推定，写在 note 里。
+  # 院士楼仍无可靠坐标（众包说法与站序有约 1.2km 绕行矛盾），暂不落点。
+  - name: 校车·新国光
+    category: bus
+    anchor: { name: 新光电信息大楼 }
+    aliases: [新国光站]
+    note: 线路一经停（生命学院—新国光—东校区医院）。站名「新国光」推定为光电信息大楼（原武汉光电国家实验室，简称国光），站序与位置吻合；站牌具体位置待实地核实。
+    source: "H1 https://hq.hust.edu.cn/info/1061/1356.htm; 知乎「国光即武汉国家光电实验室」(2017-12-27); 央广网 光电信息大楼封顶 12 万 m² (2017-11-28)"
+  - name: 校车·菘邻里
+    category: bus
+    anchor: { name: 西区学生服务中心 }
+    aliases: [菘邻里站, 喻见·菘邻里]
+    note: 线路二经停。菘邻里是西区学生服务中心的正式命名（后勤征名公告 2022-09-30），两层商业体、二楼有书咖。
+    source: "H1 https://hq.hust.edu.cn/info/1061/1356.htm; https://hq.hust.edu.cn/info/1050/1711.htm (2022-09-30); https://hq.hust.edu.cn/info/1007/3629.htm (2024-12-27)"
+  - name: 校车·新博士生公寓
+    category: bus
+    coords: [114.41429, 30.51451]
+    aliases: [新博士生公寓站]
+    note: 线路三经停。指新博士生公寓 A、B 栋（二期，OSM 仍标 construction），非老博士生公寓 1-4 栋；站牌在「新博」楼下，具体楼面待实地核实。
+    source: "H1 https://hq.hust.edu.cn/info/1061/1356.htm; 2024 研究生新生入学须知住宿费表; 长江日报 2025-07-29 新博楼下地铁 3 号线站牌报道"
+  - name: 校车·学术八号楼
+    category: bus
+    anchor: { name: 八号楼 }
+    aliases: [学术八号楼站, 国际学术交流中心八号楼]
+    note: 线路三经停。学术交流服务中心的会议室分布在一、六、八号楼，八号楼即国际学术交流中心八号楼；站牌位置待实地核实。
+    source: "H1 https://hq.hust.edu.cn/info/1061/1356.htm; 学术交流服务中心订场信息 027-87540037"
