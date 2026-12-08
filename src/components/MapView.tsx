@@ -988,6 +988,14 @@ export default function MapView() {
     }
   }, []);
 
+  // ---- 搜索时把生活点的名字直接亮出来 ----
+  // 平时生活点 16 级才显示名字，但用户刚搜完「充电桩」，结果就在屏幕上却看不见名字很怪。
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady || !m.getLayer("pois-label")) return;
+    m.setLayerZoomRange("pois-label", results.length > 0 ? 0 : 16, 24);
+  }, [results.length, mapReady]);
+
   // ---- 分类筛选 ----
   useEffect(() => {
     const m = map.current;
