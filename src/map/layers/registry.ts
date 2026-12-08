@@ -16,6 +16,7 @@ import {
   type Category,
   type PoiCategory,
 } from "@/map/category";
+import { buildingFillFilter } from "./filters";
 
 export type LayerGroup = "campus" | "annotation" | "route";
 
@@ -56,10 +57,10 @@ export const POI_COLORS: Record<PoiCategory, string> = {
   canteen: colors.cat_canteen,
   entrance: colors.cat_other,
   bus: colors.cat_public,
-  gate: colors.text,
+  gate: colors.cat_teaching,
   shop: colors.cat_canteen,
   print: colors.cat_college,
-  other: colors.text,
+  other: colors.cat_staff,
 };
 
 const poiColorExpr = [
@@ -68,6 +69,34 @@ const poiColorExpr = [
   ...POI_CATEGORIES.flatMap((c) => [c, POI_COLORS[c]]),
   POI_COLORS.other,
 ] as unknown as string;
+
+/**
+ * 楼名三层：同一份建筑数据，按 labelTier 分成三个 symbol 图层，
+ * 分别在 14 / 16 / 18 级开始显示。名字密度靠 campus/labels.yaml 控制。
+ */
+const LABEL_TIERS = [14, 16, 18] as const;
+
+const LABEL_LAYERS: LayerSpecification[] = LABEL_TIERS.map((minzoom, tier) => ({
+  id: tier === 0 ? "buildings-label" : `buildings-label-${tier}`,
+  type: "symbol",
+  source: "buildings",
+  minzoom,
+  filter: ["==", ["get", "labelTier"], tier] as never,
+  layout: {
+    // 入了群组的楼显示群组名（labelName），没有就用自己的名字
+    "text-field": ["coalesce", ["get", "labelName"], ["get", "name"], ""] as never,
+    "text-font": ["Noto Sans Regular"],
+    "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 18, 14] as never,
+    "text-max-width": 8,
+    "text-allow-overlap": false,
+  },
+  paint: {
+    "text-color": colors.text,
+    "text-halo-color": colors.primary_fg,
+    "text-halo-width": 1.6,
+    "text-opacity": 0.85,
+  },
+})) as LayerSpecification[];
 
 /** 校园图层。数据来自 campus/*.json，由 scripts/build-campus.ts 生成 */
 export const CAMPUS_LAYERS: LayerSpec[] = [
@@ -93,13 +122,8 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         id: "buildings-fill",
         type: "fill",
         source: "buildings",
-        filter: [
-          "all",
-          ["!=", ["get", "area"], "ground"],
-          // relation/10717498 是整座校园的轮廓，不是楼。给它上色等于给全图上底色，
-          // 会把真正按类别着色的建筑盖成一片，所以只描边不填色。
-          ["!=", ["get", "id"], "relation/10717498"],
-        ],
+        // 校园轮廓从填色里排除，具体条件见 filters.ts
+        filter: buildingFillFilter(null) as never,
         paint: {
           // 按功能分类上色：宿舍暖黄、教学蓝、学院紫、食堂橙……
           "fill-color": categoryColorExpr as never,
@@ -116,25 +140,9 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 17, 1.4],
         },
       },
-      {
-        id: "buildings-label",
-        type: "symbol",
-        source: "buildings",
-        minzoom: 14,
-        layout: {
-          "text-field": ["coalesce", ["get", "name"], ""],
-          "text-font": ["Noto Sans Regular"],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 18, 14],
-          "text-max-width": 8,
-          "text-allow-overlap": false,
-        },
-        paint: {
-          "text-color": colors.text,
-          "text-halo-color": colors.primary_fg,
-          "text-halo-width": 1.6,
-          "text-opacity": 0.85,
-        },
-      },
+      // 楼名分三层画：labelTier 由 campus/labels.yaml 决定，14 / 16 / 18 级依次出现。
+      // 一个 symbol 图层没法按 zoom 做数据驱动过滤，所以同一份数据叠三层。
+      ...LABEL_LAYERS,
     ],
   },
   {
@@ -183,7 +191,12 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "circle",
         source: "pois",
         // 只画 POI 类别，建筑和道路不进这层
-        filter: ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+        filter: [
+          "all",
+          ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+          // 和楼同名的点不再画：楼本身已经把这件事说清楚了，多一个点看着像重复数据
+          ["!", ["has", "dupOfBuilding"]],
+        ] as never,
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 3, 17, 5.5, 19, 8],
           "circle-color": poiColorExpr as never,
@@ -197,7 +210,12 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "symbol",
         source: "pois",
         minzoom: 16,
-        filter: ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+        filter: [
+          "all",
+          ["in", ["get", "category"], ["literal", [...POI_CATEGORIES]]],
+          // 和楼同名的点不再画：楼本身已经把这件事说清楚了，多一个点看着像重复数据
+          ["!", ["has", "dupOfBuilding"]],
+        ] as never,
         layout: {
           "text-field": ["get", "name"],
           "text-font": ["Noto Sans Regular"],
@@ -210,6 +228,35 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           "text-color": colors.text,
           "text-halo-color": colors.primary_fg,
           "text-halo-width": 1.6,
+        },
+      },
+    ],
+  },
+  {
+    id: "groups",
+    label: "群组名",
+    group: "campus",
+    defaultVisible: true,
+    dataUrl: "/api/group-labels",
+    layers: [
+      {
+        id: "groups-label",
+        type: "symbol",
+        source: "groups",
+        minzoom: 14,
+        layout: {
+          // 一个点就是一个群组名，点落在这一片楼的几何中心
+          "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 14, 11, 18, 15] as never,
+          "text-max-width": 8,
+          "text-allow-overlap": false,
+        },
+        paint: {
+          "text-color": colors.text,
+          "text-halo-color": colors.primary_fg,
+          "text-halo-width": 1.8,
+          "text-opacity": 0.9,
         },
       },
     ],

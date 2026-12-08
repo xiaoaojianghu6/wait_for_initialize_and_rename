@@ -1,5 +1,8 @@
 /**
- * pnpm seed —— 把校园数据准备到能跑的状态。
+ * pnpm seed —— 把演示需要的数据准备到能跑的状态：校园数据 + 人和层的演示条目。
+ *
+ * 人和的 data/ 进 .gitignore（里面有联系方式，不进仓库），所以换一个 checkout
+ * 之后必须重新种一遍，否则 /match 是空的——这一步就替你做。
  *
  * 数据源优先级：campus/osm.xml.gz（仓库自带离线快照）→ campus/osm.xml → 联网拉取。
  * 有快照时全程离线，不需要 Overpass（2026-12-07 实测镜像全挂）。
@@ -22,7 +25,7 @@ execFileSync("pnpm", ["tokens:gen"], { cwd: root, stdio: "inherit" });
 execFileSync("pnpm", ["campus:build"], { cwd: root, stdio: "inherit" });
 
 // 核对产出：缺文件或数字明显不对就报错，别让 demo 带着坏数据起跑
-const need = ["graph.json", "places.json", "buildings.json", "boundary.json"];
+const need = ["graph.json", "places.json", "buildings.json", "boundary.json", "group-labels.json"];
 for (const f of need) {
   if (!existsSync(join(root, "campus", f))) {
     console.error(`seed: 缺少 campus/${f}`);
@@ -42,3 +45,6 @@ if (named < 300 || places.length < 500) {
   console.error("seed: 数字明显偏少，数据可能没构建全，检查上面的构建日志");
   process.exit(1);
 }
+
+// 人和层的演示条目：data/ 不进仓库，新 checkout 里是空的，必须种
+execFileSync("pnpm", ["renhe:seed"], { cwd: root, stdio: "inherit" });
