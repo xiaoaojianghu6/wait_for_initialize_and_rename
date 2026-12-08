@@ -15,7 +15,13 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
 import { CATEGORIES, categorize, poiFromTags, type Category } from "../src/map/category";
-import { parseLabelsConfig, tierForBuilding, priorityFor, ringAreaM2 } from "../src/map/labels";
+import {
+  LABEL_MIN_ZOOM,
+  parseLabelsConfig,
+  tierForBuilding,
+  priorityFor,
+  ringAreaM2,
+} from "../src/map/labels";
 import { deleteScope } from "../src/map/dev/edits";
 import { POI_LABELS } from "../src/map/category";
 import polygonClipping from "polygon-clipping";
@@ -1175,7 +1181,7 @@ async function main() {
     });
     for (const v of list) {
       const bp = v.b.properties as unknown as BuildingProps;
-      bp.labelTier = 99; // 99 不落在 14/16/18 任何一层，等于不画字
+      bp.labelTier = 99; // 99 不落在任何一个缩放档里，等于不画字
       groupedHidden++;
     }
   }
@@ -1293,12 +1299,13 @@ async function main() {
   }
   const tierCount = new Map<number, number>();
   for (const b of buildings) {
-    const t = (b.properties as unknown as BuildingProps).labelTier ?? 2;
+    const t = (b.properties as unknown as BuildingProps).labelTier ?? 3;
     tierCount.set(t, (tierCount.get(t) ?? 0) + 1);
   }
-  console.log(
-    `楼名层级：14 级 ${tierCount.get(0) ?? 0} 栋，16 级 ${tierCount.get(1) ?? 0} 栋，18 级 ${tierCount.get(2) ?? 0} 栋，同名不重复画 ${tierCount.get(99) ?? 0} 栋`,
-  );
+  const tierLine = (Object.keys(LABEL_MIN_ZOOM) as unknown as (keyof typeof LABEL_MIN_ZOOM)[])
+    .map((k) => `${LABEL_MIN_ZOOM[k]} 级 ${tierCount.get(Number(k)) ?? 0} 栋`)
+    .join("，");
+  console.log(`楼名层级：${tierLine}，同名/同组不重复画 ${tierCount.get(99) ?? 0} 栋`);
   console.log(`\n写入 campus/graph.json、places.json、buildings.json`);
 }
 

@@ -1,43 +1,64 @@
 /**
  * 楼名分层：名字太多会把地图糊住，所以按类别决定什么时候出现。
- * 这里锁住三件事：默认层级、单栋覆盖、无名楼栋一律压到最后。
+ * 这里锁住四档阶梯（13/15/17/19）、单栋覆盖、无名楼栋一律压到最后。
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  LABEL_MIN_ZOOM,
+  LABEL_STEPS,
+  LAST_TIER,
   labelTierFor,
   parseLabelsConfig,
   tierForBuilding,
+  tierIndexForZoom,
   DEFAULT_LABELS,
   pickGroupOwner,
   priorityFor,
   ringAreaM2,
 } from "./labels";
 
-test("默认层级：教学一进来就有，体育放大一些，其他最后", () => {
+test("四档阶梯：13 / 15 / 17 / 19，一档一个 minzoom", () => {
+  assert.deepEqual([...LABEL_STEPS], [13, 15, 17, 19]);
+  assert.deepEqual([LABEL_MIN_ZOOM[0], LABEL_MIN_ZOOM[1], LABEL_MIN_ZOOM[2], LABEL_MIN_ZOOM[3]], [13, 15, 17, 19]);
+  assert.equal(LAST_TIER, 3);
+});
+
+test("默认层级：教学楼一进来就有，食堂宿舍第二档，教职工住宅第三档，其他最后", () => {
   assert.equal(labelTierFor("teaching", true), 0);
-  assert.equal(labelTierFor("canteen", true), 0);
-  assert.equal(labelTierFor("dorm", true), 0);
+  assert.equal(labelTierFor("college", true), 0);
+  assert.equal(labelTierFor("public", true), 0);
+  assert.equal(labelTierFor("canteen", true), 1);
+  assert.equal(labelTierFor("dorm", true), 1);
   assert.equal(labelTierFor("sports", true), 1);
-  assert.equal(labelTierFor("staff", true), 1);
-  assert.equal(labelTierFor("other", true), 2);
+  assert.equal(labelTierFor("staff", true), 2);
+  assert.equal(labelTierFor("other", true), 3);
 });
 
 test("没名字的楼一律最后，不管什么类别", () => {
-  assert.equal(labelTierFor("teaching", false), 2);
-  assert.equal(labelTierFor("sports", false), 2);
+  assert.equal(labelTierFor("teaching", false), LAST_TIER);
+  assert.equal(labelTierFor("sports", false), LAST_TIER);
 });
 
 test("单栋覆盖优先于类别", () => {
-  const cfg = parseLabelsConfig({ overrides: { 光谷体育馆: 14 } });
+  const cfg = parseLabelsConfig({ overrides: { 光谷体育馆: 13 } });
   assert.equal(tierForBuilding("光谷体育馆", "sports", cfg), 0);
   assert.equal(tierForBuilding("球类馆", "sports", cfg), 1);
 });
 
+test("旧的 14/16/18 覆盖值还能读，落到最近的档", () => {
+  assert.equal(tierIndexForZoom(13), 0);
+  assert.equal(tierIndexForZoom(14), 1); // 14 落在 13 之后、15 之前 → 第二档
+  assert.equal(tierIndexForZoom(16), 2);
+  assert.equal(tierIndexForZoom(18), 3);
+  assert.equal(tierIndexForZoom(25), LAST_TIER);
+});
+
 test("yaml 里漏掉的类别沿用默认，不会漏成不显示", () => {
-  const cfg = parseLabelsConfig({ tiers: [{ zoom: 14, categories: ["canteen"] }] });
+  const cfg = parseLabelsConfig({ tiers: [{ zoom: 13, categories: ["canteen"] }] });
   assert.deepEqual(cfg.tiers[0], ["canteen", ...DEFAULT_LABELS.tiers[0].filter((c) => c !== "canteen")]);
   assert.ok(cfg.tiers[1].includes("sports"));
+  assert.ok(cfg.tiers[3].includes("other"));
 });
 
 test("坏输入不炸：null、字符串、非法 zoom 都能收住", () => {
@@ -46,7 +67,7 @@ test("坏输入不炸：null、字符串、非法 zoom 都能收住", () => {
     assert.equal(cfg.tiers[0].length > 0, true);
   }
   const cfg = parseLabelsConfig({ tiers: [{ zoom: 999, categories: ["other"] }] });
-  assert.ok(cfg.tiers[2].includes("other"));
+  assert.ok(cfg.tiers[3].includes("other"));
 });
 
 test("同名一片里选离重心最近的一栋显示名字", () => {

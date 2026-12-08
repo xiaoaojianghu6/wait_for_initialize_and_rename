@@ -16,6 +16,7 @@ import { CATEGORIES, POI_CATEGORIES, type Category, type PoiCategory } from "@/m
 import { colors } from "@/styles/tokens";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
 import { cutRegion, type LngLat } from "@/map/dev/cut";
+import { LABEL_MIN_ZOOM, LABEL_STEPS, tierIndexForZoom, type LabelTier } from "@/map/labels";
 import {
   loadMyCar,
   saveMyCar,
@@ -367,7 +368,7 @@ export default function MapView() {
         });
         // 校内图层必须盖在遮罩之上。
         for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
-                          "buildings-label", "buildings-label-1", "buildings-label-2",
+                          "buildings-label", "buildings-label-1", "buildings-label-2", "buildings-label-3",
                           "ways-ride", "ways-foot",
                           "pois-circle", "pois-label", "groups-label",
                           "annotations-circle", "annotations-label"]) {
@@ -942,7 +943,7 @@ export default function MapView() {
             id: String(p.id ?? ""),
             name: String(p.name ?? ""),
             category: ((p.category as Category) ?? "other") as Category,
-            tier: Number(p.labelTier ?? 2),
+            tier: Number(p.labelTier ?? 3),
             group: (p.groupName as string) ?? null,
             college: tags.college ?? "",
             note: (p.note as string) ?? "",
@@ -972,9 +973,9 @@ export default function MapView() {
         {
           kind: "label",
           key: `label:${name}`,
-          label: `${name}：${tier === null ? "按类别" : `${tier} 级出现`}`,
+          label: `${name}：${tier === null ? "按类别" : `${LABEL_MIN_ZOOM[tier as LabelTier]} 级出现`}`,
           name,
-          tier,
+          tier: tier === null ? null : LABEL_MIN_ZOOM[tier as LabelTier],
         },
       ];
     });
@@ -1039,7 +1040,9 @@ export default function MapView() {
 
   /** 待保存里的层级改动，覆盖列表上显示的层级 */
   const pendingLabelTier = new Map<string, number | null>();
-  for (const q of devQueue) if (q.kind === "label") pendingLabelTier.set(q.name, q.tier);
+  for (const q of devQueue)
+    if (q.kind === "label")
+      pendingLabelTier.set(q.name, q.tier === null ? null : tierIndexForZoom(q.tier));
 
   const formVisible = formRows
     .filter((r) => {
@@ -1316,8 +1319,8 @@ export default function MapView() {
     };
     // 楼体与楼名按类过滤；所有分支都带着「排除校园轮廓」，见 layers/filters.ts
     setF("buildings-fill", withUnnamedOnly(buildingFillFilter(catFilter), devUnnamed));
-    // 楼名有三层（14/16/18 级），过滤时要把层级条件一起带上，否则分类筛选会把层级冲掉
-    ([0, 1, 2] as const).forEach((tier) => {
+    // 楼名分四层（13/15/17/19 级），过滤时要把层级条件一起带上，否则分类筛选会把层级冲掉
+    LABEL_STEPS.forEach((_zoom, tier) => {
       const id = tier === 0 ? "buildings-label" : `buildings-label-${tier}`;
       setF(id, withUnnamedOnly(buildingLabelFilter(tier, catFilter), devUnnamed));
     });
@@ -2207,9 +2210,9 @@ export default function MapView() {
                   </button>
                   <div className="mt-xs flex items-center gap-sm">
                     <span className="text-xs text-text/50">楼名从几级开始显示</span>
-                    {[14, 16, 18].map((tier) => (
+                    {LABEL_STEPS.map((zoom, tier) => (
                       <button
-                        key={tier}
+                        key={zoom}
                         disabled={!devSel.name}
                         onClick={() => {
                           const name = devSel.name.trim();
@@ -2219,16 +2222,16 @@ export default function MapView() {
                             {
                               kind: "label",
                               key: `label-${Date.now()}-${q.length}`,
-                              label: `${name} 的楼名从 ${tier} 级显示`,
+                              label: `${name} 的楼名从 ${zoom} 级显示`,
                               name,
-                              tier,
+                              tier: zoom,
                             },
                           ]);
-                          setDevMsg(`已加入待保存：${name} 从 ${tier} 级显示`);
+                          setDevMsg(`已加入待保存：${name} 从 ${zoom} 级显示`);
                         }}
                         className="rounded-md px-xs py-xs text-xs ring-1 ring-text/15 text-text/70 disabled:opacity-40"
                       >
-                        {tier} 级
+                        {zoom} 级
                       </button>
                     ))}
                   </div>
@@ -2258,13 +2261,14 @@ export default function MapView() {
           {devTab === "label" && (
             <>
               <p className="px-sm text-sm leading-relaxed">
-                楼名什么时候出现，写在 campus/labels.yaml：哪一类在 14 / 16 / 18 级开始显示。
-                没名字的楼和「其他」压到最后，主要教学、食堂、宿舍一进来就有。
+                楼名什么时候出现，写在 campus/labels.yaml：哪一类在 13 / 15 / 17 / 19 级开始显示。
+                同一档里名字抢位置时按重要度排序，主要教学楼、学院楼先冒出来。
               </p>
               <ul className="mt-xs space-y-1 px-sm text-xs text-text/60">
-                <li>14 级：教学、学院、食堂、公共、宿舍（233 栋）</li>
-                <li>16 级：体育、教职工住宅（78 栋）</li>
-                <li>18 级：其他、所有没名字的（422 栋）</li>
+                <li>13 级：教学楼、学院楼、公共设施</li>
+                <li>15 级：食堂、宿舍、体育场馆</li>
+                <li>17 级：教职工住宅（喻园、高层小区）</li>
+                <li>19 级：其他、以及所有没名字的楼</li>
               </ul>
               <div className="mt-sm border-t border-text/10 px-sm pt-sm">
                 <p className="text-xs text-text/60">
@@ -2272,9 +2276,9 @@ export default function MapView() {
                   {devSel?.name ? `「${devSel.name}」` : "（先在「建筑」页选中一栋楼）"}
                 </p>
                 <div className="mt-xs flex flex-wrap gap-xs">
-                  {[14, 16, 18].map((tier) => (
+                  {LABEL_STEPS.map((zoom) => (
                     <button
-                      key={tier}
+                      key={zoom}
                       disabled={!devSel?.name}
                       onClick={() => {
                         const name = devSel?.name?.trim();
@@ -2283,17 +2287,17 @@ export default function MapView() {
                           ...q,
                           {
                             kind: "label",
-                            key: `label-${name}-${tier}-${Date.now()}`,
-                            label: `「${name}」楼名 ${tier} 级显示`,
+                            key: `label-${name}-${zoom}-${Date.now()}`,
+                            label: `「${name}」楼名 ${zoom} 级显示`,
                             name,
-                            tier,
+                            tier: zoom,
                           },
                         ]);
                         setDevMsg("已加入待保存");
                       }}
                       className="rounded-md px-sm py-xs text-xs ring-1 ring-text/15 text-text/70 disabled:opacity-40"
                     >
-                      {tier} 级
+                      {zoom} 级
                     </button>
                   ))}
                   <button
@@ -2457,9 +2461,7 @@ export default function MapView() {
               全部层级
             </button>
             {[
-              [0, "14 级"],
-              [1, "16 级"],
-              [2, "18 级"],
+              ...LABEL_STEPS.map((zoom, i) => [i, `${zoom} 级`]),
               [99, "不画"],
             ].map(([v, text]) => (
               <button
@@ -2513,7 +2515,11 @@ export default function MapView() {
               {formVisible.map((r) => {
                 const t = pendingLabelTier.has(r.name) ? pendingLabelTier.get(r.name) : r.tier;
                 const tierText =
-                  t === 99 ? "不画" : t === 0 ? "14 级" : t === 1 ? "16 级" : t === 2 ? "18 级" : "—";
+                  t === 99
+                    ? "不画"
+                    : t !== null && t !== undefined && t in LABEL_MIN_ZOOM
+                      ? `${LABEL_MIN_ZOOM[t as LabelTier]} 级`
+                      : "—";
                 const dirty = pendingLabelTier.has(r.name);
                 return (
                   <div
@@ -2536,11 +2542,7 @@ export default function MapView() {
                     <span className={`text-xs ${dirty ? "text-primary" : "text-text/60"}`}>{tierText}</span>
                     <span className="text-xs tabular-nums text-text/40">{r.priority}</span>
                     <span className="flex gap-xs">
-                      {[
-                        [0, "14"],
-                        [1, "16"],
-                        [2, "18"],
-                      ].map(([tier, text]) => (
+                      {LABEL_STEPS.map((zoom, tier) => [tier, String(zoom)]).map(([tier, text]) => (
                         <button
                           key={String(tier)}
                           onClick={(e) => {
