@@ -16,6 +16,7 @@ import {
   type Category,
   type PoiCategory,
 } from "@/map/category";
+import { buildingFillFilter } from "./filters";
 
 export type LayerGroup = "campus" | "annotation" | "route";
 
@@ -120,13 +121,8 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         id: "buildings-fill",
         type: "fill",
         source: "buildings",
-        filter: [
-          "all",
-          ["!=", ["get", "area"], "ground"],
-          // relation/10717498 是整座校园的轮廓，不是楼。给它上色等于给全图上底色，
-          // 会把真正按类别着色的建筑盖成一片，所以只描边不填色。
-          ["!=", ["get", "id"], "relation/10717498"],
-        ],
+        // 校园轮廓从填色里排除，具体条件见 filters.ts
+        filter: buildingFillFilter(null) as never,
         paint: {
           // 按功能分类上色：宿舍暖黄、教学蓝、学院紫、食堂橙……
           "fill-color": categoryColorExpr as never,
