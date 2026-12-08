@@ -15,12 +15,26 @@ export const card = "rounded-lg border border-text/10 bg-card";
 export const input =
   "w-full rounded-md border border-text/20 bg-card px-sm py-sm text-sm outline-none focus:border-primary";
 export const primaryBtn =
-  "w-full rounded-md bg-primary px-md py-sm text-sm font-medium text-primary-fg disabled:opacity-40";
+  "w-full rounded-md bg-primary px-md py-sm text-sm font-medium text-primary-fg transition-transform duration-150 active:scale-[0.98] disabled:opacity-40";
 export const ghostBtn =
-  "rounded-md border border-text/20 bg-card px-md py-sm text-sm disabled:opacity-40";
-export const hint = "text-xs text-text/60";
+  "rounded-md border border-text/20 bg-card px-md py-sm text-sm transition-transform duration-150 active:scale-[0.98] disabled:opacity-40";
+export const hint = "text-xs leading-4 text-text/60";
 /** 状态提示条：申请中、已同意、已婉拒等小标签用 */
-export const note = "rounded-md bg-text/5 px-sm py-sm text-xs text-text/70";
+export const note = "rounded-md bg-text/5 px-sm py-sm text-xs leading-4 text-text/70";
+
+/**
+ * 字号只有四档，字重只用 400/500：层级靠「字号 + 字重 + 颜色」一起区分。
+ * 20 页标题、16 人名和卡标题、14 正文、12 说明与标签。
+ */
+export const typeScale = {
+  title: "text-xl font-medium leading-tight",
+  name: "text-base font-medium leading-snug",
+  body: "text-sm leading-relaxed",
+  meta: "text-xs leading-4 text-text/60",
+};
+
+/** 小标签：圆角 8、内边距 4×8、12 号字。只用中性灰，颜色留给头像 */
+export const tag = "rounded-md bg-text/5 px-sm py-xs text-xs leading-4 text-text/70";
 
 /* ---------- 图标：线性图标，描边跟随文字颜色 ---------- */
 
@@ -29,6 +43,7 @@ export type IconName =
   | "plus"
   | "pencil"
   | "inbox"
+  | "chat"
   | "check"
   | "clock"
   | "pin"
@@ -43,6 +58,7 @@ const PATHS: Record<IconName, string> = {
   plus: "M12 5v14M5 12h14",
   pencil: "M4 20h4L19 9l-4-4L4 16v4z",
   inbox: "M3 13l3-8h12l3 8v6H3v-6zM3 13h5l1 3h6l1-3h5",
+  chat: "M4 5h16v11H10l-6 4V5z",
   check: "M5 12.5l4.5 4.5L19 7.5",
   clock: "M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
   pin: "M12 21s-6-5.3-6-10a6 6 0 1112 0c0 4.7-6 10-6 10zM12 13a2 2 0 100-4 2 2 0 000 4z",
@@ -60,7 +76,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.6}
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -92,20 +108,23 @@ export function Avatar({
   id,
   name,
   size = "md",
+  ring = "ring-2 ring-surface",
 }: {
   id: string;
   name: string;
   size?: "sm" | "md" | "lg";
+  /** 描边颜色：卡片里用页面底色挖出一圈，首屏大头像用卡白 */
+  ring?: string;
 }) {
   const sizes = {
     sm: "h-8 w-8 text-xs",
     md: "h-10 w-10 text-sm",
-    lg: "h-16 w-16 text-2xl",
+    lg: "h-16 w-16 text-xl",
   };
   const initial = Array.from(name.trim())[0] ?? "?";
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full font-medium text-text ${sizes[size]} ${tintOf(id)}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-medium text-text ${sizes[size]} ${ring} ${tintOf(id)}`}
       aria-hidden="true"
     >
       {initial}
@@ -134,7 +153,7 @@ export function TopBar({
       >
         <Icon name="back" />
       </button>
-      <h1 className="min-w-0 flex-1 truncate text-base font-medium">{title}</h1>
+      <h1 className={`min-w-0 flex-1 truncate ${typeScale.title}`}>{title}</h1>
       {action}
     </header>
   );
@@ -216,7 +235,7 @@ export function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`rounded-full border px-sm py-xs text-xs ${
+      className={`rounded-md border px-sm py-xs text-xs transition-colors ${
         on ? "border-primary bg-primary text-primary-fg" : "border-text/20 bg-card text-text"
       }`}
     >
@@ -238,8 +257,8 @@ export function Empty({
 }) {
   return (
     <div className={`${card} px-md py-lg text-center`}>
-      <p className="text-sm font-medium">{title}</p>
-      <p className="mt-xs text-xs text-text/60">{detail}</p>
+      <p className={typeScale.name}>{title}</p>
+      <p className={`mt-xs ${typeScale.meta}`}>{detail}</p>
       {action && <div className="mt-md">{action}</div>}
     </div>
   );
