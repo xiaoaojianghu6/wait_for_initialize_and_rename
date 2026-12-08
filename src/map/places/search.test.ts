@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchPlaces, loadPlaces } from "./search";
+import { searchPlaces, loadPlaces, distanceMeters, normalize } from "./search";
 
 // 这些测试跑在仓库自带的 campus/places.json 上（构建产物已提交），
 // 等于把「数据 + 检索」一起当回归测：改了分类规则或标注，这里会先红。
@@ -66,4 +66,33 @@ test("地点 id 唯一，搜索不返回重复条目", () => {
   assert.equal(new Set(ids).size, ids.length, "places id 有重复");
   const hits = searchPlaces("楼", 100);
   assert.equal(new Set(hits.map((p) => p.id)).size, hits.length);
+});
+
+test("给参照点时返回直线距离，并按远近排序", () => {
+  const from = { lng: 114.40789, lat: 30.51055 }; // 南大门
+  const hits = searchPlaces("充电", 20, from);
+  assert.ok(hits.length > 0, "搜不到充电");
+  for (const h of hits) {
+    assert.equal(typeof h.meters, "number", `${h.name} 缺 meters`);
+    assert.ok((h.meters ?? 0) > 0);
+  }
+  const ms = hits.map((h) => h.meters ?? 0);
+  const sorted = [...ms].sort((a, b) => a - b);
+  assert.deepEqual(ms, sorted, "有参照点时没有整体按距离排序");
+});
+
+test("两点直线距离：南大门到东九楼约 1.5 公里内", () => {
+  const d = distanceMeters({ lng: 114.40789, lat: 30.51055 }, { lng: 114.41846, lat: 30.51257 });
+  assert.ok(d > 500 && d < 2000, `距离不像是校园内两点：${d}`);
+});
+
+test("口语问法削成地名：最近的充电桩、南大门在哪里", () => {
+  assert.equal(normalize("最近的充电桩"), "充电桩");
+  assert.equal(normalize("南大门在哪里"), "南大门");
+  assert.equal(normalize("请问图书馆怎么走"), "图书馆");
+  assert.equal(normalize("东九楼"), "东九楼", "不能把正常名字削坏");
+  assert.equal(normalize("西区停车棚充电点"), "西区停车棚充电点");
+  const hits = searchPlaces("最近的充电桩", 5, { lng: 114.40789, lat: 30.51055 });
+  assert.ok(hits.length > 0, "「最近的充电桩」应该搜得到");
+  assert.ok(hits.every((p) => p.name.includes("充电")), "结果应该是充电类");
 });
