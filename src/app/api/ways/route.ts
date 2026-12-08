@@ -9,8 +9,8 @@ import { loadGraph } from "@/map/graph/load";
  */
 export async function GET() {
   const { graph } = loadGraph();
-  // 只画两端都在校园内的边。跨边界的路留在图里供路由用，
-  // 但画出来会把校外的路网也染成校园色，镜头也会被带偏。
+  // 只画两端都在校园内的边。跨边界的路留在图里供路由用（校门口的路
+  // 要接上外面的路才不断），但画出来会把校外的路网也染成校园色。
   const features = graph.edges
     .filter(([, , , , campus]) => campus === 1)
     .map(([a, b, , mode]) => ({

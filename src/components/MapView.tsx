@@ -25,7 +25,6 @@ type Boundary = {
 };
 
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
-const SNAP_WARN = 80;
 
 function signedArea(ring: [number, number][]): number {
   let s = 0;
@@ -34,38 +33,7 @@ function signedArea(ring: [number, number][]): number {
   }
   return s / 2;
 }
-
-/**
- * 校外遮罩：把校园边界每一段向外拉成四边形条带，围成一圈填满。
- *
- * 不用「世界环挖洞」是因为 MapLibre 渲染超大带洞多边形时洞会失效，
- * 校外的中国地质大学、喻家湖照样露出来。条带都是简单四边形，不依赖洞的语义。
- */
-function buildMaskBands(ring: [number, number][]) {
-  const FAR = 12; // 向外拉多少度，远超视野范围
-  const features = [];
-  for (let i = 0; i + 1 < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[i + 1];
-    // 从边界线段向外（远离校园中心）延伸
-    const mid: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const out = (p: [number, number]): [number, number] => {
-      const dx = p[0] - mid[0];
-      const dy = p[1] - mid[1];
-      const len = Math.hypot(dx, dy) || 1;
-      return [p[0] + (dx / len) * FAR, p[1] + (dy / len) * FAR];
-    };
-    features.push({
-      type: "Feature" as const,
-      properties: {},
-      geometry: {
-        type: "Polygon" as const,
-        coordinates: [[a, b, out(b), out(a), a]],
-      },
-    });
-  }
-  return features;
-}
+const SNAP_WARN = 80;
 
 export default function MapView() {
   const container = useRef<HTMLDivElement>(null);
@@ -124,6 +92,8 @@ export default function MapView() {
           style: STYLE,
           center: [(bd.view[0] + bd.view[2]) / 2, (bd.view[1] + bd.view[3]) / 2],
           zoom: 15.4,
+          // 镜头边界比校园大一圈，边缘的建筑要能拖到屏幕中央才看得清。
+          // 校外内容靠遮罩盖住，不靠镜头出界。
           maxBounds: [w - bd.margin, s - bd.margin, e + bd.margin, n + bd.margin],
           attributionControl: false,
         });
@@ -200,17 +170,21 @@ export default function MapView() {
           },
         });
 
-        // 校外遮罩。
-        //
-        // 试过「世界环挖洞」：洞的环绕方向按 GeoJSON 规范设对了（外环逆时针、
-        // 洞顺时针），但 MapLibre 渲染超大带洞多边形时会把洞当独立多边形，
-        // 在地大位置渲染出 6 个要素——遮罩失效，校外的地大、喻家湖照样露出来。
-        //
-        // 换成把遮罩拆成一圈条带：绕着校园边界向外扩，填满四周但校园内是空的。
-        // 每条带都是简单四边形，不依赖洞的语义。
+        // 校外遮罩：整个世界减去校园，填成底色。
+        // 洞的环绕方向必须和外环相反，否则 MapLibre 会把洞当独立多边形。
+        const world: [number, number][] = [
+          [-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85],
+        ];
+        const hole = signedArea(world) > 0 === signedArea(bd.ring) > 0
+          ? [...bd.ring].reverse()
+          : bd.ring;
         m.addSource("mask", {
           type: "geojson",
-          data: { type: "FeatureCollection", features: buildMaskBands(bd.ring) },
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Polygon", coordinates: [world, hole] },
+          },
         });
         m.addLayer({
           id: "mask-fill",
@@ -218,8 +192,7 @@ export default function MapView() {
           source: "mask",
           paint: { "fill-color": "#F7F8FA", "fill-opacity": 1 },
         });
-        // 关键：遮罩必须在校内图层之下。遮罩本来只该盖校外，
-        // 但它排在路网和建筑之后，会把校内内容一起盖掉。
+        // 校内图层必须盖在遮罩之上。
         for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
                           "buildings-label", "ways-ride", "ways-foot",
                           "annotations-circle", "annotations-label"]) {
