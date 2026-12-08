@@ -14,7 +14,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
-import { categorize, poiFromTags } from "../src/map/category";
+import { categorize, poiFromTags, type Category } from "../src/map/category";
+import { parseLabelsConfig, tierForBuilding } from "../src/map/labels";
 import polygonClipping from "polygon-clipping";
 import { cutRegion, subtractRegion, ringArea, type CutSegment, type LngLat } from "../src/map/dev/cut";
 
@@ -739,13 +740,11 @@ async function main() {
       if (!near) return;
       name = `${near}入口`;
     }
-    // 无名校门按坐标去重后编号，不然 23 个都叫「校门」没法选
+    // 无名校门不收录：编号出来的「校门（3）」既没法用也没法记，等实地拿到
+    // 真名或开发者模式里改名再加（campus/edits.yaml）。
     if (!tags.name && spec.category === "gate") {
-      const key = `${lng.toFixed(4)}|${lat.toFixed(4)}`;
-      const n = (gateSeen.get(key) ?? 0) + 1;
-      gateSeen.set(key, n);
-      if (n > 1) return;
-      name = `校门（${gateSeen.size}）`;
+      gateSeen.set("skipped", (gateSeen.get("skipped") ?? 0) + 1);
+      return;
     }
     const before = places.length;
     addPlace(name, spec.kind, lng, lat, { category: spec.category, source: "osm" });
@@ -818,6 +817,81 @@ async function main() {
     if (places.length > before) {
       curatedCount.set(p.category, (curatedCount.get(p.category) ?? 0) + 1);
     }
+  }
+
+  // ---- 人工修订单 ----
+  // campus/edits.yaml：开发者模式里改的名字、隐藏掉或删掉的点都落在这里。
+  // 每次构建重新应用，所以重跑 campus:build 不会把改动冲掉；
+  // 想撤销就删掉对应那条再重建。
+  type EditEntry = {
+    action: "rename" | "hide" | "delete";
+    target: { id?: number | string; name?: string };
+    to?: string;
+  };
+  type BuildingProps = {
+    id: string;
+    name: string | null;
+    kind: string;
+    area: string;
+    category: Category;
+    labelTier?: number;
+    aliases?: string[];
+    tags?: Record<string, string>;
+    note?: string;
+    source?: string;
+  };
+  const editsFile = join(root, "campus/edits.yaml");
+  const edits: EditEntry[] = existsSync(editsFile)
+    ? ((load(readFileSync(editsFile, "utf8")) as { edits?: EditEntry[] }).edits ?? [])
+    : [];
+  const editLog: string[] = [];
+  const editMiss: string[] = [];
+  const matches = (t: EditEntry["target"]) => {
+    const out: { kind: "place" | "building"; name: string; index: number }[] = [];
+    places.forEach((p, i) => {
+      const hit = t.id !== undefined ? String(p.id) === String(t.id) : p.name === t.name;
+      if (hit) out.push({ kind: "place", name: p.name, index: i });
+    });
+    buildings.forEach((b, i) => {
+      const bp = b.properties as unknown as BuildingProps;
+      const hit = t.id !== undefined ? bp.id === String(t.id) : bp.name === t.name;
+      if (hit) out.push({ kind: "building", name: bp.name ?? bp.id, index: i });
+    });
+    return out;
+  };
+  for (const e of edits) {
+    if (!e || !e.target) continue;
+    const hits = matches(e.target);
+    if (!hits.length) {
+      editMiss.push(`${e.action} ${e.target.id ?? e.target.name}`);
+      continue;
+    }
+    // 改名同时改到地点与同名建筑，搜索列表和地图文字才不会各说各话
+    for (const hit of hits) {
+      if (e.action === "rename") {
+        if (!e.to) continue;
+        if (hit.kind === "place") places[hit.index].name = e.to;
+        else (buildings[hit.index].properties as unknown as BuildingProps).name = e.to;
+        editLog.push(`改名 ${hit.name} → ${e.to}`);
+      } else {
+        // hide 与 delete 对输出没区别（都不出现在地图和搜索里），
+        // 分开记是为了以后能把 hide 的点再放出来
+        if (hit.kind === "place") places.splice(hit.index, 1);
+        else buildings.splice(hit.index, 1);
+        editLog.push(`${e.action === "hide" ? "隐藏" : "删除"} ${hit.name}`);
+      }
+    }
+  }
+
+  // ---- 楼名显示层级 ----
+  // campus/labels.yaml：哪类楼的名字在哪个缩放级别出现，写进 labelTier 供地图分层画。
+  const labelsFile = join(root, "campus/labels.yaml");
+  const labelsCfg = parseLabelsConfig(
+    existsSync(labelsFile) ? load(readFileSync(labelsFile, "utf8")) : null,
+  );
+  for (const b of buildings) {
+    const bp = b.properties as unknown as BuildingProps;
+    bp.labelTier = tierForBuilding(bp.name, bp.category, labelsCfg);
   }
 
   // ---- 写盘 ----
@@ -908,6 +982,22 @@ async function main() {
       for (const u of poiUnmatched) console.log(`    ${u}`);
     }
   }
+  if (edits.length) {
+    console.log(`人工修订 ${edits.length} 条，生效 ${editLog.length} 处：`);
+    for (const l of editLog) console.log(`  ${l}`);
+    if (editMiss.length) {
+      console.log(`⚠ 以下修订找不到目标，检查 edits.yaml 里的 id / name：`);
+      for (const m of editMiss) console.log(`    ${m}`);
+    }
+  }
+  const tierCount = new Map<number, number>();
+  for (const b of buildings) {
+    const t = (b.properties as unknown as BuildingProps).labelTier ?? 2;
+    tierCount.set(t, (tierCount.get(t) ?? 0) + 1);
+  }
+  console.log(
+    `楼名层级：14 级 ${tierCount.get(0) ?? 0} 栋，16 级 ${tierCount.get(1) ?? 0} 栋，18 级 ${tierCount.get(2) ?? 0} 栋`,
+  );
   console.log(`\n写入 campus/graph.json、places.json、buildings.json`);
 }
 
