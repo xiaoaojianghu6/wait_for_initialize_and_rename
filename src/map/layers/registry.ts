@@ -38,7 +38,12 @@ export const CATEGORY_COLORS: Record<Category, string> = Object.fromEntries(
   CATEGORIES.map((c) => [c, colors[`cat_${c}` as keyof typeof colors]]),
 ) as Record<Category, string>;
 
-/** 按 category 属性取色的 MapLibre 表达式，未命中归 other。 */
+/** 分类 → 描边令牌色。填色交代类别、描边负责把楼的轮廓钉出来。 */
+export const CATEGORY_LINES: Record<Category, string> = Object.fromEntries(
+  CATEGORIES.map((c) => [c, colors[`cat_${c}_line` as keyof typeof colors]]),
+) as Record<Category, string>;
+
+/** 按 category 属性取填色的 MapLibre 表达式，未命中归 other。 */
 const categoryColorExpr = [
   "match",
   ["get", "category"],
@@ -46,22 +51,30 @@ const categoryColorExpr = [
   CATEGORY_COLORS.other,
 ] as unknown as string;
 
+/** 按 category 属性取描边色的表达式 */
+const categoryLineExpr = [
+  "match",
+  ["get", "category"],
+  ...CATEGORIES.flatMap((c) => [c, CATEGORY_LINES[c]]),
+  CATEGORY_LINES.other,
+] as unknown as string;
+
 /**
- * POI 点色。不新增令牌，复用建筑分类色板：
- * 充电桩用主色（要找的东西）、快递/商店用食堂橙、校车用公共青、
- * 打印用学院紫、停车用教职工灰。图例和点色共用这一份。
+ * POI 点色：自带一套中饱和小圆，和建筑填色分开。
+ * 建筑是背景板（低饱和大面积），生活点是「要找的东西」（中饱和 + 白环 + 小面积），
+ * 之前的毛病是建筑淡得糊成一片、一个充电桩用主蓝反而最扎眼——这里把两者的层级反过来。
  */
 export const POI_COLORS: Record<PoiCategory, string> = {
-  parking: colors.cat_staff,
-  charging: colors.primary,
-  parcel: colors.cat_canteen,
-  canteen: colors.cat_canteen,
-  entrance: colors.cat_other,
-  bus: colors.cat_public,
-  gate: colors.cat_teaching,
-  shop: colors.cat_canteen,
-  print: colors.cat_college,
-  other: colors.cat_staff,
+  canteen: colors.poi_canteen,
+  shop: colors.poi_shop,
+  parcel: colors.poi_parcel,
+  print: colors.poi_print,
+  charging: colors.poi_charging,
+  bus: colors.poi_bus,
+  parking: colors.poi_parking,
+  gate: colors.poi_gate,
+  entrance: colors.poi_entrance,
+  other: colors.poi_other,
 };
 
 const poiColorExpr = [
@@ -139,9 +152,10 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "line",
         source: "buildings",
         paint: {
-          "line-color": colors.text,
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.3, 16, 0.55],
-          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 17, 1.4],
+          // 描边不只是勾线：浅色填充靠这条线把楼的轮廓钉出来，白楼才不会糊在底图上
+          "line-color": categoryLineExpr as never,
+          "line-opacity": 0.95,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 16, 1, 18, 1.4],
         },
       },
       // 楼名分四层画：labelTier 由 campus/labels.yaml 决定，13 / 15 / 17 / 19 级依次出现。
@@ -202,11 +216,11 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           ["!", ["has", "dupOfBuilding"]],
         ] as never,
         paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 3, 17, 5.5, 19, 8],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 2.6, 17, 4.6, 19, 6.6],
           "circle-color": poiColorExpr as never,
           "circle-stroke-color": colors.primary_fg,
-          "circle-stroke-width": 1.5,
-          "circle-opacity": 0.95,
+          "circle-stroke-width": 2,
+          "circle-opacity": 0.92,
         },
       },
       {
