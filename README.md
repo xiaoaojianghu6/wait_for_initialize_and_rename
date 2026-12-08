@@ -1,7 +1,9 @@
 # 冰岩黑客松 · 华科校园地图（地利 + 人和）
 
 > 三人 × 本地 Agent × 同一 Git 仓。决策写成可检查的包，目录占用写在另一张短表上。  
-> 评委路径：本 README → `product/README.md`（PRD）→ `docs/STATUS.md`（现状）→ `law/INFOSEMON.md` → `pheromone/packets/`。
+> 演示脚本（当天按这个走）：[`docs/DEMO.md`](docs/DEMO.md)
+
+评委路径：本 README → `product/README.md`（PRD）→ `docs/STATUS.md`（现状）→ `law/INFOSEMON.md` → `pheromone/packets/`。
 
 ## 这是什么
 
