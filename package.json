@@ -12,7 +12,8 @@
     "campus:build": "tsx scripts/build-campus.ts",
     "tokens:gen": "tsx scripts/gen-tokens.ts",
     "seed": "tsx scripts/seed.ts",
-    "demo": "tsx scripts/demo.ts"
+    "demo": "tsx scripts/demo.ts",
+    "annotations:export": "tsx scripts/annotations-export.ts"
   },
   "dependencies": {
     "maplibre-gl": "^5.1.0",
