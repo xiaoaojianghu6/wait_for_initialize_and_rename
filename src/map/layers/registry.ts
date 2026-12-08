@@ -17,6 +17,7 @@ import {
   type PoiCategory,
 } from "@/map/category";
 import { buildingFillFilter } from "./filters";
+import { LABEL_STEPS } from "@/map/labels";
 
 export type LayerGroup = "campus" | "annotation" | "route";
 
@@ -71,10 +72,11 @@ const poiColorExpr = [
 ] as unknown as string;
 
 /**
- * 楼名三层：同一份建筑数据，按 labelTier 分成三个 symbol 图层，
- * 分别在 14 / 16 / 18 级开始显示。名字密度靠 campus/labels.yaml 控制。
+ * 楼名四层：同一份建筑数据，按 labelTier 分成四个 symbol 图层，
+ * 分别在 13 / 15 / 17 / 19 级开始显示（阶梯见 src/map/labels.ts 的 LABEL_STEPS，
+ * 类别怎么分档在 campus/labels.yaml）。名字密度靠这两处控制。
  */
-const LABEL_TIERS = [14, 16, 18] as const;
+const LABEL_TIERS = LABEL_STEPS;
 
 const LABEL_LAYERS: LayerSpecification[] = LABEL_TIERS.map((minzoom, tier) => ({
   id: tier === 0 ? "buildings-label" : `buildings-label-${tier}`,
@@ -142,8 +144,8 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 17, 1.4],
         },
       },
-      // 楼名分三层画：labelTier 由 campus/labels.yaml 决定，14 / 16 / 18 级依次出现。
-      // 一个 symbol 图层没法按 zoom 做数据驱动过滤，所以同一份数据叠三层。
+      // 楼名分四层画：labelTier 由 campus/labels.yaml 决定，13 / 15 / 17 / 19 级依次出现。
+      // 一个 symbol 图层没法按 zoom 做数据驱动过滤，所以同一份数据叠四层。
       ...LABEL_LAYERS,
     ],
   },
