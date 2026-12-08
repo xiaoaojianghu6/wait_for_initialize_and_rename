@@ -16,6 +16,7 @@ import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
 import { CATEGORIES, categorize, poiFromTags, type Category } from "../src/map/category";
 import { parseLabelsConfig, tierForBuilding } from "../src/map/labels";
+import { deleteScope } from "../src/map/dev/edits";
 import { POI_LABELS } from "../src/map/category";
 import polygonClipping from "polygon-clipping";
 import { cutRegion, subtractRegion, ringArea, type CutSegment, type LngLat } from "../src/map/dev/cut";
@@ -465,6 +466,8 @@ async function main() {
     source?: string;
     aliases?: string[];
     note?: string;
+    /** 这个点和某栋楼是同一个东西（同 id 或同名），地图上不再多画一个点 */
+    dupOfBuilding?: string;
   };
   const places: Place[] = [];
   const seen = new Set<string>();
@@ -829,7 +832,8 @@ async function main() {
   // 名字一改，同名的地点与建筑一起改——搜索列表和地图文字不能各说各话。
   type EditEntry = {
     action: "rename" | "hide" | "delete" | "set" | "add";
-    target: { id?: number | string; name?: string };
+    /** kind 只在隐藏/删除时有意义：point 只动点，building 只动楼，不给就按 id 形态猜 */
+    target: { id?: number | string; name?: string; kind?: "point" | "building" };
     /** add 用：新地点的坐标 [经度, 纬度]，名字写在 target.name */
     coords?: [number, number];
     to?: string;
@@ -987,16 +991,72 @@ async function main() {
       continue;
     }
 
-    // 隐藏与删除：从输出里去掉（地图与搜索都不再出现），分开记是为了以后能把隐藏的放回来
+    // 隐藏与删除：从输出里去掉（地图与搜索都不再出现）。
+    // 只删「点」时绝不能顺着名字把同名的楼一起删掉——楼是面、点是点，两个东西
+    // （之前一删就把「西二食堂」整栋楼删掉了）。
+    const idText = e.target.id === undefined ? "" : String(e.target.id);
+    const scope = deleteScope(e.target);
+
+    // 先把要删的楼挑出来，记下它们的 id，好把挂在楼上的同名点一并带走
+    const doomed = new Set<string>();
+    if (scope !== "point") {
+      for (const b of buildings) {
+        const bp = b.properties as unknown as BuildingProps;
+        const hit = idHit(bp.id) || (wantId === undefined && wantName !== undefined && bp.name === wantName);
+        if (hit) doomed.add(bp.id);
+      }
+    }
+
+    let removedPlaces = 0;
+    let removedBuildings = 0;
     for (let i = places.length - 1; i >= 0; i--) {
-      if (names.has(places[i].name) || idHit(places[i].id)) places.splice(i, 1);
+      const p = places[i];
+      const hit =
+        scope === "building"
+          ? !!p.dupOfBuilding && doomed.has(p.dupOfBuilding)
+          : idHit(p.id) ||
+            (wantId === undefined && wantName !== undefined && p.name === wantName) ||
+            (scope === "both" && !!p.dupOfBuilding && doomed.has(p.dupOfBuilding));
+      if (hit) {
+        places.splice(i, 1);
+        removedPlaces++;
+      }
     }
-    for (let i = buildings.length - 1; i >= 0; i--) {
-      const bp = buildings[i].properties as unknown as BuildingProps;
-      if ((bp.name && names.has(bp.name)) || idHit(bp.id)) buildings.splice(i, 1);
+    if (doomed.size) {
+      for (let i = buildings.length - 1; i >= 0; i--) {
+        const bp = buildings[i].properties as unknown as BuildingProps;
+        if (doomed.has(bp.id)) {
+          buildings.splice(i, 1);
+          removedBuildings++;
+        }
+      }
     }
-    editLog.push(`${e.action === "hide" ? "隐藏" : "删除"} ${[...names].join("、") || e.target.id}`);
+
+    editLog.push(
+      `${e.action === "hide" ? "隐藏" : "删除"} ${idText || wantName || ""}` +
+        `（点 ${removedPlaces} 个${removedBuildings ? `、楼 ${removedBuildings} 栋` : ""}` +
+        `${scope === "point" ? "，只动点" : ""}）`,
+    );
   }
+
+  // ---- 去掉和楼重复的点 ----
+  // 很多有名建筑同时也会被抓成一个地点（搜索要能用），但地图上再画一个点就成了
+  // 「楼上一个点、楼还是楼」，看着像重复数据，删的时候还容易连带删掉楼。
+  // 这里给这类点打个标记，地图图层会跳过它们，搜索照旧。
+  const buildingNames = new Map<string, string>();
+  for (const b of buildings) {
+    const bp = b.properties as unknown as BuildingProps;
+    if (bp.id === `relation/${BOUNDARY_RELATION}`) continue;
+    if (bp.name) buildingNames.set(bp.name, bp.id);
+  }
+  let dupPoints = 0;
+  for (const p of places) {
+    const hit = buildingNames.get(p.name);
+    if (!hit) continue;
+    p.dupOfBuilding = hit;
+    dupPoints++;
+  }
+  if (dupPoints) console.log(`与楼同名的点 ${dupPoints} 个：地图上不重复画点，搜索照旧`);
 
   // ---- 楼名显示层级 ----
   // campus/labels.yaml：哪类楼的名字在哪个缩放级别出现，写进 labelTier 供地图分层画。

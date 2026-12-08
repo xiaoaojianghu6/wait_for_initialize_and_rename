@@ -653,7 +653,11 @@ export default function MapView() {
   /** 隐藏 / 删除：先入队，等「保存并刷新」一起提交 */
   const submitEdit = (action: "hide" | "delete") => {
     if (!devSel) return;
-    const entry: Record<string, unknown> = { action };
+    // kind 很关键：只删点时不能让构建器顺着名字把同名的楼一起删掉
+    const entry: Record<string, unknown> = {
+      action,
+      kind: devSel.type === "place" ? "point" : "building",
+    };
     if (devSel.id) entry.id = devSel.id;
     else entry.name = devSel.name;
     setDevQueue((q) => [
@@ -720,7 +724,7 @@ export default function MapView() {
       kind: "edit" as const,
       key: `${action}-multi-${Date.now()}-${i}`,
       label: `${action === "hide" ? "隐藏" : "删除"}「${p.name || p.id}」`,
-      entry: { action, id: p.id },
+      entry: { action, id: p.id, kind: "point" },
     }));
     setDevQueue((q) => [...q, ...items]);
     setDevMsg(`${items.length} 个已加入待保存`);

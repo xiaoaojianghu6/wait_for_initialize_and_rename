@@ -16,6 +16,9 @@ export async function GET() {
       category: p.category ?? null,
       source: p.source ?? null,
       note: p.note ?? null,
+      // 和楼同名的点：搜索要用，但地图上不再重复画一个点。
+      // 没有这个字段时不要写 null，否则图层的 ["has", ...] 判断会永远为真。
+      ...(p.dupOfBuilding ? { dupOfBuilding: p.dupOfBuilding } : {}),
     },
     geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
   }));

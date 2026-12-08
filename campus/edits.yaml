@@ -54,3 +54,13 @@ edits:
       id: way/103495755
     to: 西一食堂
     ts: '2026-12-08T12:11:08.775Z'
+  - action: delete
+    target:
+      id: '170'
+      kind: point
+    ts: '2026-12-08T12:28:48.662Z'
+  - action: delete
+    target:
+      id: '118'
+      kind: point
+    ts: '2026-12-08T12:28:48.663Z'
