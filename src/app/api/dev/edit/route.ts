@@ -35,6 +35,9 @@ type EditEntry = {
   tags?: Record<string, string>;
   note?: string;
   move?: [number, number];
+  /** 人工调楼名占位顺序：越小越先摆 */
+  priority?: number;
+  clearPriority?: boolean;
   /** add 用：新地点的坐标，名字放 target.name，归类放 category */
   coords?: [number, number];
   /** group 用：加入哪个群组；clear 为真表示退出群组 */
@@ -183,8 +186,10 @@ function normalize(raw: unknown, bump = 0): EditEntry | string {
     entry.to = b.to.trim();
   }
   if (action === "set") {
-    const has = ["to", "category", "tags", "note", "move"].some((k) => b[k] !== undefined);
-    if (!has) return "set 至少要给出 to / category / tags / note / move 之一";
+    const has = ["to", "category", "tags", "note", "move", "priority"].some(
+      (k) => b[k] !== undefined,
+    );
+    if (!has) return "set 至少要给出 to / category / tags / note / move / priority 之一";
   }
   if (b.category !== undefined) {
     if (typeof b.category !== "string") return "category 要是字符串";
@@ -201,6 +206,14 @@ function normalize(raw: unknown, bump = 0): EditEntry | string {
   if (b.move !== undefined) {
     if (!isLngLat(b.move)) return "move 要是 [经度, 纬度]";
     entry.move = [b.move[0], b.move[1]];
+  }
+  if (b.priority === null) {
+    // null＝撤掉人工调的占位顺序，回到自动算的
+    entry.clearPriority = true;
+  } else if (b.priority !== undefined) {
+    const n = Number(b.priority);
+    if (!Number.isFinite(n)) return "priority 要是数字（越小越先摆名字）";
+    entry.priority = Math.round(n);
   }
   // 同一批里的条目要各自唯一，否则按 ts 撤销会一次删掉多条
   entry.ts = new Date(Date.now() + bump).toISOString();

@@ -24,6 +24,7 @@ export async function GET() {
       area: p.area,
       category: p.category,
       labelTier: p.labelTier,
+      priority: p.priority,
     };
     if (p.tags) out.tags = p.tags;
     if (p.note) out.note = p.note;

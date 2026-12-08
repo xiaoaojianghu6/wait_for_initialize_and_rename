@@ -89,6 +89,8 @@ const LABEL_LAYERS: LayerSpecification[] = LABEL_TIERS.map((minzoom, tier) => ({
     "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 18, 14] as never,
     "text-max-width": 8,
     "text-allow-overlap": false,
+    // 同一档里谁先占位：priority 小的先摆（构建期按类别、有没有名字、有没有标注、体量算出来）
+    "symbol-sort-key": ["get", "priority"] as never,
   },
   paint: {
     "text-color": colors.text,
@@ -223,6 +225,20 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           "text-offset": [0, 1.2],
           "text-anchor": "top",
           "text-allow-overlap": false,
+          // 生活点之间也排个先后：找车/充电/快递这类高频需求先占位，校门与其它垫底
+          "symbol-sort-key": [
+            "match",
+            ["get", "category"],
+            "charging", 7000,
+            "parcel", 7100,
+            "canteen", 7200,
+            "shop", 7300,
+            "bus", 7400,
+            "print", 7500,
+            "parking", 7600,
+            "entrance", 7800,
+            8000,
+          ] as never,
         },
         paint: {
           "text-color": colors.text,
@@ -251,6 +267,7 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           "text-size": ["interpolate", ["linear"], ["zoom"], 14, 11, 18, 15] as never,
           "text-max-width": 8,
           "text-allow-overlap": false,
+          "symbol-sort-key": ["get", "priority"] as never,
         },
         paint: {
           "text-color": colors.text,
