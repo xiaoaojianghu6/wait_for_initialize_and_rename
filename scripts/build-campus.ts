@@ -563,6 +563,13 @@ async function main() {
   console.log(`\n路网：${keptWays} 条 way → ${graphNodes.length} 节点，${edges.length} 边`);
   console.log(`连通分量 ${sizes.size} 个，主分量 ${largest}/${graphNodes.length} = ${mainPct.toFixed(1)}%`);
   console.log(`建筑 ${buildings.length} 栋，其中有名字 ${namedBuildings} 栋`);
+  if (annotations.length) {
+    console.log(`标注 ${annotations.length} 条，合并成功 ${annotations.length - unmatched.length} 条`);
+    if (unmatched.length) {
+      console.log(`⚠ 以下标注匹配不到建筑，检查 match.name 或 match.near：`);
+      for (const u of unmatched) console.log(`    ${u}`);
+    }
+  }
   console.log(`地点 ${places.length} 个：`);
   for (const [k, n] of [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 10)) {
     console.log(`  ${k.padEnd(16)} ${n}`);
