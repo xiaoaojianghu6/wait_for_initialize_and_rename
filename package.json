@@ -11,6 +11,8 @@
     "test": "tsx --test \"src/**/*.test.ts\"",
     "campus:build": "tsx scripts/build-campus.ts",
     "tokens:gen": "tsx scripts/gen-tokens.ts",
+    "seed": "tsx scripts/seed.ts",
+    "demo": "tsx scripts/demo.ts",
     "renhe:seed": "tsx scripts/renhe/seed.ts",
     "renhe:demo": "tsx scripts/renhe/demo.ts"
   },

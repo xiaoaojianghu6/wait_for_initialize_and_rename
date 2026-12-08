@@ -9,7 +9,14 @@ import { loadPlaces } from "@/map/places/search";
 export async function GET() {
   const features = loadPlaces().map((p) => ({
     type: "Feature" as const,
-    properties: { id: p.id, name: p.name, kind: p.kind },
+    properties: {
+      id: p.id,
+      name: p.name,
+      kind: p.kind,
+      category: p.category ?? null,
+      source: p.source ?? null,
+      note: p.note ?? null,
+    },
     geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
   }));
   return jsonResponse({ type: "FeatureCollection", features });
