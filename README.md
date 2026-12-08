@@ -1,7 +1,10 @@
 # 冰岩黑客松 · 华科校园地图（地利 + 人和）
 
 > 三人 × 本地 Agent × 同一 Git 仓。决策写成可检查的包，目录占用写在另一张短表上。  
-> 评委路径：本 README → `product/README.md`（PRD）→ `docs/STATUS.md`（现状）→ `law/INFOSEMON.md` → `pheromone/packets/`。
+> 演示脚本（当天按这个走）：[`docs/DEMO.md`](docs/DEMO.md)  
+> 待办与谁卡着：[`docs/TODO.md`](docs/TODO.md)｜开发者模式（在页面上改数据）：[`docs/DEV_MODE.md`](docs/DEV_MODE.md)
+
+评委路径：本 README → `product/README.md`（PRD）→ `docs/STATUS.md`（现状）→ `law/INFOSEMON.md` → `pheromone/packets/`。
 
 ## 这是什么
 
@@ -51,20 +54,32 @@ product/       PRD；可选的流程图与原型图
 ```bash
 pnpm i          # 装依赖
 pnpm seed       # 离线构建校园数据（建筑/路网/地点/POI），核对关键数字
-pnpm demo       # 起开发服务器，打印三条演示深链（找充电/找教室/找快递）
+pnpm demo       # 起开发服务器（默认 3100，被占自动往后找），打印三条演示深链
+pnpm annotations:export  # 把地图上标的点导出成 yaml，确认后合并进 campus/pois.yaml
 ```
 
-访问 `http://localhost:3000`。手机同 Wi-Fi 用 `pnpm dev --hostname 0.0.0.0 --port 3000`
-后访问 `http://<局域网IP>:3000`。演示深链形如
+访问 `http://localhost:3100`。手机同 Wi-Fi 用 `pnpm dev --hostname 0.0.0.0 --port 3100`
+后访问 `http://<局域网IP>:3100`。演示深链形如
 `/?from=南大门&to=南二舍电动车充电棚`，打开即预设起终点并算路线。
 
 生产构建：`pnpm build && pnpm start`。
+
+人和层（人与人匹配）跟地利在同一仓库里，演示数据与闭环这样跑：
+
+```bash
+pnpm renhe:seed   # 写入演示信息卡、条目与对接记录到 data/（含联系方式，不进 git）
+pnpm renhe:demo   # 不联网、不需要任何 key，走一遍发布 → 匹配 → 申请 → 确认 → 联系方式
+pnpm dev --port 3000   # 打开 http://localhost:3000/match
+```
 
 已知限制：
 - 底图瓦片与字体来自 openfreemap.org（远程），断网时底图画不出，校内建筑/路网/POI 仍可用
 - 自建 POI 多数无精确坐标，挂锚点建筑落点，note 标「位置近似，待实地核实」
 - 室内教室级导航未做（学校平面图锁在 ArcGIS token 后）；东九楼 A/B/C/D 只有别名无栋级轮廓
 - 标注匿名自报，未接统一认证；运行时标注存 `campus/annotations.json`（不进 git）
+- 喻家湖那块（附中正上方）靠开发者模式标线裁的，裁切线在 `campus/cuts.json`，改线要重跑 `pnpm campus:build`
+- 两个工作区各起一个服务时（地利 3100 / 人和 3000），开发者模式的改动只落在起服务那个目录；
+  面板顶部会显示目标目录，`/api/health` 返回 `{app:"dili", root:"云端仓库"}`，用它确认端口上是哪个应用
 
 `scripts/run-check.sh` 只检查信息素包与租约，与应用是否可运行无关，不是部署步骤。
 

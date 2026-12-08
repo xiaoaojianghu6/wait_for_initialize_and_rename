@@ -8,8 +8,16 @@ import { CATEGORIES, POI_CATEGORIES, type Category, type PoiCategory } from "@/m
 import { colors } from "@/styles/tokens";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
 import { cutRegion, type LngLat } from "@/map/dev/cut";
+import {
+  loadMyCar,
+  saveMyCar,
+  clearMyCar,
+  matchesMyCar,
+  MY_CAR_NAME,
+  type MyCar,
+} from "@/map/personal/mycar";
 
-type Place = { id: number; name: string; kind: string; lng: number; lat: number };
+type Place = { id: number; name: string; kind: string; lng: number; lat: number; meters?: number };
 type Pt = { lng: number; lat: number; label: string };
 type Route = {
   coords: [number, number][];
@@ -29,6 +37,13 @@ type Boundary = {
 
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 
+function fmtWhen(at: string): string {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 function signedArea(ring: [number, number][]): number {
   let s = 0;
   for (let i = 0; i + 1 < ring.length; i++) {
@@ -37,6 +52,12 @@ function signedArea(ring: [number, number][]): number {
   return s / 2;
 }
 const SNAP_WARN = 80;
+
+/** 搜索结果里的距离，够近就说到米，远了说公里 */
+function fmtMeters(m?: number): string | null {
+  if (m === undefined) return null;
+  return m < 1000 ? `距 ${m} 米` : `距 ${(m / 1000).toFixed(1)} 公里`;
+}
 
 export default function MapView() {
   const container = useRef<HTMLDivElement>(null);
@@ -87,11 +108,21 @@ export default function MapView() {
 
   // 开发者模式：在地图上点两个点画一条线，把线以上、两点之间的区域从校园数据里裁掉
   const [devMode, setDevMode] = useState(false);
+  // 我的车：只存在这台设备上，用于「我停哪了」
+  const [myCar, setMyCar] = useState<MyCar | null>(null);
+  const [showCar, setShowCar] = useState(false);
+  const [carMsg, setCarMsg] = useState<string | null>(null);
   const [devPts, setDevPts] = useState<LngLat[]>([]);
   const [devBusy, setDevBusy] = useState(false);
   const [devMsg, setDevMsg] = useState<string | null>(null);
+  /** 这个页面连的是哪个工作目录、已保存几条裁切线——避免在 3000/3100 之间搞混 */
+  const [devWhere, setDevWhere] = useState<{ root: string; saved: number } | null>(null);
 
   // ---- 地图初始化 ----
+  useEffect(() => {
+    setMyCar(loadMyCar(window.localStorage));
+  }, []);
+
   useEffect(() => {
     if (!container.current || map.current) return;
     let cancelled = false;
@@ -425,6 +456,26 @@ export default function MapView() {
     region.setData({ type: "FeatureCollection", features: cut } as never);
   }, [devPts, mapReady]);
 
+  // 进开发者模式时问一下：服务是哪个目录起的、已经存了几条线。
+  // 两个工作区各起一个服务时，点下去的改动只会落在它自己那个目录里。
+  useEffect(() => {
+    if (!devMode) return;
+    (async () => {
+      try {
+        const [h, c] = await Promise.all([
+          fetch("/api/health").then((r) => r.json()),
+          fetch("/api/dev/cut").then((r) => r.json()),
+        ]);
+        setDevWhere({
+          root: (h as { root?: string }).root ?? "未知目录",
+          saved: ((c as { segments?: unknown[] }).segments ?? []).length,
+        });
+      } catch {
+        setDevWhere(null);
+      }
+    })();
+  }, [devMode]);
+
   const applyDevCut = async () => {
     if (devPts.length !== 2) return;
     setDevBusy(true);
@@ -494,7 +545,11 @@ export default function MapView() {
     }
     const t = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/places?q=${encodeURIComponent(q)}`);
+        // 带参照点：有起点用它，否则用屏幕中心，搜「充电桩」才能按远近排
+        const ref =
+          start ?? (map.current ? map.current.getCenter() : undefined);
+        const pos = ref ? `&lng=${ref.lng}&lat=${ref.lat}` : "";
+        const res = await fetch(`/api/places?q=${encodeURIComponent(q)}${pos}`);
         const data = await res.json();
         setResults(data.items ?? []);
       } catch {
@@ -502,7 +557,7 @@ export default function MapView() {
       }
     }, 180);
     return () => clearTimeout(t);
-  }, [query]);
+  }, [query, start]);
 
   // ---- 图层可见性 ----
   useEffect(() => {
@@ -575,6 +630,11 @@ export default function MapView() {
     const to = qs.get("to");
     if (!from && !to) return;
     const resolve = async (q: string): Promise<Pt | null> => {
+      // 本机记的车位不在 /api/places 里，深链里要单独认
+      if (matchesMyCar(q)) {
+        const car = loadMyCar(window.localStorage);
+        if (car) return { lng: car.lng, lat: car.lat, label: MY_CAR_NAME };
+      }
       const r = await fetch(`/api/places?q=${encodeURIComponent(q)}`).then((x) => x.json());
       const p = (r.items ?? [])[0] as Place | undefined;
       return p ? { lng: p.lng, lat: p.lat, label: p.name } : null;
@@ -594,6 +654,43 @@ export default function MapView() {
     setPanel(null);
     setQuery("");
     setResults([]);
+  };
+
+  // 「我的车」是这台设备上的私有记录，不进 /api/places，搜索时手动并到结果最前面
+  const carHit: Place | null =
+    myCar && matchesMyCar(query)
+      ? { id: -1, name: MY_CAR_NAME, kind: "我记的车位", lng: myCar.lng, lat: myCar.lat }
+      : null;
+  const shown = carHit ? [carHit, ...results] : results;
+
+  const rememberCar = () => {
+    const c = map.current?.getCenter();
+    if (!c) {
+      setCarMsg("地图还没加载完，稍等一下");
+      return;
+    }
+    const car: MyCar = {
+      lng: c.lng,
+      lat: c.lat,
+      label: start?.label ? `${start.label} 附近` : "地图中心",
+      at: new Date().toISOString(),
+    };
+    saveMyCar(window.localStorage, car);
+    setMyCar(car);
+    setCarMsg("记下了。之后搜「我的车」就能导航回来");
+  };
+
+  const goToCar = () => {
+    if (!myCar) return;
+    setEnd({ lng: myCar.lng, lat: myCar.lat, label: MY_CAR_NAME });
+    setShowCar(false);
+    map.current?.flyTo({ center: [myCar.lng, myCar.lat], zoom: 17, duration: 500 });
+  };
+
+  const forgetCar = () => {
+    clearMyCar(window.localStorage);
+    setMyCar(null);
+    setCarMsg("已清掉这台设备上的车位记录");
   };
 
   const locate = (target: "start" | "end") => {
@@ -740,20 +837,22 @@ export default function MapView() {
             />
             {results.length > 0 && (
               <ul className="max-h-60 overflow-auto border-t border-text/10">
-                {results.map((p) => (
+                {shown.map((p) => (
                   <li key={p.id}>
                     <button
                       onMouseDown={() => pick(p)}
                       className="flex w-full items-baseline gap-sm border-b border-text/5 px-md py-sm text-left last:border-b-0 active:bg-text/5"
                     >
                       <span className="truncate text-sm text-text">{p.name}</span>
-                      <span className="shrink-0 text-xs text-text/40">{p.kind}</span>
+                      <span className="shrink-0 text-xs text-text/40">
+                        {fmtMeters(p.meters) ?? p.kind}
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            {query && results.length === 0 && (
+            {query && shown.length === 0 && (
               <p className="border-t border-text/10 px-md py-sm text-sm text-text/40">
                 搜不到「{query}」
               </p>
@@ -764,6 +863,27 @@ export default function MapView() {
 
       {/* 右侧工具 */}
       <div className="absolute bottom-52 right-md z-20 flex flex-col gap-sm">
+        <button
+          onClick={() => {
+            setShowCar((v) => !v);
+            setCarMsg(null);
+            setShowLayers(false);
+            setShowList(false);
+            setDevMode(false);
+            setAnnotating(false);
+          }}
+          aria-label="我的车"
+          title="记下我的车停在哪"
+          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+            showCar ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+          }`}
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M5 16h14M6.5 16l1.2-4.2A2 2 0 0 1 9.6 10.3h4.8a2 2 0 0 1 1.9 1.5L17.5 16" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="7.5" cy="17.5" r="1.6" />
+            <circle cx="16.5" cy="17.5" r="1.6" />
+          </svg>
+        </button>
         <button
           onClick={() => setShowLayers((v) => !v)}
           aria-label="图层"
@@ -828,10 +948,67 @@ export default function MapView() {
         </button>
       </div>
 
+      {/* 我的车：只在本机记录，不联网 */}
+      {showCar && (
+        <div className="absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+          <p className="px-sm pb-xs text-xs text-text/50">我的车 · 只记在这台设备</p>
+          {myCar ? (
+            <>
+              <p className="px-sm text-sm leading-relaxed">
+                记在 {myCar.label || "地图中心"}
+                {fmtWhen(myCar.at) && `，${fmtWhen(myCar.at)}`}
+              </p>
+              <p className="px-sm pt-xs text-xs text-text/50">
+                {myCar.lat.toFixed(5)}, {myCar.lng.toFixed(5)} · 不上传，清掉就没了
+              </p>
+              <div className="flex gap-sm px-sm pt-sm">
+                <button
+                  onClick={goToCar}
+                  className="flex-1 rounded-md bg-primary px-sm py-sm text-sm text-primary-fg"
+                >
+                  导航到我的车
+                </button>
+                <button
+                  onClick={rememberCar}
+                  className="rounded-md px-sm py-sm text-sm ring-1 ring-text/15"
+                >
+                  改记在这里
+                </button>
+                <button
+                  onClick={forgetCar}
+                  className="rounded-md px-sm py-sm text-sm text-danger ring-1 ring-danger/30"
+                >
+                  清掉
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="px-sm text-sm leading-relaxed">
+                把地图挪到你停车的位置，点下面按钮记下来。之后搜「我的车」就能导航回来。
+              </p>
+              <div className="px-sm pt-sm">
+                <button
+                  onClick={rememberCar}
+                  className="w-full rounded-md bg-primary px-sm py-sm text-sm text-primary-fg"
+                >
+                  把车记在这里
+                </button>
+              </div>
+              <p className="px-sm pt-xs text-xs text-text/50">屏幕中心＝记录位置</p>
+            </>
+          )}
+          {carMsg && <p className="px-sm pt-sm text-xs text-primary">{carMsg}</p>}
+        </div>
+      )}
+
       {/* 开发者模式：裁切线面板 */}
       {devMode && (
         <div className="absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
-          <p className="px-sm pb-xs text-xs text-text/50">开发者模式 · 裁切线</p>
+          <p className="px-sm pb-xs text-xs text-text/50">
+            开发者模式 · 裁切线
+            {devWhere && `（写进 ${devWhere.root}/campus/cuts.json，已存 ${devWhere.saved} 条）`}
+          </p>
           <p className="px-sm text-sm leading-relaxed">
             在地图上点两个点。红线<b>以上</b>、两点经度之间的区域会从校园数据里裁掉，其余不动。
           </p>
