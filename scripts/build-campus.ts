@@ -12,7 +12,9 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
+import { categorize, poiFromTags } from "../src/map/category";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "campus");
@@ -202,7 +204,7 @@ async function fetchOsm(): Promise<string> {
 }
 
 type Way = { id: string; refs: string[]; tags: Record<string, string> };
-type Relation = { members: { type: string; ref: string; role: string }[]; tags: Record<string, string> };
+type Relation = { id: string; members: { type: string; ref: string; role: string }[]; tags: Record<string, string> };
 
 function attr(s: string, name: string): string | undefined {
   return new RegExp(`\\b${name}="([^"]*)"`).exec(s)?.[1];
@@ -257,7 +259,7 @@ function parse(xml: string) {
     }));
     const tags: Record<string, string> = {};
     for (const t of body.matchAll(/<tag k="([^"]*)" v="([^"]*)"/g)) tags[t[1]] = t[2];
-    relations.push({ members, tags });
+    relations.push({ id: attr(m[1], "id") ?? "", members, tags });
   }
 
   return { nodes, nodeTags, ways, relations };
@@ -309,11 +311,32 @@ function stitchRings(
 async function main() {
   await loadBoundary();
   const arg = process.argv[2];
-  const path = arg ?? (await fetchOsm());
-  if (!existsSync(path)) throw new Error(`找不到 ${path}`);
+  // 不给路径时优先用仓库里的离线快照，重跑构建不依赖联网，也不怕 /tmp 被清。
+  const gz = join(outDir, "osm.xml.gz");
+  const plain = join(outDir, "osm.xml");
+  const tmp = "/tmp/hust.osm";
+  let path: string;
+  let xml: string;
+  if (arg) {
+    path = arg;
+    if (!existsSync(path)) throw new Error(`找不到 ${path}`);
+    xml = path.endsWith(".gz") ? gunzipSync(readFileSync(path)).toString("utf8") : readFileSync(path, "utf8");
+  } else if (existsSync(gz)) {
+    path = gz;
+    xml = gunzipSync(readFileSync(gz)).toString("utf8");
+  } else if (existsSync(plain)) {
+    path = plain;
+    xml = readFileSync(plain, "utf8");
+  } else if (existsSync(tmp)) {
+    path = tmp;
+    xml = readFileSync(tmp, "utf8");
+  } else {
+    path = await fetchOsm();
+    xml = readFileSync(path, "utf8");
+  }
   console.log(`读取 ${path}`);
 
-  const { nodes, nodeTags, ways, relations } = parse(readFileSync(path, "utf8"));
+  const { nodes, nodeTags, ways, relations } = parse(xml);
   console.log(`解析：节点 ${nodes.size}，way ${ways.length}`);
 
   const inside = new Set<string>();
@@ -375,20 +398,39 @@ async function main() {
   const mainPct = (largest / graphNodes.length) * 100;
 
   // ---- 地点 ----
-  type Place = { id: number; name: string; kind: string; lng: number; lat: number };
+  type Place = {
+    id: number;
+    name: string;
+    kind: string;
+    lng: number;
+    lat: number;
+    category?: string;
+    source?: string;
+    aliases?: string[];
+  };
   const places: Place[] = [];
   const seen = new Set<string>();
-  const addPlace = (name: string, kind: string, lng: number, lat: number) => {
+  const addPlace = (
+    name: string,
+    kind: string,
+    lng: number,
+    lat: number,
+    extra?: { category?: string; source?: string; aliases?: string[] },
+  ) => {
     const key = `${name}|${lng.toFixed(4)}|${lat.toFixed(4)}`;
     if (seen.has(key) || !inCampus(lat, lng)) return;
     seen.add(key);
-    places.push({ id: places.length, name, kind, lng, lat });
+    places.push({ id: places.length, name, kind, lng, lat, ...extra });
   };
 
   for (const [id, tags] of nodeTags) {
     if (!tags.name || !inside.has(id)) continue;
     const [lon, lat] = nodes.get(id)!;
-    addPlace(tags.name, tags.amenity ?? tags.leisure ?? "poi", lon, lat);
+    const poi = poiFromTags(tags);
+    addPlace(tags.name, tags.amenity ?? tags.leisure ?? "poi", lon, lat, {
+      category: poi?.category ?? categorize(tags.name, tags.amenity ?? tags.leisure ?? "poi", "structure"),
+      source: "osm",
+    });
   }
   // 所有有名字的 way 都收。之前分三段只收 building / highway，
   // 把东校区图书馆（amenity=library）、主校区医院、中心操场这类全漏了。
@@ -401,7 +443,11 @@ async function main() {
     const kind = w.tags.building
       ? "building"
       : (w.tags.amenity ?? w.tags.leisure ?? w.tags.landuse ?? w.tags.tourism ?? "road");
-    addPlace(w.tags.name, kind, lon, lat);
+    const poi = poiFromTags(w.tags);
+    addPlace(w.tags.name, kind, lon, lat, {
+      category: poi?.category ?? (w.tags.highway ? undefined : categorize(w.tags.name, kind, w.tags.building ? "building" : "structure")),
+      source: "osm",
+    });
   }
 
   // ---- 建筑与区域轮廓 ----
@@ -421,7 +467,16 @@ async function main() {
   type AreaKind = "building" | "structure" | "ground";
   type Building = {
     type: "Feature";
-    properties: { name: string | null; kind: string; area: AreaKind };
+    properties: {
+      id: string;
+      name: string | null;
+      kind: string;
+      area: AreaKind;
+      category: string;
+      tags?: Record<string, string>;
+      note?: string;
+      source?: string;
+    };
     geometry: { type: "Polygon"; coordinates: [number, number][][] };
   };
   const VEGETATION = new Set(["forest", "park", "wood", "scrub", "grass", "meadow"]);
@@ -438,6 +493,7 @@ async function main() {
     name: string | null,
     kind: string,
     area: AreaKind,
+    id: string,
   ) => {
     if (pts.length < 4) return;
     // 用质心判定，不能用「任一节点在校内」。
@@ -451,7 +507,7 @@ async function main() {
     if (!inCampus(cy, cx)) return;
     buildings.push({
       type: "Feature",
-      properties: { name, kind, area },
+      properties: { id, name, kind, area, category: categorize(name, kind, area) },
       geometry: { type: "Polygon", coordinates: [pts] },
     });
   };
@@ -473,7 +529,7 @@ async function main() {
     const c = classify(w.tags);
     if (!c) continue;
     const pts = w.refs.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
-    addArea(pts, w.tags.name ?? null, c.kind, c.area);
+    addArea(pts, w.tags.name ?? null, c.kind, c.area, `way/${w.id}`);
   }
 
   // relation 里的 multipolygon 建筑
@@ -483,22 +539,27 @@ async function main() {
     if (rel.tags.amenity === "parking") continue;
     const c = classify(rel.tags);
     if (!c) continue;
-    for (const ring of stitchRings(rel.members, wayRefs)) {
+    const rings = stitchRings(rel.members, wayRefs);
+    rings.forEach((ring, i) => {
       const pts = ring.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
-      addArea(pts, rel.tags.name ?? null, c.kind, c.area);
-    }
+      // 一个 relation 可能拼出多个环，id 带上环序号才唯一
+      addArea(pts, rel.tags.name ?? null, c.kind, c.area, `relation/${rel.id}${rings.length > 1 ? `/${i}` : ""}`);
+    });
   }
 
   // ---- 合并人工标注 ----
   // campus/annotations.yaml 里是公开资料和实地采集来的补充信息：
-  // 楼栋编号、学院归属、别名。按 name 或 near 匹配到 OSM 建筑上。
+  // 楼栋编号、学院归属、别名。按 id、name 或 near 匹配到 OSM 建筑上。
+  // tags/note/source 一并写进 properties，分类和界面都要用。
   type AnnotationEntry = {
-    match: { name?: string; near?: [number, number] };
+    match: { id?: string; name?: string; near?: [number, number] };
     name: string;
     aliases?: string[];
     tags?: Record<string, string>;
     note?: string;
     source?: string;
+    /** 目标已有名字且与本条不同时，默认跳过；force: true 才覆盖 */
+    force?: boolean;
   };
   const annotationFile = join(root, "campus/annotations.yaml");
   const annotations: AnnotationEntry[] = existsSync(annotationFile)
@@ -512,10 +573,13 @@ async function main() {
   };
 
   const unmatched: string[] = [];
+  const conflicts: string[] = [];
   const aliasMap = new Map<string, string[]>();
   for (const a of annotations) {
     let hit: Building | undefined;
-    if (a.match.name) {
+    if (a.match.id) {
+      hit = buildings.find((b) => b.properties.id === a.match.id);
+    } else if (a.match.name) {
       hit = buildings.find((b) => b.properties.name === a.match.name);
     } else if (a.match.near) {
       let best = Infinity;
@@ -530,11 +594,23 @@ async function main() {
       // 超过 80 米说明坐标写错了，别硬套到别的楼上
       if (hit && best > 80) hit = undefined;
     }
+    const label = a.match.id ?? a.match.name ?? `near ${a.match.near?.join(",")}`;
     if (!hit) {
-      unmatched.push(a.match.name ?? `near ${a.match.near?.join(",")}`);
+      unmatched.push(label);
+      continue;
+    }
+    // 护栏：坐标偏了可能套到别的已命名楼上。已有名字且不同，默认不覆盖。
+    if (hit.properties.name && hit.properties.name !== a.name && !a.force) {
+      conflicts.push(`${label} → 目标已是「${hit.properties.name}」，跳过（要覆盖加 force: true）`);
       continue;
     }
     hit.properties.name = a.name;
+    if (a.tags) {
+      hit.properties.tags = { ...hit.properties.tags, ...a.tags };
+      hit.properties.category = categorize(a.name, hit.properties.kind, hit.properties.area, hit.properties.tags);
+    }
+    if (a.note) hit.properties.note = a.note;
+    if (a.source) hit.properties.source = a.source;
     if (a.aliases?.length) aliasMap.set(a.name, a.aliases);
   }
 
@@ -542,10 +618,66 @@ async function main() {
   for (const f of buildings) {
     if (!f.properties.name) continue;
     const [lon, lat] = centroid(f);
-    addPlace(f.properties.name, f.properties.kind, lon, lat);
-    for (const alias of aliasMap.get(f.properties.name) ?? []) {
-      addPlace(alias, f.properties.kind, lon, lat);
+    addPlace(f.properties.name, f.properties.kind, lon, lat, {
+      category: f.properties.category,
+      source: f.properties.source ?? "osm",
+      aliases: aliasMap.get(f.properties.name),
+    });
+  }
+
+  // ---- POI 收录 ----
+  // OSM 里车棚、入口、校门、超市这类大多没名字，之前的 places 只收有名字的，
+  // 全漏了。按标签类别收进来，没名字的给默认名；入口尽量挂到最近楼名上。
+  const poiCount = new Map<string, number>();
+  const gateSeen = new Map<string, number>();
+  const addPoi = (
+    tags: Record<string, string>,
+    lng: number,
+    lat: number,
+  ) => {
+    const spec = poiFromTags(tags);
+    if (!spec || !inCampus(lat, lng)) return;
+    let name = tags.name ?? spec.defaultName;
+    // 无名入口挂到 40 米内最近的有名建筑，叫「XX楼入口」，否则只是噪声
+    if (!tags.name && spec.category === "entrance") {
+      let best = 40;
+      let near: string | null = null;
+      for (const b of buildings) {
+        if (!b.properties.name) continue;
+        const [cx, cy] = centroid(b);
+        const d = haversine([lng, lat], [cx, cy]);
+        if (d < best) { best = d; near = b.properties.name; }
+      }
+      if (!near) return;
+      name = `${near}入口`;
     }
+    // 无名校门按坐标去重后编号，不然 23 个都叫「校门」没法选
+    if (!tags.name && spec.category === "gate") {
+      const key = `${lng.toFixed(4)}|${lat.toFixed(4)}`;
+      const n = (gateSeen.get(key) ?? 0) + 1;
+      gateSeen.set(key, n);
+      if (n > 1) return;
+      name = `校门（${gateSeen.size}）`;
+    }
+    const before = places.length;
+    addPlace(name, spec.kind, lng, lat, { category: spec.category, source: "osm" });
+    if (places.length > before) {
+      poiCount.set(spec.category, (poiCount.get(spec.category) ?? 0) + 1);
+    }
+  };
+  for (const [id, tags] of nodeTags) {
+    if (!inside.has(id)) continue;
+    const [lon, lat] = nodes.get(id)!;
+    addPoi(tags, lon, lat);
+  }
+  for (const w of ways) {
+    // 面状 POI（停车场、超市轮廓）取质心；建筑轮廓已在上面收过，这里只收 poiFromTags 认得的
+    if (w.tags.building) continue;
+    const pts = w.refs.map((r) => nodes.get(r)).filter(Boolean) as [number, number][];
+    if (!pts.length) continue;
+    const lon = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+    const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    addPoi(w.tags, lon, lat);
   }
 
   // ---- 写盘 ----
@@ -592,20 +724,37 @@ async function main() {
   const kinds = new Map<string, number>();
   for (const p of places) kinds.set(p.kind, (kinds.get(p.kind) ?? 0) + 1);
   const namedBuildings = buildings.filter((b) => b.properties.name).length;
+  const cats = new Map<string, number>();
+  for (const b of buildings) cats.set(b.properties.category, (cats.get(b.properties.category) ?? 0) + 1);
 
   console.log(`\n路网：${keptWays} 条 way → ${graphNodes.length} 节点，${edges.length} 边`);
   console.log(`连通分量 ${sizes.size} 个，主分量 ${largest}/${graphNodes.length} = ${mainPct.toFixed(1)}%`);
   console.log(`建筑 ${buildings.length} 栋，其中有名字 ${namedBuildings} 栋`);
+  console.log(`建筑分类：`);
+  for (const [k, n] of [...cats].sort((a, b) => b[1] - a[1])) {
+    console.log(`  ${k.padEnd(10)} ${n}`);
+  }
   if (annotations.length) {
-    console.log(`标注 ${annotations.length} 条，合并成功 ${annotations.length - unmatched.length} 条`);
+    const ok = annotations.length - unmatched.length - conflicts.length;
+    console.log(`标注 ${annotations.length} 条，合并成功 ${ok} 条`);
     if (unmatched.length) {
-      console.log(`⚠ 以下标注匹配不到建筑，检查 match.name 或 match.near：`);
+      console.log(`⚠ 以下标注匹配不到建筑，检查 match.id / match.name / match.near：`);
       for (const u of unmatched) console.log(`    ${u}`);
+    }
+    if (conflicts.length) {
+      console.log(`⚠ 以下标注与已有楼名冲突，已跳过：`);
+      for (const c of conflicts) console.log(`    ${c}`);
     }
   }
   console.log(`地点 ${places.length} 个：`);
   for (const [k, n] of [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 10)) {
     console.log(`  ${k.padEnd(16)} ${n}`);
+  }
+  if (poiCount.size) {
+    console.log(`POI 按类别：`);
+    for (const [k, n] of [...poiCount].sort((a, b) => b[1] - a[1])) {
+      console.log(`  ${k.padEnd(10)} ${n}`);
+    }
   }
   console.log(`\n写入 campus/graph.json、places.json、buildings.json`);
 }

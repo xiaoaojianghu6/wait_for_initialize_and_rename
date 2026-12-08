@@ -19,3 +19,14 @@ export function jsonResponse(data: unknown): NextResponse {
     },
   });
 }
+
+/**
+ * 可变状态的响应头。标注这类用户随时会改的数据，生产也不能缓存，
+ * 否则确认/删除之后别人看到的还是旧列表。
+ */
+export function noStoreResponse(data: unknown, init?: { status?: number }): NextResponse {
+  return NextResponse.json(data, {
+    status: init?.status,
+    headers: { "Cache-Control": "no-store, must-revalidate" },
+  });
+}
