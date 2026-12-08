@@ -139,7 +139,9 @@ export default function MapView() {
   const [devWhere, setDevWhere] = useState<{ root: string; saved: number } | null>(null);
   /** 框选：在地方页拖一个矩形，把里面的点一次选出来（批量隐藏/删除） */
   const [devBoxOn, setDevBoxOn] = useState(false);
-  const [devMulti, setDevMulti] = useState<{ id: string; name: string }[]>([]);
+  const [devMulti, setDevMulti] = useState<
+    { id: string; name: string; kind?: "point" | "building" }[]
+  >([]);
   /** 待保存队列：改完先攒着，最后一次提交、只重建一次 */
   const [devQueue, setDevQueue] = useState<
     (
@@ -830,16 +832,25 @@ export default function MapView() {
         [Math.min(startPoint.x, e.point.x), Math.min(startPoint.y, e.point.y)],
         [Math.max(startPoint.x, e.point.x), Math.max(startPoint.y, e.point.y)],
       ];
-      const hits = m.queryRenderedFeatures(box, { layers: ["pois-circle", "buildings-fill"] });
-      const picked = new Map<string, { id: string; name: string }>();
+      // 不限定图层：限定图层时容易因为图层名/可见性漏掉建筑，改成框完再按来源挑。
+      const hits = m.queryRenderedFeatures(box);
+      const picked = new Map<string, { id: string; name: string; kind: "point" | "building" }>();
       for (const f of hits) {
         const props = f.properties as Record<string, unknown>;
         const id = String(props.id ?? "");
         if (!id || id === "relation/10717498") continue;
-        picked.set(id, { id, name: String(props.name ?? "") });
+        const kind = f.source === "pois" ? "point" : "building";
+        if (picked.has(id)) continue;
+        picked.set(id, { id, name: String(props.name ?? ""), kind });
       }
       setDevMulti([...picked.values()]);
-      setDevMsg(picked.size ? `框到 ${picked.size} 个点，选隐藏或删除，会进待保存队列` : "框里没有点");
+      const pts = [...picked.values()].filter((x) => x.kind === "point").length;
+      const bld = picked.size - pts;
+      setDevMsg(
+        picked.size
+          ? `框到 ${pts} 个点、${bld} 栋楼，选隐藏或删除，会进待保存队列`
+          : "框里没有点也没有楼",
+      );
     };
 
     m.on("mousedown", onDown);
@@ -1603,9 +1614,15 @@ export default function MapView() {
               </div>
               {devMulti.length > 0 && (
                 <div className="mt-xs rounded-lg bg-text/[0.03] px-sm py-sm">
-                  <p className="text-xs text-text/70">框到 {devMulti.length} 个点</p>
+                  <p className="text-xs text-text/70">
+                    框到{" "}
+                    {devMulti.filter((x) => x.kind === "point").length} 个点、
+                    {devMulti.filter((x) => x.kind !== "point").length} 栋楼
+                  </p>
                   <p className="max-h-24 overflow-auto text-xs text-text/50">
-                    {devMulti.map((p) => p.name || p.id).join("、")}
+                    {devMulti
+                      .map((p) => `${p.name || p.id}${p.kind === "building" ? "（楼）" : ""}`)
+                      .join("、")}
                   </p>
                   <div className="flex gap-sm pt-xs">
                     <button
