@@ -27,10 +27,22 @@
 
 ### 匹配页 `/match`
 
-- 三类场景：人找人、人找团体、人找场地
-- 选场景 → 选我有/我要 → 点选类型 → 自由文本 → 填地点联系方式 → 发布
+- 三类场景：人找人（pair）、拉人组队（group）、场地转让（venue）
+- 先建信息卡才能发条目。信息卡 = 名字 + 联系方式（必填），年级 / 性别 / 专业 /
+  自我介绍 / 兴趣标签（选填）。联系方式只在自己和对方撮合成功后才公开
+- 发布：场景 → 我有/我要 → 类型（组队另选投入强度、场地另选容量）→ 自由文本 →
+  时间窗 → 区域（东区/中区/西区/南区/校外）→ 具体地点（选填，搜校园地点）→
+  组队供应侧填人数上限，可勾「愿意随机组队」
 - 匹配结果按分数列出，每条理由带分数和数字证据
 - 被拦掉的候选折叠展示并说明原因
+- 闭环：申请对接 → 对方在信箱里同意 → 双方才看到联系方式和两地步行时间
+- 组队：名额收满自动变「已撮合」；双方都勾了随机组队且分数过门槛时直接配对，
+  没有确认环节
+- 文本相似度是词面相似（字符 n-gram 余弦），不是语义理解，页面上如实标注
+- 身份是浏览器本地编号，页面上可以切换演示身份走完整流程，没有登录校验
+
+人和层数据在 `data/`（`items.json` / `profiles.json` / `interests.json`，含联系方式，
+不进仓库），`pnpm renhe:seed` 写入演示数据。
 
 ## 三、数据现状
 
@@ -101,12 +113,15 @@
 
 ### P1 匹配层
 
-- **信息卡体系**：每个人一张卡（姓名、年级、性别、专业、介绍），不同类别附加类别卡，
-  匹配时统一窗口选类别和输入。主页面保持干净
-- **随机组队**：双方都同意随机分配时自动组队，降低主动联系对方的门槛
-- **语义匹配**：自由文本那条路只有接口没实现，需要 embedding 召回 + LLM 精排。
+- **信息卡体系**：已做。每人一张卡（名字、年级、性别、专业、自我介绍、兴趣标签、
+  联系方式），发条目前必须先有卡
+- **随机组队**：已做。双方都勾「愿意随机组队」、分数过门槛、没有未结束的对接时，
+  直接配对并互相公开联系方式
+- **语义匹配**：自由文本现在走词面相似（字符 n-gram 余弦，零依赖、结果可复现）。
+  本地小模型（bge-small-zh）是可选增强，还没接；接上后缺模型自动退回词面相似。
   规则是选项式输入走规则匹配、自由文本走语义匹配，两条路不互相转换
   （绝对禁止用候选词表或 LLM 把自由文本映射成结构化再做规则匹配）
+- **充电协调**：不做
 
 ### P1 标注系统
 
@@ -153,9 +168,14 @@ campus/                      构建产物 + 标注数据
   graph.json                 路网图
   boundary.json              校园边界
   boundary-relation.xml      OSM relation 原始数据
+seed/
+  seed.ts                    演示数据（8 张信息卡、21 条条目、2 条对接）
+data/                        人和层运行时数据（不进仓库）
 scripts/
   build-campus.ts            OSM → campus/*.json
   gen-tokens.ts              design/tokens → src/styles/tokens.css
+  renhe/seed.ts              写入 data/（pnpm renhe:seed）
+  renhe/demo.ts              走一遍闭环并断言（pnpm renhe:demo）
 src/
   core/                      存储抽象、JSON 读取、HTTP 响应
   map/                       地利
@@ -165,9 +185,17 @@ src/
     layers/                  图层注册表
     annotate/                标注系统
   matching/                  人和
-    item.ts                  条目模型
-    engine.ts                匹配引擎
+    item.ts                  条目模型与校验
+    profile.ts               信息卡
+    interest.ts              对接申请
+    zones.ts                 区域划分
+    engine.ts                匹配引擎（硬拦 + 规则分 + 文本相似分）
+    semantic/                文本相似通道（默认词面相似）
     scenes/                  场景注册表
+    store.ts                 data/ 读写
+    service.ts               接口与 demo 共用的业务逻辑
+    views.ts                 页面与接口共用的视图类型
+    walk.ts                  两地步行时间
   bingyan/                   天时（冰岩接口只读封装）
   app/                       页面和 API
   components/                MapView、TabBar
@@ -180,7 +208,9 @@ pnpm dev --hostname 0.0.0.0 --port 3000   # 本机服务，手机可访问
 pnpm campus:build /tmp/hust.osm           # 重新生成数据（不联网用缓存文件）
 pnpm campus:build                         # 联网拉 OSM 重新生成
 pnpm tokens:gen                           # 设计令牌变更后重生成 CSS
-pnpm test                                 # 12 个测试
+pnpm renhe:seed                           # 写入人和层演示数据到 data/
+pnpm renhe:demo                           # 走一遍匹配→申请→确认→联系方式解锁
+pnpm test                                 # 引擎、区域、闭环、golden 测试
 pnpm typecheck
 ```
 

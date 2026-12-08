@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "campus:build": "tsx scripts/build-campus.ts",
-    "tokens:gen": "tsx scripts/gen-tokens.ts"
+    "tokens:gen": "tsx scripts/gen-tokens.ts",
+    "renhe:seed": "tsx scripts/renhe/seed.ts",
+    "renhe:demo": "tsx scripts/renhe/demo.ts"
   },
   "dependencies": {
     "maplibre-gl": "^5.1.0",
