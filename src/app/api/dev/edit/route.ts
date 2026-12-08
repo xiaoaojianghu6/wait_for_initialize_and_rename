@@ -20,11 +20,15 @@ export const dynamic = "force-dynamic";
 const run = promisify(execFile);
 const EDITS = path.join(process.cwd(), "campus", "edits.yaml");
 
-type EditAction = "rename" | "hide" | "delete";
+type EditAction = "rename" | "hide" | "delete" | "set";
 type EditEntry = {
   action: EditAction;
   target: { id?: number | string; name?: string };
   to?: string;
+  /** set 用：改归类 / 补标签 / 写备注 */
+  category?: string;
+  tags?: Record<string, string>;
+  note?: string;
 };
 
 const HEADER = `# 开发者模式里做的修改：改名、隐藏、删除。
@@ -74,6 +78,9 @@ export async function POST(req: Request) {
     id?: unknown;
     name?: unknown;
     to?: unknown;
+    category?: unknown;
+    tags?: unknown;
+    note?: unknown;
   };
   try {
     body = await req.json();
@@ -81,14 +88,23 @@ export async function POST(req: Request) {
     return bad("请求体不是 JSON");
   }
   const action = body.action;
-  if (action !== "rename" && action !== "hide" && action !== "delete") {
-    return bad("action 只能是 rename / hide / delete");
+  if (action !== "rename" && action !== "hide" && action !== "delete" && action !== "set") {
+    return bad("action 只能是 rename / hide / delete / set");
   }
   const hasId = body.id !== undefined && body.id !== null && body.id !== "";
   const name = typeof body.name === "string" ? body.name : "";
   if (!hasId && !name) return bad("target 要给出 id 或 name");
   if (action === "rename" && (typeof body.to !== "string" || !body.to.trim())) {
     return bad("改名要给出 to");
+  }
+  if (action === "set") {
+    const has = ["category", "tags", "note"].some((k) => body[k as keyof typeof body] !== undefined);
+    if (!has) return bad("set 至少要给出 category / tags / note 之一");
+    if (body.category !== undefined && typeof body.category !== "string") return bad("category 要是字符串");
+    if (body.tags !== undefined && (typeof body.tags !== "object" || body.tags === null)) {
+      return bad("tags 要是对象");
+    }
+    if (body.note !== undefined && typeof body.note !== "string") return bad("note 要是字符串");
   }
 
   const edits = await readEdits();
@@ -97,6 +113,11 @@ export async function POST(req: Request) {
     target: hasId ? { id: body.id as number | string } : { name },
   };
   if (action === "rename") entry.to = (body.to as string).trim();
+  if (action === "set") {
+    if (typeof body.category === "string") entry.category = body.category;
+    if (body.tags && typeof body.tags === "object") entry.tags = body.tags as Record<string, string>;
+    if (typeof body.note === "string") entry.note = body.note;
+  }
   edits.push(entry);
   await writeEdits(edits);
 

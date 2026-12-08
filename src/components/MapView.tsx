@@ -124,6 +124,10 @@ export default function MapView() {
     type: "place" | "building"; id: string; name: string; category?: string;
   } | null>(null);
   const [devName, setDevName] = useState("");
+  /** 地点页里可改的楼栋属性：归类、所属、备注 */
+  const [devCat, setDevCat] = useState<Category | "">("");
+  const [devCollege, setDevCollege] = useState("");
+  const [devNote, setDevNote] = useState("");
   const [devEdits, setDevEdits] = useState<{ action: string; target: { id?: string | number; name?: string }; to?: string }[]>([]);
 
   // ---- 地图初始化 ----
@@ -390,6 +394,13 @@ export default function MapView() {
             category: p.category ? String(p.category) : undefined,
           });
           setDevName(String(p.name ?? ""));
+          setDevCat(
+            p.category && (CATEGORIES as readonly string[]).includes(String(p.category))
+              ? (String(p.category) as Category)
+              : "",
+          );
+          setDevCollege("");
+          setDevNote("");
           return;
         }
         const b = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
@@ -402,6 +413,14 @@ export default function MapView() {
             category: p.category ? String(p.category) : undefined,
           });
           setDevName(String(p.name ?? ""));
+          setDevCat(
+            p.category && (CATEGORIES as readonly string[]).includes(String(p.category))
+              ? (String(p.category) as Category)
+              : "",
+          );
+          const tags = p.tags as Record<string, string> | undefined;
+          setDevCollege(tags?.college ?? "");
+          setDevNote((p.note as string) ?? "");
           return;
         }
         setDevSel(null);
@@ -552,6 +571,40 @@ export default function MapView() {
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "提交失败");
       setDevMsg("已写进 campus/edits.yaml，重建完成，刷新中…");
+      setTimeout(() => window.location.reload(), 700);
+    } catch (err) {
+      setDevMsg((err as Error).message);
+      setDevBusy(false);
+    }
+  };
+
+  /** 改楼栋属性：归类、所属院系、备注，写同一条 edits.yaml */
+  const submitSet = async () => {
+    if (!devSel) return;
+    setDevBusy(true);
+    setDevMsg(null);
+    try {
+      const body: Record<string, unknown> = {
+        action: "set",
+        id: devSel.id || undefined,
+        name: devSel.name,
+      };
+      if (devCat && devCat !== devSel.category) body.category = devCat;
+      if (devCollege) body.tags = { college: devCollege };
+      if (devNote !== "") body.note = devNote;
+      if (!body.category && !body.tags && !body.note) {
+        setDevMsg("没有要改的属性");
+        setDevBusy(false);
+        return;
+      }
+      const res = await fetch("/api/dev/edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "提交失败");
+      setDevMsg("属性已写进 campus/edits.yaml，重建完成，刷新中…");
       setTimeout(() => window.location.reload(), 700);
     } catch (err) {
       setDevMsg((err as Error).message);
@@ -1192,6 +1245,46 @@ export default function MapView() {
                 </div>
               ) : (
                 <p className="px-sm pt-sm text-xs text-text/50">还没选中，先在地图上点一下。</p>
+              )}
+
+              {devSel && (
+                <div className="mt-sm border-t border-text/10 pt-sm">
+                  <p className="px-sm pb-xs text-xs text-text/50">归类（决定地图上的颜色和图例）</p>
+                  <div className="flex flex-wrap gap-xs px-sm">
+                    {CATEGORIES.map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => setDevCat(c)}
+                        className={`rounded-md px-xs py-xs text-xs ${
+                          devCat === c ? "bg-text text-primary-fg" : "ring-1 ring-text/15 text-text/70"
+                        }`}
+                      >
+                        {CATEGORY_LABELS[c]}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="space-y-xs px-sm pt-sm">
+                    <input
+                      value={devCollege}
+                      onChange={(ev) => setDevCollege(ev.target.value)}
+                      placeholder="所属院系 / 单位（可空）"
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                    <input
+                      value={devNote}
+                      onChange={(ev) => setDevNote(ev.target.value)}
+                      placeholder="备注：这是什么、为什么这么归（可空）"
+                      className="w-full rounded-md px-sm py-sm text-sm ring-1 ring-text/15 outline-none focus:ring-primary"
+                    />
+                  </div>
+                  <button
+                    onClick={submitSet}
+                    disabled={devBusy}
+                    className="mt-xs w-full rounded-md px-sm py-sm text-sm ring-1 ring-primary/40 text-primary disabled:opacity-40"
+                  >
+                    保存属性
+                  </button>
+                </div>
               )}
               {devEdits.length > 0 && (
                 <div className="mt-sm border-t border-text/10 pt-sm">
