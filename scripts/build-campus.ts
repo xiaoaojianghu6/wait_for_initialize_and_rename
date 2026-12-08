@@ -424,8 +424,14 @@ async function main() {
 
   // 初始视角用建筑范围，不是校园边界。校园北部是喻家山，没有建筑；
   // 按边界取中心会把镜头放到山上。
-  const bx = buildings.flatMap((b) => b.geometry.coordinates[0].map((p) => p[0]));
-  const by = buildings.flatMap((b) => b.geometry.coordinates[0].map((p) => p[1]));
+  //
+  // 只统计完全在校内的建筑：跨边界的区域有一截伸到校外（最远到 114.46），
+  // 把它们的顶点算进来会把 view 撑到校园外面去。
+  const inner = buildings.filter((b) =>
+    b.geometry.coordinates[0].every(([lon, lat]) => inCampus(lat, lon)),
+  );
+  const bx = inner.flatMap((b) => b.geometry.coordinates[0].map((p) => p[0]));
+  const by = inner.flatMap((b) => b.geometry.coordinates[0].map((p) => p[1]));
   const view: [number, number, number, number] = bx.length
     ? [Math.min(...bx), Math.min(...by), Math.max(...bx), Math.max(...by)]
     : bbox;
