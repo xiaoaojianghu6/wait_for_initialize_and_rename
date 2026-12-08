@@ -487,7 +487,7 @@ export default function MapView() {
   if (mapError) {
     return (
       <div className="flex h-dvh items-center justify-center bg-surface p-lg">
-        <p className="max-w-xs text-center text-text/70">{mapError}</p>
+        <p className="max-w-[20rem] text-center text-text/70">{mapError}</p>
       </div>
     );
   }
@@ -680,7 +680,7 @@ export default function MapView() {
       )}
 
       {/* 底部面板：深墨色浮层，和浅色地图拉开层次 */}
-      <div className="absolute inset-x-0 bottom-0 z-20 rounded-t-lg bg-text px-md pb-lg pt-md text-primary-fg shadow-2xl">
+      <div className="absolute inset-x-0 bottom-14 z-20 rounded-t-lg bg-text px-md pb-md pt-md text-primary-fg shadow-2xl">
         <div className="mx-auto mb-md h-1 w-9 rounded-sm bg-primary-fg/25" />
 
         {/* 起终点：地铁线路图式，竖线连接 */}
