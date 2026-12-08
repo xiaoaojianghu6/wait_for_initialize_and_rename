@@ -175,8 +175,11 @@ export default function MapView() {
       group: string | null;
       college: string;
       note: string;
+      priority: number;
     }[]
   >([]);
+  /** 表单里的排序：按占位顺序（priority 小在前）还是按名字 */
+  const [formSort, setFormSort] = useState<"priority" | "name">("priority");
   const [formQ, setFormQ] = useState("");
   const [formCat, setFormCat] = useState<Category | "">("");
   const [formTierFilter, setFormTierFilter] = useState<number | "">("");
@@ -943,6 +946,7 @@ export default function MapView() {
             group: (p.groupName as string) ?? null,
             college: tags.college ?? "",
             note: (p.note as string) ?? "",
+            priority: Number(p.priority ?? 9999),
           };
         });
         if (alive) setFormRows(rows);
@@ -978,6 +982,35 @@ export default function MapView() {
   };
 
   /** 右侧改归类/所属/备注，同样只入队，不立刻重建 */
+  /** 手动把一栋楼的名字往前排/往后压：改它的 priority，数字越小越先摆 */
+  const queuePriority = (row: { id: string; name: string; priority: number }, next: number) => {
+    next = Math.round(next);
+    setDevQueue((q) => [
+      ...q.filter((i) => i.key !== `prio:${row.id}`),
+      {
+        kind: "edit",
+        key: `prio:${row.id}`,
+        label: `占位顺序 ${row.name || row.id} → ${next}`,
+        entry: { action: "set", id: row.id, priority: next },
+      },
+    ]);
+    setFormMsg(`${row.name || row.id} 的占位顺序改成 ${next}，保存后生效`);
+  };
+
+  /** 撤掉人工调的占位顺序，回到按类别与体量自动算的 */
+  const queueClearPriority = (row: { id: string; name: string }) => {
+    setDevQueue((q) => [
+      ...q.filter((i) => i.key !== `prio:${row.id}`),
+      {
+        kind: "edit",
+        key: `prio:${row.id}`,
+        label: `占位顺序 ${row.name || row.id} 恢复自动`,
+        entry: { action: "set", id: row.id, priority: null },
+      },
+    ]);
+    setFormMsg(`${row.name || row.id} 的占位顺序保存后恢复自动`);
+  };
+
   const queueAttrs = (
     row: { id: string; name: string; category: Category; college: string; note: string },
     category: Category | "",
@@ -1022,11 +1055,12 @@ export default function MapView() {
       }
       return true;
     })
-    .sort(
-      (a, b) =>
-        (a.name ? 0 : 1) - (b.name ? 0 : 1) ||
-        a.tier - b.tier ||
-        a.name.localeCompare(b.name, "zh"),
+    .sort((a, b) =>
+      formSort === "priority"
+        ? (a.name ? 0 : 1) - (b.name ? 0 : 1) ||
+          a.priority - b.priority ||
+          a.name.localeCompare(b.name, "zh")
+        : a.name.localeCompare(b.name, "zh") || a.priority - b.priority,
     );
 
   const formSelected = formRows.find((r) => r.id === formSel) ?? null;
@@ -2447,14 +2481,30 @@ export default function MapView() {
               />
               只看没名字的
             </label>
+            <span className="mx-xs h-4 w-px bg-text/15" />
+            {[
+              ["priority", "按占位顺序"],
+              ["name", "按名字"],
+            ].map(([v, text]) => (
+              <button
+                key={v}
+                onClick={() => setFormSort(v as "priority" | "name")}
+                className={`rounded-md px-xs py-xs text-xs ring-1 ${
+                  formSort === v ? "bg-primary/10 text-text ring-primary" : "ring-text/15 text-text/70"
+                }`}
+              >
+                {text}
+              </button>
+            ))}
           </div>
 
           <div className="flex min-h-0 flex-1">
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="sticky top-0 z-10 grid grid-cols-[1fr_5rem_4rem_14rem] gap-sm border-b border-text/10 bg-surface px-md py-xs text-xs text-text/50">
+              <div className="sticky top-0 z-10 grid grid-cols-[1fr_5rem_4rem_4rem_13rem] gap-sm border-b border-text/10 bg-surface px-md py-xs text-xs text-text/50">
                 <span>楼</span>
                 <span>类别</span>
                 <span>现在</span>
+                <span>占位序</span>
                 <span>设成</span>
               </div>
               {formVisible.length === 0 && (
@@ -2474,7 +2524,7 @@ export default function MapView() {
                       setFormCollege(r.college);
                       setFormNote(r.note);
                     }}
-                    className={`grid cursor-pointer grid-cols-[1fr_5rem_4rem_14rem] items-center gap-sm border-b border-text/5 px-md py-xs text-sm ${
+                    className={`grid cursor-pointer grid-cols-[1fr_5rem_4rem_4rem_13rem] items-center gap-sm border-b border-text/5 px-md py-xs text-sm ${
                       formSel === r.id ? "bg-primary/10" : "hover:bg-text/5"
                     }`}
                   >
@@ -2484,6 +2534,7 @@ export default function MapView() {
                     </span>
                     <span className="truncate text-xs text-text/60">{CATEGORY_LABELS[r.category]}</span>
                     <span className={`text-xs ${dirty ? "text-primary" : "text-text/60"}`}>{tierText}</span>
+                    <span className="text-xs tabular-nums text-text/40">{r.priority}</span>
                     <span className="flex gap-xs">
                       {[
                         [0, "14"],
@@ -2554,6 +2605,29 @@ export default function MapView() {
                     rows={3}
                     className="mb-sm w-full rounded-md px-sm py-xs text-sm ring-1 ring-text/15"
                   />
+                  <p className="mb-xs text-xs text-text/50">
+                    占位顺序 {formSelected.priority}（越小越先摆，抢位置时更容易留下）
+                  </p>
+                  <div className="mb-sm flex gap-xs">
+                    <button
+                      onClick={() => queuePriority(formSelected, formSelected.priority - 300)}
+                      className="flex-1 rounded-md px-sm py-xs text-xs ring-1 ring-text/15"
+                    >
+                      往前排
+                    </button>
+                    <button
+                      onClick={() => queuePriority(formSelected, formSelected.priority + 300)}
+                      className="flex-1 rounded-md px-sm py-xs text-xs ring-1 ring-text/15"
+                    >
+                      往后压
+                    </button>
+                    <button
+                      onClick={() => queueClearPriority(formSelected)}
+                      className="flex-1 rounded-md px-sm py-xs text-xs ring-1 ring-text/15"
+                    >
+                      恢复自动
+                    </button>
+                  </div>
                   <button
                     onClick={() =>
                       queueAttrs(formSelected, formCatE, formCollege, formNote)

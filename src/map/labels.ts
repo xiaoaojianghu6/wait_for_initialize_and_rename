@@ -135,3 +135,74 @@ export function pickGroupOwner(centroids: [number, number][]): number {
   });
   return owner;
 }
+
+/**
+ * 同一档里谁先占位。
+ *
+ * 三个层级只解决「到了这个缩放级别才开始显示」，但同一档里往往同时有一二十个名字在抢位置，
+ * `text-allow-overlap: false` 的规则是「谁先摆谁留下」，没有排序键时结果基本是随机的：
+ * 一片宿舍楼里冒出来的可能是最角落那栋。这里给每栋楼算一个重要度，构建期写进
+ * `properties.priority`，图层用 `symbol-sort-key` 按它排序——小的先摆，抢到的位置就稳。
+ *
+ * 打分依据（都能从数据本身拿到，不靠人工逐个标）：
+ * - 有名字 > 没名字（没名字的连字都没有，谈不上竞争）
+ * - 类别：教学楼、学院楼、食堂、宿舍、公共设施 > 体育 > 教职工住宅 > 其他
+ * - 被标注过（有 tags/college/dorm/use）的更重要，说明它确实被使用
+ * - 占地越大越重要（用外接多边形面积取对数，免得体育馆一个顶十个）
+ */
+export const CATEGORY_WEIGHT: Record<Category, number> = {
+  teaching: 30,
+  college: 26,
+  canteen: 22,
+  dorm: 20,
+  public: 18,
+  sports: 8,
+  staff: 5,
+  other: 0,
+};
+
+/** 多边形面积（平方米），经纬度按当前纬度做等距近似。只用来比较大小，不求精确。 */
+export function ringAreaM2(ring: [number, number][]): number {
+  if (ring.length < 3) return 0;
+  const lat = ring.reduce((a, p) => a + p[1], 0) / ring.length;
+  const mPerLat = 110540;
+  const mPerLng = 111320 * Math.cos((lat * Math.PI) / 180);
+  let sum = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x1, y1] = ring[i];
+    const [x2, y2] = ring[(i + 1) % ring.length];
+    sum += x1 * mPerLng * (y2 * mPerLat) - x2 * mPerLng * (y1 * mPerLat);
+  }
+  return Math.abs(sum / 2);
+}
+
+export function importanceScore(input: {
+  name?: string | null;
+  category: Category;
+  hasTags?: boolean;
+  areaM2?: number;
+}): number {
+  const named = Boolean(input.name && input.name.trim());
+  const area = Math.max(0, input.areaM2 ?? 0);
+  const size = Math.min(30, Math.log10(area + 1) * 6);
+  return (
+    (named ? 45 : 0) +
+    (CATEGORY_WEIGHT[input.category] ?? 0) +
+    (input.hasTags ? 8 : 0) +
+    size
+  );
+}
+
+/**
+ * 写进 `properties.priority` 的排序键：**越小越先摆**。
+ * MapLibre 的 `symbol-sort-key` 升序摆放，先摆的留下，所以这里把分数反过来。
+ */
+export function priorityFor(input: {
+  name?: string | null;
+  category: Category;
+  hasTags?: boolean;
+  areaM2?: number;
+}): number {
+  // 放大到 100 倍：得分差一丁点也能分出先后，避免一大堆楼并列、最后又退回源数据顺序
+  return 10000 - Math.round(importanceScore(input) * 100);
+}
