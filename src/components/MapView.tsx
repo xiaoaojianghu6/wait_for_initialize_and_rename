@@ -128,7 +128,16 @@ export default function MapView() {
   const [devCat, setDevCat] = useState<Category | "">("");
   const [devCollege, setDevCollege] = useState("");
   const [devNote, setDevNote] = useState("");
-  const [devEdits, setDevEdits] = useState<{ action: string; target: { id?: string | number; name?: string }; to?: string }[]>([]);
+  const [devEdits, setDevEdits] = useState<
+    {
+      action: string;
+      target: { id?: string | number; name?: string };
+      to?: string;
+      category?: string;
+      tags?: Record<string, string>;
+      note?: string;
+    }[]
+  >([]);
 
   // ---- 地图初始化 ----
   useEffect(() => {
@@ -1204,7 +1213,7 @@ export default function MapView() {
           {devTab === "place" && (
             <>
               <p className="px-sm text-sm leading-relaxed">
-                点地图上任意一个点或楼，在这里改名、隐藏或删掉。改完写进 campus/edits.yaml，重建后生效。
+                点地图上任意一个点或楼：在上面改名，或改归类、所属、备注；也可以隐藏、删掉。写进 campus/edits.yaml，重建后生效。
               </p>
               {devSel ? (
                 <div className="mt-sm px-sm">
@@ -1295,7 +1304,18 @@ export default function MapView() {
                         <span className="truncate text-text/70">
                           {e.action === "rename"
                             ? `改名 ${e.target.name ?? e.target.id} → ${e.to}`
-                            : `${e.action === "hide" ? "隐藏" : "删除"} ${e.target.name ?? e.target.id}`}
+                            : e.action === "set"
+                              ? `改属性 ${e.target.name ?? e.target.id}${[
+                                  e.category
+                                    ? `归类 ${CATEGORY_LABELS[e.category as Category] ?? e.category}`
+                                    : "",
+                                  e.tags ? Object.entries(e.tags).map(([k, v]) => `${k}=${v}`).join(" ") : "",
+                                  e.note ? "有备注" : "",
+                                ]
+                                  .filter(Boolean)
+                                  .map((x) => ` · ${x}`)
+                                  .join("")}`
+                              : `${e.action === "hide" ? "隐藏" : "删除"} ${e.target.name ?? e.target.id}`}
                         </span>
                         <button
                           onClick={() => undoEdit(i)}
