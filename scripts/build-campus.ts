@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
 import { categorize, poiFromTags } from "../src/map/category";
+import polygonClipping from "polygon-clipping";
+import { cutRegion, subtractRegion, ringArea, type CutSegment, type LngLat } from "../src/map/dev/cut";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "campus");
@@ -187,6 +189,49 @@ async function loadBoundary(): Promise<void> {
   }
   boundary = kept;
   console.log(`边界裁切：${before} → ${boundary.length} 节点（去掉 lat > ${CUT_LAT} 的喻家湖）`);
+
+  // 开发者模式画的裁切线：campus/cuts.json 里每条线段都会把「线以上、两点经度之间」
+  // 从边界里减掉。这样湖面/多余地块由人在地图上点两个点决定，不靠猜坐标。
+  applyDevCuts();
+}
+
+/** 有裁切线时才裁建筑：没有裁切线时构建结果与历史数据完全一致。 */
+let devCutActive = false;
+
+function applyDevCuts(): void {
+  const path = join(outDir, "cuts.json");
+  if (!existsSync(path)) return;
+  let segments: CutSegment[] = [];
+  try {
+    const parsed = JSON.parse(readFileSync(path, "utf8")) as { segments?: CutSegment[] };
+    segments = Array.isArray(parsed.segments) ? parsed.segments : [];
+  } catch (err) {
+    console.warn(`cuts.json 解析失败，跳过裁切线：${(err as Error).message}`);
+    return;
+  }
+  if (segments.length) devCutActive = true;
+  for (const seg of segments) {
+    if (!Array.isArray(seg.from) || !Array.isArray(seg.to) || seg.from.length !== 2 || seg.to.length !== 2) {
+      console.warn("裁切线格式不对，跳过一条");
+      continue;
+    }
+    try {
+      const region = cutRegion(seg.from as LngLat, seg.to as LngLat);
+      const parts = subtractRegion([...boundary, boundary[0]] as LngLat[], region);
+      if (!parts.length) {
+        console.warn("裁切线把边界裁没了，跳过");
+        continue;
+      }
+      const sorted = [...parts].sort((a, b) => ringArea(b) - ringArea(a));
+      boundary = sorted[0].slice(0, -1) as [number, number][];
+      console.log(
+        `裁切线 [${seg.from}]→[${seg.to}]：边界 ${boundary.length} 节点` +
+          (parts.length > 1 ? `（切成 ${parts.length} 块，只保留最大一块）` : ""),
+      );
+    } catch (err) {
+      console.warn(`裁切线处理失败，跳过：${(err as Error).message}`);
+    }
+  }
 }
 
 async function fetchOsm(): Promise<string> {
@@ -487,6 +532,7 @@ async function main() {
   /** 铺装地面：球场、跑道、广场。渲染出来但不是楼 */
   const GROUND_TAGS = new Set(["pitch", "track", "playground", "stadium", "pitch"]);
   const buildings: Building[] = [];
+  let clippedBuildings = 0;
 
   const addArea = (
     pts: [number, number][],
@@ -505,11 +551,31 @@ async function main() {
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (!inCampus(cy, cx)) return;
+    // 建筑图层画在遮罩之上：任何伸出最终边界的多边形都要裁回校内，
+    // 否则会把校外/湖面盖出来（全校大地块 relation/10717498 就是这种情况）。
+    let ring = pts;
+    if (devCutActive && pts.some(([x, y]) => !inCampus(y, x))) {
+      const clipped = clipToBoundary(pts);
+      if (!clipped) return;
+      ring = clipped;
+      clippedBuildings++;
+    }
     buildings.push({
       type: "Feature",
       properties: { id, name, kind, area, category: categorize(name, kind, area) },
-      geometry: { type: "Polygon", coordinates: [pts] },
+      geometry: { type: "Polygon", coordinates: [ring] },
     });
+  };
+
+  /** 与最终边界求交，取最大的一块；返回 null 表示求交后什么都不剩。 */
+  const clipToBoundary = (pts: [number, number][]): [number, number][] | null => {
+    const res = polygonClipping.intersection(
+      [[...pts] as LngLat[]],
+      [[...boundary, boundary[0]] as LngLat[]],
+    );
+    if (!res.length) return null;
+    const biggest = res.reduce((a, b) => (b[0].length > a[0].length ? b : a));
+    return biggest[0].map(([lng, lat]) => [lng, lat] as [number, number]);
   };
 
   const classify = (tags: Record<string, string>): { kind: string; area: AreaKind } | null => {
@@ -794,6 +860,7 @@ async function main() {
   console.log(`\n路网：${keptWays} 条 way → ${graphNodes.length} 节点，${edges.length} 边`);
   console.log(`连通分量 ${sizes.size} 个，主分量 ${largest}/${graphNodes.length} = ${mainPct.toFixed(1)}%`);
   console.log(`建筑 ${buildings.length} 栋，其中有名字 ${namedBuildings} 栋`);
+  if (clippedBuildings) console.log(`伸出边界被裁回校内的多边形 ${clippedBuildings} 个`);
   console.log(`建筑分类：`);
   for (const [k, n] of [...cats].sort((a, b) => b[1] - a[1])) {
     console.log(`  ${k.padEnd(10)} ${n}`);
