@@ -614,15 +614,27 @@ async function main() {
     if (a.aliases?.length) aliasMap.set(a.name, a.aliases);
   }
 
-  // 标注过的楼重新算一遍 places，名字和别名都进搜索
+  // 标注过的楼重新算一遍 places，名字和别名都进搜索。
+  // 早先按 way 顶点平均收过同名地点的，把旧条目换成带标注的版本，
+  // 不然别名进不去（addPlace 按名字+坐标去重，旧条目会挡路）。
   for (const f of buildings) {
     if (!f.properties.name) continue;
     const [lon, lat] = centroid(f);
-    addPlace(f.properties.name, f.properties.kind, lon, lat, {
+    const key = `${f.properties.name}|${lon.toFixed(4)}|${lat.toFixed(4)}`;
+    const old = places.findIndex((p) => `${p.name}|${p.lng.toFixed(4)}|${p.lat.toFixed(4)}` === key);
+    const entry = {
+      id: old >= 0 ? places[old].id : places.length,
+      name: f.properties.name,
+      kind: f.properties.kind,
+      lng: lon,
+      lat: lat,
       category: f.properties.category,
       source: f.properties.source ?? "osm",
       aliases: aliasMap.get(f.properties.name),
-    });
+      note: f.properties.note,
+    };
+    if (old >= 0) places[old] = entry;
+    else if (inCampus(lat, lon)) { seen.add(key); places.push(entry); }
   }
 
   // ---- POI 收录 ----
