@@ -92,11 +92,12 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         id: "ways-ride",
         type: "line",
         source: "ways",
-        filter: ["==", ["get", "ride"], true],        paint: {
+        filter: ["==", ["get", "ride"], true],
+        paint: {
           // 骑行可走的路：实线
           "line-color": "#1A1A1A",
-          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.9, 17, 1.8, 19, 3.2],
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.16, 17, 0.3],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.6, 19, 4.5],
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.4, 17, 0.62],
         },
       },
       {
@@ -107,8 +108,8 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         paint: {
           // 只能步行的：虚线。一眼能看出哪里骑车过不去
           "line-color": "#1A1A1A",
-          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.9, 17, 1.8, 19, 3.2],
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.22, 17, 0.4],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.6, 19, 4.5],
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.5, 17, 0.72],
           "line-dasharray": [2, 2],
         },
       },
