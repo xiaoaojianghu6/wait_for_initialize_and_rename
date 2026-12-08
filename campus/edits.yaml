@@ -1,4 +1,4 @@
-# 开发者模式里做的修改：改名、隐藏、删除。
+# 开发者模式里做的修改：改名、隐藏、删除、改属性、挪位置。
 # 每次 pnpm campus:build 都会重新应用一遍，撤销就删掉对应那条。
 # target 用 id（places.json / buildings.json 里的 id）或 name（当时的名字）。
 edits:

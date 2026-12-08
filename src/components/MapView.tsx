@@ -125,6 +125,14 @@ export default function MapView() {
   const [devMsg, setDevMsg] = useState<string | null>(null);
   /** 这个页面连的是哪个工作目录、已保存几条裁切线——避免在 3000/3100 之间搞混 */
   const [devWhere, setDevWhere] = useState<{ root: string; saved: number } | null>(null);
+  /** 待保存队列：改完先攒着，最后一次提交、只重建一次 */
+  const [devQueue, setDevQueue] = useState<
+    (
+      | { kind: "edit"; key: string; label: string; entry: Record<string, unknown> }
+      | { kind: "cut"; key: string; label: string; from: [number, number]; to: [number, number] }
+      | { kind: "remove"; key: string; label: string; ts: string }
+    )[]
+  >([]);
   /** 开发者模式面板里当前在哪个页：裁剪 / 地点 / 显示 */
   const [devTab, setDevTab] = useState<"cut" | "place" | "label">("cut");
   /** 地点页里选中的点或楼，改名前先看它现在叫什么 */
@@ -571,51 +579,49 @@ export default function MapView() {
     })();
   }, [devMode]);
 
-  const applyDevCut = async () => {
+  const applyDevCut = () => {
     if (devPts.length !== 2) return;
-    setDevBusy(true);
-    setDevMsg(null);
-    try {
-      const res = await fetch("/api/dev/cut", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ from: devPts[0], to: devPts[1] }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "应用失败");
-      setDevMsg("已按这条线重建数据，刷新中…");
-      setTimeout(() => window.location.reload(), 700);
-    } catch (err) {
-      setDevMsg((err as Error).message);
-      setDevBusy(false);
+    const from = devPts[0];
+    const to = devPts[1];
+    if (Math.abs(from[0] - to[0]) < 1e-6) {
+      setDevMsg("两个点要在东西方向分开，不能竖着点");
+      return;
     }
+    setDevQueue((q) => [
+      ...q,
+      {
+        kind: "cut",
+        key: `cut-${Date.now()}-${q.length}`,
+        label: `裁掉 ${from[0].toFixed(5)},${from[1].toFixed(5)} 上方`,
+        from,
+        to,
+      },
+    ]);
+    setDevPts([]);
+    setDevMsg("已加入待保存，继续改；全部改完点「保存并刷新」");
   };
 
-  /** 把一条修订写进 campus/edits.yaml，然后重建数据并刷新页面 */
-  const submitEdit = async (action: "hide" | "delete") => {
+  /** 隐藏 / 删除：先入队，等「保存并刷新」一起提交 */
+  const submitEdit = (action: "hide" | "delete") => {
     if (!devSel) return;
-    setDevBusy(true);
-    setDevMsg(null);
-    try {
-      const res = await fetch("/api/dev/edit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, id: devSel.id || undefined, name: devSel.name }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "提交失败");
-      setDevMsg("已写进 campus/edits.yaml，重建完成，刷新中…");
-      setTimeout(() => window.location.reload(), 700);
-    } catch (err) {
-      setDevMsg((err as Error).message);
-      setDevBusy(false);
-    }
+    const entry: Record<string, unknown> = { action };
+    if (devSel.id) entry.id = devSel.id;
+    else entry.name = devSel.name;
+    setDevQueue((q) => [
+      ...q,
+      {
+        kind: "edit",
+        key: `${action}-${Date.now()}-${q.length}`,
+        label: `${action === "hide" ? "隐藏" : "删除"}「${devSel.name || devSel.id}」`,
+        entry,
+      },
+    ]);
+    setDevMsg("已加入待保存，继续改；全部改完点「保存并刷新」");
   };
 
   /** 保存：名字、归类、所属、备注一次提交，落到同一条 edits.yaml */
   const submitSave = async () => {
     if (!devSel) return;
-    setDevBusy(true);
     setDevMsg(null);
     try {
       const body: Record<string, unknown> = {
@@ -633,17 +639,54 @@ export default function MapView() {
       if (moved && devPos.to) body.move = devPos.to;
       if (!body.to && !body.category && !body.tags && !body.note && !body.move) {
         setDevMsg("没有改动");
-        setDevBusy(false);
         return;
       }
+      const what = [
+        body.to ? `改名为「${devName.trim()}」` : "",
+        body.category ? `归类 ${CATEGORY_LABELS[devCat as Category]}` : "",
+        body.move ? "挪了位置" : "",
+        body.tags || body.note !== undefined ? "改属性" : "",
+      ]
+        .filter(Boolean)
+        .join("、");
+      setDevQueue((q) => [
+        ...q,
+        {
+          kind: "edit",
+          key: `set-${Date.now()}-${q.length}`,
+          label: `${devSel.name || devSel.id}：${what}`,
+          entry: body,
+        },
+      ]);
+      setDevMsg("已加入待保存，继续改；全部改完点「保存并刷新」");
+    } catch (err) {
+      setDevMsg((err as Error).message);
+    }
+  };
+
+  /** 一次性提交：所有待保存的修订 + 裁切线，重建一次，然后刷新 */
+  const saveAll = async () => {
+    if (!devQueue.length) {
+      setDevMsg("还没有要保存的改动");
+      return;
+    }
+    setDevBusy(true);
+    setDevMsg(null);
+    try {
       const res = await fetch("/api/dev/edit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          entries: devQueue.filter((i) => i.kind === "edit").map((i) => i.entry),
+          remove: devQueue.filter((i) => i.kind === "remove").map((i) => i.ts),
+          cuts: devQueue
+            .filter((i) => i.kind === "cut")
+            .map((i) => ({ from: i.from, to: i.to })),
+        }),
       });
       const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "提交失败");
-      setDevMsg("已写进 campus/edits.yaml，重建完成，刷新中…");
+      if (!res.ok) throw new Error(data.error ?? "保存失败");
+      setDevMsg("已保存并重建，刷新中…");
       setTimeout(() => window.location.reload(), 700);
     } catch (err) {
       setDevMsg((err as Error).message);
@@ -680,23 +723,24 @@ export default function MapView() {
     // 只在选中对象/切页时重建；拖动过程中的坐标由 marker 自己维护
   }, [devMode, devTab, devPos.from]);
 
-  /** 撤销第 i 条修订：优先按 ts 定位，老条目没有 ts 时退回下标 */
-  const undoEdit = async (i: number, ts?: string) => {
-    setDevBusy(true);
-    setDevMsg(null);
-    try {
-      const res = await fetch(
-        ts ? `/api/dev/edit?ts=${encodeURIComponent(ts)}` : `/api/dev/edit?id=${i}`,
-        { method: "DELETE" },
-      );
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "撤销失败");
-      setDevMsg("已撤销，重建完成，刷新中…");
-      setTimeout(() => window.location.reload(), 700);
-    } catch (err) {
-      setDevMsg((err as Error).message);
-      setDevBusy(false);
+  /** 撤销一条已保存的修订：也先入队，随「保存并刷新」一起生效 */
+  const undoEdit = (i: number, ts?: string) => {
+    if (!ts) {
+      setDevMsg("这条修订没有时间戳，暂时不能撤销（老的条目）");
+      return;
     }
+    const target = devEdits[i];
+    setDevEdits((list) => list.filter((_, j) => j !== i));
+    setDevQueue((q) => [
+      ...q,
+      {
+        kind: "remove",
+        key: `rm-${ts}`,
+        label: `撤销 ${target?.to ? `改名「${target.to}」` : "一条修订"}`,
+        ts,
+      },
+    ]);
+    setDevMsg("已加入待保存，点「保存并刷新」生效");
   };
 
   // ---- 标记 ----
@@ -1218,7 +1262,8 @@ export default function MapView() {
         <div className="absolute bottom-52 right-16 z-30 w-[23rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
           <div className="flex items-baseline justify-between px-sm pb-xs">
             <p className="text-xs text-text/50">
-              开发者模式{devWhere && ` · 写进 ${devWhere.root}/campus/`}
+              开发者模式{devQueue.length ? ` · 待保存 ${devQueue.length}` : ""}
+              {devWhere && ` · 写进 ${devWhere.root}/campus/`}
             </p>
           </div>
           <div className="flex gap-xs px-sm pb-sm">
@@ -1420,7 +1465,50 @@ export default function MapView() {
             </>
           )}
 
-          {devMsg && <p className="px-sm pt-sm text-xs text-danger">{devMsg}</p>}
+          {devQueue.length > 0 && (
+            <div className="mt-sm border-t border-text/10 pt-sm">
+              <p className="px-sm text-xs text-text/50">
+                待保存 {devQueue.length} 条（还不影响地图，点保存才生效）
+              </p>
+              <ul className="max-h-32 space-y-1 overflow-auto px-sm pt-xs">
+                {devQueue.map((item) => (
+                  <li key={item.key} className="flex items-start justify-between gap-sm text-xs">
+                    <span className="text-text/80">{item.label}</span>
+                    <button
+                      onClick={() => setDevQueue((q) => q.filter((x) => x.key !== item.key))}
+                      className="shrink-0 text-text/40 hover:text-danger"
+                    >
+                      移除
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="mt-sm flex gap-sm px-sm">
+            <button
+              onClick={saveAll}
+              disabled={devBusy || !devQueue.length}
+              className="flex-1 rounded-md bg-danger px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
+            >
+              {devBusy ? "保存中…" : `保存并刷新${devQueue.length ? `（${devQueue.length}）` : ""}`}
+            </button>
+            <button
+              onClick={() => {
+                setDevQueue([]);
+                setDevPts([]);
+                setDevMsg("已丢掉待保存的改动");
+              }}
+              disabled={devBusy || !devQueue.length}
+              className="rounded-md px-sm py-sm text-sm ring-1 ring-text/15 disabled:opacity-40"
+            >
+              丢弃
+            </button>
+          </div>
+          <p className="px-sm pt-xs text-xs text-text/45">
+            改多少次都行，最后点一次保存；保存时只重建一遍数据。
+          </p>
+          {devMsg && <p className="px-sm pt-xs text-xs text-danger">{devMsg}</p>}
         </div>
       )}
 

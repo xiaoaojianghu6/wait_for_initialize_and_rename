@@ -1,13 +1,13 @@
 /**
  * 开发者模式的人工修订接口。
  *
- *   GET    /api/dev/edit          读当前的修订清单
- *   POST   /api/dev/edit          追加一条（改名 / 隐藏 / 删除）并重建校园数据
- *   DELETE /api/dev/edit?ts=...   按追加时间删掉那条并重建（撤销，推荐）
+ *   GET    /api/dev/edit          读当前的修订清单与已存的裁切线
+ *   POST   /api/dev/edit          批量提交：追加若干修订、删掉若干修订、追加若干裁切线，最后只重建一次
+ *   DELETE /api/dev/edit?ts=...   按追加时间删掉那条并重建（单条撤销，兼容用）
  *   DELETE /api/dev/edit?id=N     按下标删（兼容；下标会漂移，优先用 ts）
  *
- * 修订写进 campus/edits.yaml，构建时重新应用一遍，所以重跑 campus:build 不会丢。
- * 只在开发环境开放：生产环境一律 403。
+ * 修订写进 campus/edits.yaml，裁切线写进 campus/cuts.json，构建时重新应用一遍，
+ * 所以重跑 campus:build 不会丢。只在开发环境开放：生产环境一律 403。
  */
 import { NextResponse } from "next/server";
 import { execFile } from "node:child_process";
@@ -15,18 +15,20 @@ import { readFile, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import path from "node:path";
 import { dump, load } from "js-yaml";
+import { cutRegion, type CutSegment, type LngLat } from "@/map/dev/cut";
 
 export const dynamic = "force-dynamic";
 
 const run = promisify(execFile);
 const EDITS = path.join(process.cwd(), "campus", "edits.yaml");
+const CUTS = path.join(process.cwd(), "campus", "cuts.json");
 
 type EditAction = "rename" | "hide" | "delete" | "set";
 type EditEntry = {
   action: EditAction;
   target: { id?: number | string; name?: string };
   to?: string;
-  /** set 用：改归类 / 补标签 / 写备注 */
+  /** set 用：改归类 / 补标签 / 写备注 / 挪位置 */
   category?: string;
   tags?: Record<string, string>;
   note?: string;
@@ -35,7 +37,7 @@ type EditEntry = {
   ts?: string;
 };
 
-const HEADER = `# 开发者模式里做的修改：改名、隐藏、删除。
+const HEADER = `# 开发者模式里做的修改：改名、隐藏、删除、改属性、挪位置。
 # 每次 pnpm campus:build 都会重新应用一遍，撤销就删掉对应那条。
 # target 用 id（places.json / buildings.json 里的 id）或 name（当时的名字）。
 `;
@@ -54,12 +56,25 @@ async function writeEdits(edits: EditEntry[]) {
   await writeFile(EDITS, `${HEADER}${dump({ edits }, { lineWidth: 200 })}`, "utf8");
 }
 
+async function readCuts(): Promise<CutSegment[]> {
+  try {
+    const parsed = JSON.parse(await readFile(CUTS, "utf8")) as { segments?: CutSegment[] };
+    return Array.isArray(parsed.segments) ? parsed.segments : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeCuts(segments: CutSegment[]) {
+  await writeFile(CUTS, `${JSON.stringify({ segments }, null, 2)}\n`, "utf8");
+}
+
 async function rebuild(): Promise<string[]> {
   const { stdout, stderr } = await run("pnpm", ["campus:build"], {
     cwd: process.cwd(),
     maxBuffer: 10 * 1024 * 1024,
   });
-  return `${stdout}${stderr}`.split("\n").filter(Boolean).slice(-10);
+  return `${stdout}${stderr}`.split("\n").filter(Boolean).slice(-12);
 }
 
 function denied() {
@@ -70,82 +85,126 @@ function bad(msg: string) {
   return NextResponse.json({ error: msg }, { status: 400 });
 }
 
-export async function GET() {
-  if (process.env.NODE_ENV === "production") return denied();
-  return NextResponse.json({ edits: await readEdits() });
+function isLngLat(v: unknown): v is [number, number] {
+  return (
+    Array.isArray(v) &&
+    v.length === 2 &&
+    v.every((n) => typeof n === "number" && Number.isFinite(n)) &&
+    Math.abs(v[0] as number) <= 180 &&
+    Math.abs(v[1] as number) <= 90
+  );
 }
 
+/** 校验并归一化一条修订；不合格返回错误文案 */
+function normalize(raw: unknown, bump = 0): EditEntry | string {
+  if (!raw || typeof raw !== "object") return "修订要不是对象";
+  const b = raw as Record<string, unknown>;
+  const action = b.action;
+  if (action !== "rename" && action !== "hide" && action !== "delete" && action !== "set") {
+    return "action 只能是 rename / hide / delete / set";
+  }
+  const hasId = b.id !== undefined && b.id !== null && b.id !== "";
+  const name = typeof b.name === "string" ? b.name : "";
+  if (!hasId && !name) return "target 要给出 id 或 name";
+  const entry: EditEntry = { action, target: hasId ? { id: b.id as number | string } : { name } };
+  if (action === "rename" && (typeof b.to !== "string" || !b.to.trim())) return "改名要给出 to";
+  if (b.to !== undefined) {
+    if (typeof b.to !== "string" || !b.to.trim()) return "to 要是非空字符串";
+    entry.to = b.to.trim();
+  }
+  if (action === "set") {
+    const has = ["to", "category", "tags", "note", "move"].some((k) => b[k] !== undefined);
+    if (!has) return "set 至少要给出 to / category / tags / note / move 之一";
+  }
+  if (b.category !== undefined) {
+    if (typeof b.category !== "string") return "category 要是字符串";
+    entry.category = b.category;
+  }
+  if (b.tags !== undefined) {
+    if (typeof b.tags !== "object" || b.tags === null) return "tags 要是对象";
+    entry.tags = b.tags as Record<string, string>;
+  }
+  if (b.note !== undefined) {
+    if (typeof b.note !== "string") return "note 要是字符串";
+    entry.note = b.note;
+  }
+  if (b.move !== undefined) {
+    if (!isLngLat(b.move)) return "move 要是 [经度, 纬度]";
+    entry.move = [b.move[0], b.move[1]];
+  }
+  // 同一批里的条目要各自唯一，否则按 ts 撤销会一次删掉多条
+  entry.ts = new Date(Date.now() + bump).toISOString();
+  return entry;
+}
+
+export async function GET() {
+  if (process.env.NODE_ENV === "production") return denied();
+  return NextResponse.json({ edits: await readEdits(), cuts: await readCuts() });
+}
+
+/**
+ * 批量提交。body 三种形状都接受：
+ *   { entries: [...], remove: [ts...], cuts: [{from, to}...] }   一次做完再重建
+ *   { action, id?, name?, to?, ... }                             单条（兼容老的调用）
+ */
 export async function POST(req: Request) {
   if (process.env.NODE_ENV === "production") return denied();
-  let body: {
-    action?: unknown;
-    id?: unknown;
-    name?: unknown;
-    to?: unknown;
-    category?: unknown;
-    tags?: unknown;
-    note?: unknown;
-    move?: unknown;
-  };
+  let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = (await req.json()) as Record<string, unknown>;
   } catch {
     return bad("请求体不是 JSON");
   }
-  const action = body.action;
-  if (action !== "rename" && action !== "hide" && action !== "delete" && action !== "set") {
-    return bad("action 只能是 rename / hide / delete / set");
-  }
-  const hasId = body.id !== undefined && body.id !== null && body.id !== "";
-  const name = typeof body.name === "string" ? body.name : "";
-  if (!hasId && !name) return bad("target 要给出 id 或 name");
-  if (action === "rename" && (typeof body.to !== "string" || !body.to.trim())) {
-    return bad("改名要给出 to");
-  }
-  if (action === "set") {
-    const has = ["to", "category", "tags", "note", "move"].some(
-      (k) => body[k as keyof typeof body] !== undefined,
-    );
-    if (!has) return bad("set 至少要给出 to / category / tags / note 之一");
-    if (body.to !== undefined && (typeof body.to !== "string" || !body.to.trim())) {
-      return bad("to 要是非空字符串");
-    }
-    if (body.category !== undefined && typeof body.category !== "string") return bad("category 要是字符串");
-    if (body.tags !== undefined && (typeof body.tags !== "object" || body.tags === null)) {
-      return bad("tags 要是对象");
-    }
-    if (body.note !== undefined && typeof body.note !== "string") return bad("note 要是字符串");
-    if (body.move !== undefined) {
-      const mv = body.move;
-      const ok =
-        Array.isArray(mv) &&
-        mv.length === 2 &&
-        mv.every((n) => typeof n === "number" && Number.isFinite(n)) &&
-        Math.abs(mv[0]) <= 180 &&
-        Math.abs(mv[1]) <= 90;
-      if (!ok) return bad("move 要是 [经度, 纬度]");
-    }
+
+  const rawEntries = Array.isArray(body.entries)
+    ? body.entries
+    : typeof body.action === "string"
+      ? [body]
+      : [];
+  if (!rawEntries.length && !Array.isArray(body.cuts) && !Array.isArray(body.remove)) {
+    return bad("没有要提交的内容");
   }
 
-  const edits = await readEdits();
-  const entry: EditEntry = {
-    action,
-    target: hasId ? { id: body.id as number | string } : { name },
-  };
-  if (action === "rename") entry.to = (body.to as string).trim();
-  if (action === "set") {
-    if (typeof body.to === "string") entry.to = body.to.trim();
-    if (typeof body.category === "string") entry.category = body.category;
-    if (body.tags && typeof body.tags === "object") entry.tags = body.tags as Record<string, string>;
-    if (typeof body.note === "string") entry.note = body.note;
-    if (Array.isArray(body.move)) entry.move = [body.move[0] as number, body.move[1] as number];
-  entry.ts = new Date().toISOString();
+  const fresh: EditEntry[] = [];
+  for (const [i, raw] of rawEntries.entries()) {
+    const one = normalize(raw, i);
+    if (typeof one === "string") return bad(one);
+    fresh.push(one);
   }
-  edits.push(entry);
+
+  const dropTs = new Set(
+    Array.isArray(body.remove) ? body.remove.filter((t): t is string => typeof t === "string") : [],
+  );
+
+  const cuts = await readCuts();
+  const freshCuts: CutSegment[] = [];
+  if (Array.isArray(body.cuts)) {
+    for (const raw of body.cuts) {
+      const c = raw as { from?: unknown; to?: unknown };
+      if (!isLngLat(c.from) || !isLngLat(c.to)) return bad("裁切线要有 from / to");
+      try {
+        cutRegion(c.from as LngLat, c.to as LngLat);
+      } catch (err) {
+        return bad((err as Error).message);
+      }
+      freshCuts.push({ from: c.from as LngLat, to: c.to as LngLat });
+    }
+    if (freshCuts.length) await writeCuts([...cuts, ...freshCuts]);
+  }
+
+  const edits = (await readEdits()).filter((e) => !(e.ts && dropTs.has(e.ts)));
+  edits.push(...fresh);
   await writeEdits(edits);
 
   const log = await rebuild();
-  return NextResponse.json({ edits, log });
+  return NextResponse.json({
+    edits,
+    cuts: await readCuts(),
+    added: fresh.length,
+    removed: dropTs.size,
+    addedCuts: freshCuts.length,
+    log,
+  });
 }
 
 export async function DELETE(req: Request) {
