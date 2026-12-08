@@ -57,4 +57,10 @@ leases:
       - "docs/STATUS.md"
       - "product/README.md"
     until: "2026-12-13T23:59:00+08:00"
-    packet_id: "gdc-20261208-003"
+    packet_id: "gdc-20261208-005"
+  - id: renhe-tabbar
+    holder: william
+    paths:
+      - "src/components/TabBar.tsx"
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261208-005"
