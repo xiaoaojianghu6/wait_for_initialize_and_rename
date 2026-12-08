@@ -69,6 +69,8 @@ export default function MapView() {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<{ start?: maplibregl.Marker; end?: maplibregl.Marker }>({});
+  /** 开发者模式里拖动的那个点 */
+  const devMarker = useRef<maplibregl.Marker | null>(null);
 
   const [boundary, setBoundary] = useState<Boundary | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -137,7 +139,6 @@ export default function MapView() {
   /** 选中时记下原始值，保存时只提交改动过的那几项（清空也算改动） */
   const [devOrig, setDevOrig] = useState<{ college: string; note: string }>({ college: "", note: "" });
   /** 移动点位：点了「移动」之后，下一次点地图就是新位置 */
-  const [devPickMove, setDevPickMove] = useState(false);
   const [devPos, setDevPos] = useState<{ from: [number, number] | null; to: [number, number] | null }>({
     from: null,
     to: null,
@@ -407,13 +408,6 @@ export default function MapView() {
         setDevMsg(null);
         return;
       }
-      if (devMode && devTab === "place" && devPickMove) {
-        // 正在选新位置：这一下不选对象，只记坐标
-        setDevPos((prev) => ({ ...prev, to: [lng, lat] }));
-        setDevPickMove(false);
-        setDevMsg("新位置已选好，点「保存」生效");
-        return;
-      }
       if (devMode && devTab === "place") {
         // 地点页：点谁选中谁，改名/属性/移动都针对它
         const poi = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
@@ -439,7 +433,6 @@ export default function MapView() {
             from: g.type === "Point" ? [g.coordinates[0], g.coordinates[1]] : null,
             to: null,
           });
-          setDevPickMove(false);
           return;
         }
         const b = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
@@ -462,7 +455,6 @@ export default function MapView() {
           setDevNote((p.note as string) ?? "");
           setDevOrig({ college: tags?.college ?? "", note: (p.note as string) ?? "" });
           setDevPos({ from: null, to: null });
-          setDevPickMove(false);
           return;
         }
         setDevSel(null);
@@ -658,6 +650,35 @@ export default function MapView() {
       setDevBusy(false);
     }
   };
+
+  // ---- 开发者模式：选中的点可以直接在地图上拖 ----
+  useEffect(() => {
+    const m = map.current;
+    if (devMarker.current) {
+      devMarker.current.remove();
+      devMarker.current = null;
+    }
+    if (!m || !devMode || devTab !== "place" || !devPos.from) return;
+    const at = devPos.to ?? devPos.from;
+    const el = document.createElement("div");
+    el.style.cssText =
+      "width:16px;height:16px;border-radius:9999px;background:" +
+      colors.primary +
+      ";box-shadow:0 0 0 3px rgba(255,255,255,.9),0 1px 4px rgba(0,0,0,.35);cursor:grab;";
+    el.title = "拖动我改位置";
+    const marker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(at).addTo(m);
+    marker.on("dragend", () => {
+      const p = marker.getLngLat();
+      setDevPos((prev) => ({ ...prev, to: [p.lng, p.lat] }));
+      setDevMsg("位置已改，点「保存」生效");
+    });
+    devMarker.current = marker;
+    return () => {
+      marker.remove();
+      devMarker.current = null;
+    };
+    // 只在选中对象/切页时重建；拖动过程中的坐标由 marker 自己维护
+  }, [devMode, devTab, devPos.from]);
 
   /** 撤销第 i 条修订：优先按 ts 定位，老条目没有 ts 时退回下标 */
   const undoEdit = async (i: number, ts?: string) => {
@@ -1312,16 +1333,9 @@ export default function MapView() {
                       </p>
                     )}
                     {devPos.from && (
-                      <button
-                        onClick={() => {
-                          setDevPickMove(true);
-                          setDevMsg("在地图上点一下新的位置");
-                        }}
-                        disabled={devBusy}
-                        className="mt-xs rounded-md px-sm py-xs text-xs ring-1 ring-text/15 disabled:opacity-40"
-                      >
-                        {devPickMove ? "等你点地图…" : devPos.to ? "重选位置" : "移动这个点"}
-                      </button>
+                      <p className="mt-xs text-xs text-text/60">
+                        地图上那个蓝点可以直接拖动；拖完点「保存」。
+                      </p>
                     )}
                   </div>
                   <button
