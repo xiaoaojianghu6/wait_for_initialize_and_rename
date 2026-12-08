@@ -26,6 +26,21 @@ export function removeAnnotation(id: string): boolean {
   return true;
 }
 
+/** 改标注的名字/备注/类别：标错了字或选错类别，作者自己就能改掉 */
+export function updateAnnotation(
+  id: string,
+  patch: Partial<Pick<Annotation, "name" | "note" | "category">>,
+): Annotation | null {
+  const all = store.read();
+  const hit = all.find((a) => a.id === id);
+  if (!hit) return null;
+  if (typeof patch.name === "string" && patch.name.trim()) hit.name = patch.name.trim();
+  if (typeof patch.note === "string") hit.note = patch.note;
+  if (typeof patch.category === "string" && patch.category) hit.category = patch.category;
+  store.write(all);
+  return hit;
+}
+
 /** 有人确认「这条标得对」。达到阈值可以转成可信数据 */
 export function confirmAnnotation(id: string): Annotation | null {
   const all = store.read();

@@ -120,6 +120,8 @@ export default function MapView() {
   } | null>(null);
   // 标注列表面板
   const [showList, setShowList] = useState(false);
+  /** 标注改名：点「改名」后出现输入框，回车或点保存提交 */
+  const [annEdit, setAnnEdit] = useState<{ id: string; name: string } | null>(null);
   // 鼠标经纬度读数（标注时对照坐标用）
   const [cursor, setCursor] = useState<{ lng: number; lat: number } | null>(null);
 
@@ -1158,6 +1160,20 @@ export default function MapView() {
     }
   };
 
+  const renameAnnotation = async (id: string, name: string) => {
+    const next = name.trim();
+    if (!next) return;
+    const res = await fetch(`/api/annotations/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: next }),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { annotation: Annotation };
+    setAnnotations((list) => list.map((a) => (a.id === id ? data.annotation : a)));
+    setAnnEdit(null);
+  };
+
   const confirmAnnotation = async (id: string) => {
     try {
       const res = await fetch(`/api/annotations/${id}/confirm`, { method: "POST" });
@@ -1876,12 +1892,37 @@ export default function MapView() {
                 <span className="truncate text-sm text-text">{a.name}</span>
                 <span className="shrink-0 text-xs text-text/40">{a.category}</span>
               </div>
+              {annEdit?.id === a.id && (
+                <div className="mt-xs flex items-center gap-xs">
+                  <input
+                    value={annEdit.name}
+                    onChange={(e) => setAnnEdit({ id: a.id, name: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void renameAnnotation(a.id, annEdit.name);
+                      if (e.key === "Escape") setAnnEdit(null);
+                    }}
+                    className="min-w-0 flex-1 rounded-md px-xs py-xs text-xs ring-1 ring-text/15"
+                  />
+                  <button
+                    onClick={() => void renameAnnotation(a.id, annEdit.name)}
+                    className="rounded-md bg-primary px-sm py-xs text-xs text-primary-fg"
+                  >
+                    保存
+                  </button>
+                </div>
+              )}
               <div className="mt-xs flex items-center gap-sm">
                 <button
                   onClick={() => confirmAnnotation(a.id)}
                   className="rounded-md bg-primary/10 px-sm py-xs text-xs text-primary"
                 >
                   确认 {a.confirmations}
+                </button>
+                <button
+                  onClick={() => setAnnEdit({ id: a.id, name: a.name })}
+                  className="rounded-md px-sm py-xs text-xs text-text/60 ring-1 ring-text/15"
+                >
+                  改名
                 </button>
                 <button
                   onClick={() => deleteAnnotation(a.id)}
