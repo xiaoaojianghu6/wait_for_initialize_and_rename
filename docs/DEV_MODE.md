@@ -53,7 +53,8 @@
 
 做法与当前实现一致的部分，记在这里供以后改：
 
-- `campus/edits.yaml`：`{ action: rename|hide|delete|set, target: {id|name}, to?, category?, tags?, note? }`；
+- `campus/edits.yaml`：`{ action: rename|hide|delete|set, target: {id|name}, to?, category?, tags?, note?, move?, ts? }`；
+  `move: [经度, 纬度]` 挪点位（只有点能动，建筑是面不做移动）；每条追加时带 `ts`，撤销按 `ts` 定位，不会删错；
   `set` 一条里可以同时给出 `to` 与属性，界面上「保存」就是一次提交、一条记录；
   `POST /api/dev/edit` 追加、`DELETE ?id=N` 撤销。`set` 用来改归类、补标签（college/dorm/dept/use）、写备注，
   归类只接受 8 个类别之一，非法值在构建日志里报错并跳过

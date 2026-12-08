@@ -833,6 +833,8 @@ async function main() {
     category?: string;
     tags?: Record<string, string>;
     note?: string;
+    /** 移动点位：[经度, 纬度]。只有点能移动，建筑是面不做移动 */
+    move?: [number, number];
   };
   type BuildingProps = {
     id: string;
@@ -891,10 +893,16 @@ async function main() {
         editMiss.push(`set ${e.target.id ?? e.target.name}：category「${e.category}」不是 8 个类别之一`);
       }
       let touched = 0;
+      let moved = 0;
       for (const p of places) {
         if (!names.has(p.name) && !idHit(p.id)) continue;
         if (to) p.name = to;
         if (nextCat) (p as { category?: Category }).category = nextCat;
+        if (e.move) {
+          p.lng = e.move[0];
+          p.lat = e.move[1];
+          moved++;
+        }
         touched++;
       }
       for (const b of buildings) {
@@ -911,10 +919,12 @@ async function main() {
         if (e.note !== undefined) bp.note = e.note;
         touched++;
       }
+      if (e.move && !moved) editMiss.push(`move ${e.target.id ?? e.target.name}：没有匹配到任何点（建筑不能移动）`);
       if (touched) {
         editLog.push(
           `${to ? `改名 ${[...names].join("、") || e.target.id} → ${to}` : `属性 ${[...names].join("、") || e.target.id}`}：${[
             nextCat ? `归类 ${nextCat}` : "",
+            e.move ? `移到位 ${e.move[0].toFixed(5)},${e.move[1].toFixed(5)}` : "",
             e.tags ? `标签 ${Object.entries(e.tags).map(([k, v]) => `${k}=${v}`).join(" ")}` : "",
             e.note !== undefined ? "备注已更新" : "",
           ]

@@ -3,7 +3,8 @@
  *
  *   GET    /api/dev/edit          读当前的修订清单
  *   POST   /api/dev/edit          追加一条（改名 / 隐藏 / 删除）并重建校园数据
- *   DELETE /api/dev/edit?id=N     删掉第 N 条并重建（撤销）
+ *   DELETE /api/dev/edit?ts=...   按追加时间删掉那条并重建（撤销，推荐）
+ *   DELETE /api/dev/edit?id=N     按下标删（兼容；下标会漂移，优先用 ts）
  *
  * 修订写进 campus/edits.yaml，构建时重新应用一遍，所以重跑 campus:build 不会丢。
  * 只在开发环境开放：生产环境一律 403。
@@ -29,6 +30,9 @@ type EditEntry = {
   category?: string;
   tags?: Record<string, string>;
   note?: string;
+  move?: [number, number];
+  /** 追加时间，撤销时用它定位，避免按下标删错（下标会随新增/删除漂移） */
+  ts?: string;
 };
 
 const HEADER = `# 开发者模式里做的修改：改名、隐藏、删除。
@@ -81,6 +85,7 @@ export async function POST(req: Request) {
     category?: unknown;
     tags?: unknown;
     note?: unknown;
+    move?: unknown;
   };
   try {
     body = await req.json();
@@ -98,7 +103,7 @@ export async function POST(req: Request) {
     return bad("改名要给出 to");
   }
   if (action === "set") {
-    const has = ["to", "category", "tags", "note"].some(
+    const has = ["to", "category", "tags", "note", "move"].some(
       (k) => body[k as keyof typeof body] !== undefined,
     );
     if (!has) return bad("set 至少要给出 to / category / tags / note 之一");
@@ -110,6 +115,16 @@ export async function POST(req: Request) {
       return bad("tags 要是对象");
     }
     if (body.note !== undefined && typeof body.note !== "string") return bad("note 要是字符串");
+    if (body.move !== undefined) {
+      const mv = body.move;
+      const ok =
+        Array.isArray(mv) &&
+        mv.length === 2 &&
+        mv.every((n) => typeof n === "number" && Number.isFinite(n)) &&
+        Math.abs(mv[0]) <= 180 &&
+        Math.abs(mv[1]) <= 90;
+      if (!ok) return bad("move 要是 [经度, 纬度]");
+    }
   }
 
   const edits = await readEdits();
@@ -123,6 +138,8 @@ export async function POST(req: Request) {
     if (typeof body.category === "string") entry.category = body.category;
     if (body.tags && typeof body.tags === "object") entry.tags = body.tags as Record<string, string>;
     if (typeof body.note === "string") entry.note = body.note;
+    if (Array.isArray(body.move)) entry.move = [body.move[0] as number, body.move[1] as number];
+  entry.ts = new Date().toISOString();
   }
   edits.push(entry);
   await writeEdits(edits);
@@ -133,12 +150,21 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   if (process.env.NODE_ENV === "production") return denied();
-  const idx = Number(new URL(req.url).searchParams.get("id"));
+  const params = new URL(req.url).searchParams;
+  const ts = params.get("ts");
   const edits = await readEdits();
-  if (!Number.isInteger(idx) || idx < 0 || idx >= edits.length) {
-    return bad("id 是指修订清单的下标");
+  let removed: EditEntry | undefined;
+  if (ts) {
+    const at = edits.findIndex((e) => e.ts === ts);
+    if (at < 0) return bad("没找到这条修订（ts 对不上）");
+    [removed] = edits.splice(at, 1);
+  } else {
+    const idx = Number(params.get("id"));
+    if (!Number.isInteger(idx) || idx < 0 || idx >= edits.length) {
+      return bad("id 是指修订清单的下标");
+    }
+    [removed] = edits.splice(idx, 1);
   }
-  const [removed] = edits.splice(idx, 1);
   await writeEdits(edits);
   const log = await rebuild();
   return NextResponse.json({ removed, edits, log });
