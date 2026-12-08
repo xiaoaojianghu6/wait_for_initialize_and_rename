@@ -7,6 +7,7 @@ import { allLayers, ROUTE_LAYERS, CATEGORY_COLORS, CATEGORY_LABELS, POI_COLORS, 
 import { CATEGORIES, POI_CATEGORIES, type Category, type PoiCategory } from "@/map/category";
 import { colors } from "@/styles/tokens";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
+import { cutRegion, type LngLat } from "@/map/dev/cut";
 
 type Place = { id: number; name: string; kind: string; lng: number; lat: number };
 type Pt = { lng: number; lat: number; label: string };
@@ -84,6 +85,12 @@ export default function MapView() {
   // 鼠标经纬度读数（标注时对照坐标用）
   const [cursor, setCursor] = useState<{ lng: number; lat: number } | null>(null);
 
+  // 开发者模式：在地图上点两个点画一条线，把线以上、两点之间的区域从校园数据里裁掉
+  const [devMode, setDevMode] = useState(false);
+  const [devPts, setDevPts] = useState<LngLat[]>([]);
+  const [devBusy, setDevBusy] = useState(false);
+  const [devMsg, setDevMsg] = useState<string | null>(null);
+
   // ---- 地图初始化 ----
   useEffect(() => {
     if (!container.current || map.current) return;
@@ -104,11 +111,20 @@ export default function MapView() {
       const [w, s, e, n] = bd.bbox;
       let m: maplibregl.Map;
       try {
+        // 支持 ?lng=&lat=&z= 直接定位，演示和核对数据时省得手动拖
+        const params = new URLSearchParams(window.location.search);
+        const pLng = Number(params.get("lng"));
+        const pLat = Number(params.get("lat"));
+        const pZ = Number(params.get("z"));
+        const hasCam =
+          Number.isFinite(pLng) && Number.isFinite(pLat) && Number.isFinite(pZ) && pZ > 0;
         m = new maplibregl.Map({
           container: container.current,
           style: STYLE,
-          center: [(bd.view[0] + bd.view[2]) / 2, (bd.view[1] + bd.view[3]) / 2],
-          zoom: 15.4,
+          center: hasCam
+            ? [pLng, pLat]
+            : [(bd.view[0] + bd.view[2]) / 2, (bd.view[1] + bd.view[3]) / 2],
+          zoom: hasCam ? pZ : 15.4,
           // 镜头边界比校园大一圈，边缘的建筑要能拖到屏幕中央才看得清。
           // 校外内容靠遮罩盖住，不靠镜头出界。
           maxBounds: [w - bd.margin, s - bd.margin, e + bd.margin, n + bd.margin],
@@ -217,6 +233,47 @@ export default function MapView() {
           if (m.getLayer(id)) m.moveLayer(id);
         }
 
+        // 开发者模式的裁切线预览：红线 + 半透明区域
+        m.addSource("dev-line", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        m.addSource("dev-region", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        m.addLayer({
+          id: "dev-region-fill",
+          type: "fill",
+          source: "dev-region",
+          paint: { "fill-color": colors.danger, "fill-opacity": 0.15 },
+        });
+        m.addLayer({
+          id: "dev-region-outline",
+          type: "line",
+          source: "dev-region",
+          paint: { "line-color": colors.danger, "line-width": 1, "line-dasharray": [3, 3] },
+        });
+        m.addLayer({
+          id: "dev-cutline",
+          type: "line",
+          source: "dev-line",
+          filter: ["==", ["geometry-type"], "LineString"],
+          paint: { "line-color": colors.danger, "line-width": 2, "line-dasharray": [6, 4] },
+        });
+        m.addLayer({
+          id: "dev-points",
+          type: "circle",
+          source: "dev-line",
+          filter: ["==", ["geometry-type"], "Point"],
+          paint: {
+            "circle-radius": 5,
+            "circle-color": colors.danger,
+            "circle-stroke-width": 2,
+            "circle-stroke-color": colors.primary_fg,
+          },
+        });
+
         m.addSource("route", {
           type: "geojson",
           data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
@@ -275,6 +332,12 @@ export default function MapView() {
     if (!m) return;
     const onClick = (ev: maplibregl.MapMouseEvent) => {
       const { lng, lat } = ev.lngLat;
+      if (devMode) {
+        // 第三个点开始重新起一条线
+        setDevPts((prev) => (prev.length >= 2 ? [[lng, lat]] : [...prev, [lng, lat]]));
+        setDevMsg(null);
+        return;
+      }
       if (!boundary || !pointInPolygon([lng, lat], boundary.ring)) return;
       if (annotating) {
         setDraft({ lng, lat });
@@ -322,7 +385,65 @@ export default function MapView() {
       m.off("click", onClick);
       m.off("mousemove", onMove);
     };
-  }, [boundary, annotating]);
+  }, [boundary, annotating, devMode]);
+
+  // ---- 开发者模式：更新裁切线预览 ----
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady) return;
+    const line = m.getSource("dev-line") as maplibregl.GeoJSONSource | undefined;
+    const region = m.getSource("dev-region") as maplibregl.GeoJSONSource | undefined;
+    if (!line || !region) return;
+    const features: unknown[] = devPts.map((p) => ({
+      type: "Feature",
+      properties: {},
+      geometry: { type: "Point", coordinates: p },
+    }));
+    if (devPts.length === 2) {
+      features.push({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: devPts },
+      });
+    }
+    line.setData({ type: "FeatureCollection", features } as never);
+
+    let cut: unknown[] = [];
+    if (devPts.length === 2) {
+      try {
+        cut = [
+          {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "Polygon", coordinates: [cutRegion(devPts[0], devPts[1])] },
+          },
+        ];
+      } catch (err) {
+        setDevMsg((err as Error).message);
+      }
+    }
+    region.setData({ type: "FeatureCollection", features: cut } as never);
+  }, [devPts, mapReady]);
+
+  const applyDevCut = async () => {
+    if (devPts.length !== 2) return;
+    setDevBusy(true);
+    setDevMsg(null);
+    try {
+      const res = await fetch("/api/dev/cut", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from: devPts[0], to: devPts[1] }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "应用失败");
+      setDevMsg("已按这条线重建数据，刷新中…");
+      setTimeout(() => window.location.reload(), 700);
+    } catch (err) {
+      setDevMsg((err as Error).message);
+      setDevBusy(false);
+    }
+  };
 
   // ---- 标记 ----
   useEffect(() => {
@@ -685,7 +806,65 @@ export default function MapView() {
             <circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none" />
           </svg>
         </button>
+        <button
+          onClick={() => {
+            setDevMode((v) => !v);
+            setDevPts([]);
+            setDevMsg(null);
+            setAnnotating(false);
+            setShowLayers(false);
+            setShowList(false);
+          }}
+          aria-label="开发者模式"
+          title="开发者模式：点两个点画裁切线，把线以上部分裁掉"
+          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+            devMode ? "bg-danger text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+          }`}
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 4l7 7M14.5 3.5a4.2 4.2 0 0 0 5.9 5.9L21 8l-1.4-1.4" strokeLinecap="round" />
+            <path d="M4 20l6.5-6.5" strokeLinecap="round" />
+          </svg>
+        </button>
       </div>
+
+      {/* 开发者模式：裁切线面板 */}
+      {devMode && (
+        <div className="absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
+          <p className="px-sm pb-xs text-xs text-text/50">开发者模式 · 裁切线</p>
+          <p className="px-sm text-sm leading-relaxed">
+            在地图上点两个点。红线<b>以上</b>、两点经度之间的区域会从校园数据里裁掉，其余不动。
+          </p>
+          <ul className="mt-xs space-y-1 px-sm text-xs text-text/60">
+            {devPts.map((p, i) => (
+              <li key={i}>
+                点 {i + 1}：{p[0].toFixed(5)}, {p[1].toFixed(5)}
+              </li>
+            ))}
+            {devPts.length === 0 && <li>还没点第一个点</li>}
+            {devPts.length === 1 && <li>再点一个点，两个点要左右分开</li>}
+          </ul>
+          {devMsg && <p className="px-sm pt-xs text-xs text-danger">{devMsg}</p>}
+          <div className="flex gap-sm px-sm pt-sm">
+            <button
+              onClick={applyDevCut}
+              disabled={devPts.length !== 2 || devBusy || Boolean(devMsg?.includes("刷新中"))}
+              className="flex-1 rounded-md bg-danger px-sm py-sm text-sm text-primary-fg disabled:opacity-40"
+            >
+              {devBusy ? "重建中…" : "应用裁剪"}
+            </button>
+            <button
+              onClick={() => {
+                setDevPts([]);
+                setDevMsg(null);
+              }}
+              className="rounded-md px-sm py-sm text-sm ring-1 ring-text/15"
+            >
+              重来
+            </button>
+          </div>
+        </div>
+      )}
 
       {showLayers && (
         <div className="absolute bottom-52 right-16 z-30 w-44 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10">
