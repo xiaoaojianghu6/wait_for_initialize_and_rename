@@ -19,7 +19,8 @@
     "semantic:setup": "node scripts/setup-semantic.mjs",
     "events:sync": "tsx scripts/events/sync.ts",
     "events:gazetteer": "tsx scripts/events/sync.ts --offline",
-    "notes:seed": "tsx scripts/notes/seed.ts"
+    "notes:seed": "tsx scripts/notes/seed.ts",
+    "bus:build": "tsx scripts/build-bus.ts"
   },
   "dependencies": {
     "maplibre-gl": "^5.1.0",
