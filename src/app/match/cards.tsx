@@ -11,7 +11,7 @@
 
 import type { ReactNode } from "react";
 import { STATE_LABEL, type Item, type ItemState } from "@/matching/item";
-import { aboutEntries, type Profile, type PublicProfile } from "@/matching/profile";
+import { storyText, type Profile, type PublicProfile } from "@/matching/profile";
 import type { SceneConfig } from "@/matching/scenes";
 import { AREA_LABEL } from "@/matching/zones";
 import { windowOf } from "./client";
@@ -33,34 +33,16 @@ const MAX_TAGS = 3;
 const AVATAR_INDENT = "pl-12";
 
 /**
- * 分项介绍：标签 + 文字。
- * 首页整段展示；候选卡里每项压成一行，只给一个印象，不把对方整张卡搬过来。
+ * 自我介绍：对方写的原样，保留他自己的分段。
+ * 候选卡里只露前几行给个印象，不把人家整张卡搬过来。
  */
-export function AboutList({
-  profile,
-  limit,
-  oneLine = false,
-}: {
-  profile: AnyProfile;
-  limit?: number;
-  oneLine?: boolean;
-}) {
-  const entries = aboutEntries(profile);
-  const shown = limit ? entries.slice(0, limit) : entries;
-  if (shown.length === 0) return null;
+export function Story({ profile, clamp = false }: { profile: AnyProfile; clamp?: boolean }) {
+  const text = storyText(profile);
+  if (!text) return null;
   return (
-    <dl className="grid gap-xs">
-      {shown.map((entry) => (
-        <div key={entry.key} className={oneLine ? "flex gap-sm text-xs leading-4" : "grid gap-xs"}>
-          <dt className={oneLine ? "shrink-0 text-text/50" : "text-xs leading-4 text-text/50"}>
-            {entry.label}
-          </dt>
-          <dd className={oneLine ? "min-w-0 flex-1 truncate text-text/70" : `${typeScale.body} text-text/80`}>
-            {entry.text}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <p className={`whitespace-pre-line ${typeScale.body} text-text/70 ${clamp ? "line-clamp-4" : ""}`}>
+      {text}
+    </p>
   );
 }
 
@@ -76,7 +58,7 @@ export function PersonCard({
 }) {
   const meta = [profile.grade, profile.major].filter(Boolean).join(" · ");
   const tags = profile.tags.slice(0, MAX_TAGS);
-  const hasAbout = aboutEntries(profile).length > 0;
+  const story = storyText(profile);
   return (
     <div>
       <div className="flex items-center gap-sm">
@@ -88,7 +70,7 @@ export function PersonCard({
         {right}
       </div>
 
-      {full && (tags.length > 0 || profile.intro || hasAbout) && (
+      {full && (tags.length > 0 || story) && (
         <div className={`mt-sm ${AVATAR_INDENT}`}>
           {tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-xs">
@@ -104,16 +86,9 @@ export function PersonCard({
               )}
             </div>
           )}
-          {profile.intro && (
-            <p
-              className={`${tags.length > 0 ? "mt-sm" : ""} line-clamp-2 ${typeScale.body} text-text/70`}
-            >
-              {profile.intro}
-            </p>
-          )}
-          {hasAbout && (
-            <div className="mt-sm">
-              <AboutList profile={profile} limit={3} oneLine />
+          {story && (
+            <div className={tags.length > 0 ? "mt-sm" : ""}>
+              <Story profile={profile} clamp />
             </div>
           )}
         </div>

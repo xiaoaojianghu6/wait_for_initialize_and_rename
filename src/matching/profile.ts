@@ -4,21 +4,10 @@
  * 平台拿不到对方联系方式（GET /v1/me 极简），所以联系方式只能用户自己填，
  * 并且只在对接成功后互相公开。
  *
- * 自我介绍分两层：一句话介绍（intro）和分项介绍（about）。分项是可选的，
- * 每个人写哪几项、怎么写都不一样——背景、在做什么、硬件、软件、爱好、想找。
- * 所有自我介绍文字都参与语义匹配，其余字段只展示。
+ * 自我介绍是一段自由排版的文字（story）：想写几段、写什么由本人决定，
+ * 空行就是分段。界面不替它分小标题，也不做引导式表单。
+ * 这段文字参与语义匹配，其余字段只展示。
  */
-
-export type AboutKey = "background" | "lab" | "hardware" | "software" | "hobbies" | "lookingFor";
-
-export const ABOUT_FIELDS: { key: AboutKey; label: string; hint: string }[] = [
-  { key: "background", label: "背景", hint: "哪里人、转过专业、交换过、做过什么" },
-  { key: "lab", label: "在做什么", hint: "实验室方向、在做的项目或课题" },
-  { key: "hardware", label: "硬件", hint: "相机、打印机、球拍、乐器这类能借的" },
-  { key: "software", label: "软件", hint: "常用的工具、语言、技能" },
-  { key: "hobbies", label: "爱好", hint: "平时玩什么" },
-  { key: "lookingFor", label: "想找", hint: "想找什么样的搭子" },
-];
 
 export type Profile = {
   id: string;
@@ -26,10 +15,8 @@ export type Profile = {
   grade: string;
   gender: string;
   major: string;
-  /** 一句话介绍，参与语义匹配 */
-  intro: string;
-  /** 分项介绍：没写的项不出现 */
-  about: Partial<Record<AboutKey, string>>;
+  /** 自我介绍：自由排版，空行就是分段，参与语义匹配 */
+  story: string;
   tags: string[];
   /** 头像图片路径（/avatars/…），没有就用名字首字 */
   avatar: string | null;
@@ -65,8 +52,7 @@ export const TAGS = [
 ];
 
 const MAX_NAME = 20;
-const MAX_INTRO = 300;
-const MAX_ABOUT = 120;
+const MAX_STORY = 800;
 const MAX_CONTACT = 60;
 
 /** 图片只允许本仓库 public 下的静态文件，不接受外链 */
@@ -81,32 +67,25 @@ export function validateProfile(input: Partial<Profile>): string | null {
   if (input.name.length > MAX_NAME) return `姓名不超过 ${MAX_NAME} 字`;
   if (!input.contact?.trim()) return "请填联系方式，只有对接成功后对方才能看到";
   if (input.contact.length > MAX_CONTACT) return `联系方式不超过 ${MAX_CONTACT} 字`;
-  if (input.intro && input.intro.length > MAX_INTRO) return `一句话介绍不超过 ${MAX_INTRO} 字`;
+  if (input.story && input.story.length > MAX_STORY) return `自我介绍不超过 ${MAX_STORY} 字`;
   if (input.tags && input.tags.some((t) => !TAGS.includes(t))) return "兴趣标签不在词表里";
-  for (const [key, value] of Object.entries(input.about ?? {})) {
-    if (!ABOUT_FIELDS.some((field) => field.key === key)) return `没有「${key}」这个介绍项`;
-    if (value && value.length > MAX_ABOUT) return `「${key}」不超过 ${MAX_ABOUT} 字`;
-  }
   for (const value of [input.avatar, input.cover]) {
     if (value != null && !isImagePath(value)) return "图片只能是站内已备好的头像或背景墙";
   }
   return null;
 }
 
-/** 信息卡上所有自我介绍文字拼在一起：语义匹配和展示都用它。旧数据可能没有 about，按空处理 */
-export function aboutText(profile: Profile | PublicProfile): string {
-  return [profile.intro, ...ABOUT_FIELDS.map((field) => profile.about?.[field.key] ?? "")]
-    .filter(Boolean)
-    .join(" ");
+/** 自我介绍文字：语义匹配用它，界面也直接放它。旧数据没有 story，按空处理 */
+export function storyText(profile: Profile | PublicProfile): string {
+  return (profile.story ?? "").trim();
 }
 
-/** 已经写了内容的介绍项，按 ABOUT_FIELDS 的顺序 */
-export function aboutEntries(profile: Profile | PublicProfile): { key: AboutKey; label: string; text: string }[] {
-  return ABOUT_FIELDS.filter((field) => profile.about?.[field.key]).map((field) => ({
-    key: field.key,
-    label: field.label,
-    text: profile.about?.[field.key] as string,
-  }));
+/** 分段：空行分段，段内单换行保留 */
+export function storyParagraphs(profile: Profile | PublicProfile): string[] {
+  return storyText(profile)
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
 }
 
 export function publicProfile(p: Profile): PublicProfile {

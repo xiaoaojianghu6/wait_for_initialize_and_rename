@@ -3,12 +3,12 @@
 /**
  * 编辑信息卡：独立子页。首屏只呈现信息卡，表单收在这里。
  *
- * 头像和背景墙从站内备好的图里挑（演示不联网）；分项介绍每项都可留空，
- * 写哪几项由自己决定。
+ * 头像和背景墙从站内备好的图里挑（演示不联网）；自我介绍是一段自由排版的文字，
+ * 想分几段、写什么由本人决定，界面不替它分小标题。
  */
 
 import { useState } from "react";
-import { ABOUT_FIELDS, GENDERS, GRADES, TAGS, type AboutKey, type Profile } from "@/matching/profile";
+import { GENDERS, GRADES, TAGS, type Profile } from "@/matching/profile";
 import { call, messageOf } from "./client";
 import { Chip, TopBar, hint, input, primaryBtn } from "./ui";
 
@@ -33,8 +33,7 @@ export function EditProfileScreen({
   const [grade, setGrade] = useState(me?.grade ?? "");
   const [gender, setGender] = useState(me?.gender ?? "");
   const [major, setMajor] = useState(me?.major ?? "");
-  const [intro, setIntro] = useState(me?.intro ?? "");
-  const [about, setAbout] = useState<Partial<Record<AboutKey, string>>>(me?.about ?? {});
+  const [story, setStory] = useState(me?.story ?? "");
   const [tags, setTags] = useState<string[]>(me?.tags ?? []);
   const [avatar, setAvatar] = useState<string | null>(me?.avatar ?? null);
   const [cover, setCover] = useState<string | null>(me?.cover ?? null);
@@ -49,7 +48,7 @@ export function EditProfileScreen({
     try {
       const saved = await call<Profile>("/api/profiles", viewer, {
         method: "POST",
-        body: JSON.stringify({ name, grade, gender, major, intro, about, tags, avatar, cover, contact }),
+        body: JSON.stringify({ name, grade, gender, major, story, tags, avatar, cover, contact }),
       });
       onSaved(saved);
     } catch (error) {
@@ -195,29 +194,15 @@ export function EditProfileScreen({
         </label>
 
         <label className="mt-md block">
-          <span className={hint}>一句话介绍</span>
+          <span className={hint}>自我介绍</span>
           <textarea
-            className={`${input} mt-xs min-h-[4rem]`}
-            placeholder="例：周内在东九楼自习，周末不是在影院就是在球场"
-            value={intro}
-            onChange={(event) => setIntro(event.target.value)}
+            className={`${input} mt-xs min-h-[9rem]`}
+            placeholder="想写什么写什么：哪里人、平时在做什么、手里有什么家伙、玩什么、想找什么样的搭子。空一行就是新的一段。"
+            value={story}
+            onChange={(event) => setStory(event.target.value)}
           />
+          <p className="mt-xs text-xs leading-4 text-text/50">空行分段。界面不会替你加小标题，怎么写由你定。</p>
         </label>
-
-        <div className="mt-md">
-          <p className={hint}>分项介绍（想写哪几项写哪几项，都留空也行）</p>
-          {ABOUT_FIELDS.map((field) => (
-            <label key={field.key} className="mt-sm block">
-              <span className={hint}>{field.label}</span>
-              <textarea
-                className={`${input} mt-xs min-h-[3rem]`}
-                placeholder={field.hint}
-                value={about[field.key] ?? ""}
-                onChange={(event) => setAbout((now) => ({ ...now, [field.key]: event.target.value }))}
-              />
-            </label>
-          ))}
-        </div>
 
         <div className="mt-md">
           <p className={hint}>兴趣标签</p>
