@@ -3316,7 +3316,7 @@ export default function MapView() {
 
       {/* 鼠标经纬度读数 */}
       {cursor && (
-        <div className="absolute bottom-14 right-md z-10 rounded-md bg-surface/90 px-sm py-xs text-xs tabular-nums text-text/50 ring-1 ring-text/10">
+        <div className="absolute bottom-[8.5rem] right-md z-10 rounded-md bg-surface/90 px-sm py-xs text-xs tabular-nums text-text/50 ring-1 ring-text/10">
           {cursor.lng.toFixed(5)}, {cursor.lat.toFixed(5)}
         </div>
       )}
@@ -3369,18 +3369,18 @@ export default function MapView() {
       {/* 底部结果面板：只有导航模式才有；三种出行方式是三套路网 */}
       {/* 查看模式：没有起终点、没有我的位置，点到一个地方就看那里的信息、活动、留言 */}
       {uiMode === "view" && (
-        <div className="absolute inset-x-md bottom-16 z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
+        <div className="absolute inset-x-md bottom-[8.5rem] z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
           查看模式：点地图上的楼或点看这地方的信息、正在办的活动、别人留的话。右上角能看全部活动。
         </div>
       )}
       {uiMode === "user" && (
-        <div className="absolute inset-x-md bottom-16 z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
+        <div className="absolute inset-x-md bottom-[8.5rem] z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
           用户模式：记我的车、在地点贴一句话、给地图补标注。
         </div>
       )}
 
       {/* 四个模式：跟「步行/骑车/校车」同一层级的切换，不是塞进弹窗的小标签 */}
-      <div className="absolute inset-x-0 bottom-0 z-30 border-t border-text/10 bg-surface/95 backdrop-blur">
+      <div className="absolute inset-x-0 bottom-16 z-30 border-t border-text/10 bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-[34rem]">
           {([
             ["nav", "导航"],
@@ -3415,7 +3415,7 @@ export default function MapView() {
       </div>
 
       {uiMode === "nav" && (
-      <div className="absolute inset-x-0 bottom-[4.5rem] z-20 max-h-[45dvh] overflow-y-auto bg-surface px-md pb-md pt-md shadow-lg">
+      <div className="absolute inset-x-0 bottom-[8.5rem] z-20 max-h-[42dvh] overflow-y-auto rounded-t-xl bg-surface px-md pb-md pt-md shadow-lg">
         <div className="flex gap-xs rounded-lg bg-text/5 p-xs">
           {([
             ["walk", "步行"],
