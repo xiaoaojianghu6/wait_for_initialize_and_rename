@@ -11,7 +11,7 @@
 
 import type { ReactNode } from "react";
 import { STATE_LABEL, type Item, type ItemState } from "@/matching/item";
-import type { Profile, PublicProfile } from "@/matching/profile";
+import { aboutEntries, type Profile, type PublicProfile } from "@/matching/profile";
 import type { SceneConfig } from "@/matching/scenes";
 import { AREA_LABEL } from "@/matching/zones";
 import { windowOf } from "./client";
@@ -32,6 +32,38 @@ const MAX_TAGS = 3;
 /** 头像 40 + 间距 8：标签和自我介绍的左边缘对齐名字，不贴卡片边 */
 const AVATAR_INDENT = "pl-12";
 
+/**
+ * 分项介绍：标签 + 文字。
+ * 首页整段展示；候选卡里每项压成一行，只给一个印象，不把对方整张卡搬过来。
+ */
+export function AboutList({
+  profile,
+  limit,
+  oneLine = false,
+}: {
+  profile: AnyProfile;
+  limit?: number;
+  oneLine?: boolean;
+}) {
+  const entries = aboutEntries(profile);
+  const shown = limit ? entries.slice(0, limit) : entries;
+  if (shown.length === 0) return null;
+  return (
+    <dl className="grid gap-xs">
+      {shown.map((entry) => (
+        <div key={entry.key} className={oneLine ? "flex gap-sm text-xs leading-4" : "grid gap-xs"}>
+          <dt className={oneLine ? "shrink-0 text-text/50" : "text-xs leading-4 text-text/50"}>
+            {entry.label}
+          </dt>
+          <dd className={oneLine ? "min-w-0 flex-1 truncate text-text/70" : `${typeScale.body} text-text/80`}>
+            {entry.text}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function PersonCard({
   profile,
   full = false,
@@ -44,10 +76,11 @@ export function PersonCard({
 }) {
   const meta = [profile.grade, profile.major].filter(Boolean).join(" · ");
   const tags = profile.tags.slice(0, MAX_TAGS);
+  const hasAbout = aboutEntries(profile).length > 0;
   return (
     <div>
       <div className="flex items-center gap-sm">
-        <Avatar id={profile.id} name={profile.name} />
+        <Avatar id={profile.id} name={profile.name} src={profile.avatar} />
         <div className="min-w-0 flex-1">
           <p className={`truncate ${typeScale.name}`}>{profile.name}</p>
           <p className={`mt-xs truncate ${typeScale.meta}`}>{meta || "没填年级和专业"}</p>
@@ -55,7 +88,7 @@ export function PersonCard({
         {right}
       </div>
 
-      {full && (tags.length > 0 || profile.intro) && (
+      {full && (tags.length > 0 || profile.intro || hasAbout) && (
         <div className={`mt-sm ${AVATAR_INDENT}`}>
           {tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-xs">
@@ -77,6 +110,11 @@ export function PersonCard({
             >
               {profile.intro}
             </p>
+          )}
+          {hasAbout && (
+            <div className="mt-sm">
+              <AboutList profile={profile} limit={3} oneLine />
+            </div>
           )}
         </div>
       )}

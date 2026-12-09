@@ -7,7 +7,61 @@
   --color-*: initial;
 }
 
+/*
+ * 字体全部放本地（public/fonts），演示断网也能显示：
+ * - Noto Serif SC（思源宋体）子集：人名、标题
+ * - Cinzel：英文入口标签（Map / Match / Message）
+ * - Inter 拉丁子集：正文里的英文和数字；中文回落到系统黑体
+ * 用 font-display: swap，字体没加载完时先用系统字体，不闪白。
+ */
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("/fonts/NotoSerifSC-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("/fonts/NotoSerifSC-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel";
+  src: url("/fonts/Cinzel-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel";
+  src: url("/fonts/Cinzel-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-latin-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-latin-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
 @theme inline {
+  --font-sans: "Inter", system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --font-label: "Cinzel", "Noto Serif SC", serif;
+
   --color-primary: rgb(var(--token-color-primary));
   --color-primary-fg: rgb(var(--token-color-primary-fg));
   --color-danger: rgb(var(--token-color-danger));
@@ -53,5 +107,5 @@ body {
 body {
   background: var(--color-surface);
   color: var(--color-text);
-  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
 }
