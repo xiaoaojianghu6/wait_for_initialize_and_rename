@@ -1,5 +1,5 @@
 import { noStoreResponse } from "@/core/http";
-import type { ItemInput, SceneKey } from "@/matching/item";
+import type { ItemInput, SceneKey, TimeSlot, When } from "@/matching/item";
 import { isSceneKey } from "@/matching/item";
 import { listScenes } from "@/matching/scenes";
 import { createItem } from "@/matching/service";
@@ -20,8 +20,7 @@ function itemInputOf(body: Record<string, unknown>): Partial<ItemInput> {
   return {
     scene: str(body.scene) as SceneKey | undefined,
     side: body.side === "demand" ? "demand" : "supply",
-    whenStart: str(body.whenStart),
-    whenEnd: str(body.whenEnd),
+    when: whenOf(body.when),
     // 区域原样透传：填了不存在的区域要让 validateItem 报出来，而不是悄悄当成没填
     area: (str(body.area) as ItemInput["area"]) ?? null,
     placeId: typeof body.placeId === "number" ? body.placeId : null,
@@ -31,6 +30,19 @@ function itemInputOf(body: Record<string, unknown>): Partial<ItemInput> {
     payload: typeof payload?.peopleMax === "number" ? { peopleMax: payload.peopleMax } : {},
     randomOptIn: body.randomOptIn === true,
   };
+}
+
+/** 时间：前端传 { kind: "any" } 或 { kind: "slots", slots: [{start, end}] } */
+function whenOf(raw: unknown): When {
+  if (!raw || typeof raw !== "object") return { kind: "any" };
+  const input = raw as { kind?: unknown; slots?: unknown };
+  if (input.kind !== "slots") return { kind: "any" };
+  const list = Array.isArray(input.slots) ? input.slots : [];
+  const slots: TimeSlot[] = list.map((slot) => {
+    const one = (slot ?? {}) as { start?: unknown; end?: unknown };
+    return { start: String(one.start ?? ""), end: String(one.end ?? "") };
+  });
+  return { kind: "slots", slots };
 }
 
 /** POST：用我的身份发一条 */

@@ -6,14 +6,15 @@
  * 分数构成，满分 74：
  * - 区域：同区 +8，跨区 −8，有一方没填 0
  * - 选项（种类以外，每项）：一致 +6，不一致 −6，最多两项
- * - 时间重合：0 到 6（每 10 分钟 1 分）
+ * - 时间重合：0 到 6（每 10 分钟 1 分）；有一方时间都行时这项 0 分，不拦
+ * - 选项里选「不确定」的，这项不加不扣
  * - 文本相似：相似度 × 60
  *
  * 详细地点的步行时间不参与打分，只在对接成功后作为信息展示。
  * 相同输入结果完全一致：分数降序，同分按条目 id 升序，被拦的排在后面按 id 升序。
  */
 
-import { isExpired, overlapMinutes, STATE_LABEL, type Item } from "./item";
+import { ANY_CHOICE, isExpired, isTimeAny, overlapMinutes, STATE_LABEL, type Item } from "./item";
 import { storyText, type Profile } from "./profile";
 import { getScene } from "./scenes";
 import { AREA_LABEL } from "./zones";
@@ -108,8 +109,9 @@ export function incompatibility(base: Candidate, cand: Candidate, now: Date): Bl
   if (kindA !== kindB) {
     return { code: "H_KIND", label: "种类不同", detail: `你是「${kindA}」，对方是「${kindB}」` };
   }
-  if (overlapMinutes(a, b) <= 0) {
-    return { code: "H_TIME", label: "时间不重合", detail: "两边的时间窗没有重叠" };
+  const overlap = overlapMinutes(a, b);
+  if (overlap !== null && overlap <= 0) {
+    return { code: "H_TIME", label: "时间不重合", detail: "两边挑的时间段没有重叠" };
   }
   if (full) {
     return {
@@ -152,6 +154,9 @@ function choiceReasons(a: Item, b: Item, fields: string[], labels: Record<string
     if (!va || !vb) {
       return { ...base, delta: 0, detail: "有一方没选，不加不扣" };
     }
+    if (va === ANY_CHOICE || vb === ANY_CHOICE) {
+      return { ...base, delta: 0, detail: "有一方说不确定，这项不挑" };
+    }
     if (va === vb) {
       return { ...base, delta: WEIGHT.choice, detail: `都是「${va}」` };
     }
@@ -161,6 +166,16 @@ function choiceReasons(a: Item, b: Item, fields: string[], labels: Record<string
 
 function overlapReason(a: Item, b: Item): Reason {
   const minutes = overlapMinutes(a, b);
+  if (minutes === null) {
+    const who = isTimeAny(a) && isTimeAny(b) ? "两边" : "有一边";
+    return {
+      code: "R_OVERLAP",
+      label: "时间都行",
+      delta: 0,
+      detail: `${who}时间都行，不卡时间`,
+      source: "rule",
+    };
+  }
   return {
     code: "R_OVERLAP",
     label: "时间重合",
