@@ -93,19 +93,19 @@ export function validateProfile(input: Partial<Profile>): string | null {
   return null;
 }
 
-/** 信息卡上所有自我介绍文字拼在一起：语义匹配和展示都用它 */
+/** 信息卡上所有自我介绍文字拼在一起：语义匹配和展示都用它。旧数据可能没有 about，按空处理 */
 export function aboutText(profile: Profile | PublicProfile): string {
-  return [profile.intro, ...ABOUT_FIELDS.map((field) => profile.about[field.key] ?? "")]
+  return [profile.intro, ...ABOUT_FIELDS.map((field) => profile.about?.[field.key] ?? "")]
     .filter(Boolean)
     .join(" ");
 }
 
 /** 已经写了内容的介绍项，按 ABOUT_FIELDS 的顺序 */
 export function aboutEntries(profile: Profile | PublicProfile): { key: AboutKey; label: string; text: string }[] {
-  return ABOUT_FIELDS.filter((field) => profile.about[field.key]).map((field) => ({
+  return ABOUT_FIELDS.filter((field) => profile.about?.[field.key]).map((field) => ({
     key: field.key,
     label: field.label,
-    text: profile.about[field.key] as string,
+    text: profile.about?.[field.key] as string,
   }));
 }
 
