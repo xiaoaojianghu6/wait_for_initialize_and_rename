@@ -1,9 +1,10 @@
+# 已被 gdc-20261209-006 接替（信息卡分项、头像背景墙、字体）。
 # 人和层界面打磨包：接替 003（信息架构、打分、数据模型、语义通道全部沿用 003，本包只改呈现）。
 # 003 的入口名、卡片画法和视觉规则在本包被改写：入口和页签改英文，Message 页改成两张卡复用，
 # 我自己发的条目默认只显示标题，视觉按轻社交 App 的规则收敛。
 packet_id: "gdc-20261208-005"
 schema_version: "1.1"
-status: "active"
+status: "superseded"
 created_at: "2026-12-08T21:25:00+08:00"
 timezone: "Asia/Shanghai"
 author:

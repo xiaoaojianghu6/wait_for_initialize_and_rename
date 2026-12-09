@@ -57,10 +57,19 @@ leases:
       - "docs/STATUS.md"
       - "product/README.md"
     until: "2026-12-13T23:59:00+08:00"
-    packet_id: "gdc-20261208-005"
+    packet_id: "gdc-20261209-006"
   - id: renhe-tabbar
     holder: william
     paths:
       - "src/components/TabBar.tsx"
     until: "2026-12-13T23:59:00+08:00"
-    packet_id: "gdc-20261208-005"
+    packet_id: "gdc-20261209-006"
+  - id: renhe-assets
+    holder: william
+    paths:
+      - "public/avatars/**"
+      - "public/covers/**"
+      - "public/fonts/**"
+      - "public/IMAGE-CREDITS.md"
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261209-006"
