@@ -635,18 +635,8 @@ export default function MapView() {
         setCard(null);
         return;
       }
-      const heatHits = m.queryRenderedFeatures(ev.point, { layers: ["notes-heat"] });
-      if (heatHits.length) {
-        const id = Number(heatHits[0].properties?.placeId);
-        const hit = heat.find((h) => h.placeId === id);
-        if (hit) {
-          setNoteSel(hit);
-          setCard(null);
-          setEvSel(null);
-          setNoteMsg(null);
-          return;
-        }
-      }
+      // 留言热度圈（那团淡雾）只是「这里有人讨论」的提示，本身不可点：
+      // 点它就等于点下面的楼/点，走同一条卡片路径，避免两个入口重复。
       if (annotating) {
         setDraft({ lng, lat });
         return;
