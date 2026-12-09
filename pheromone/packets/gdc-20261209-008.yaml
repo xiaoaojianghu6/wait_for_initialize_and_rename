@@ -1,0 +1,172 @@
+# 人和认识人与发布选项包：接替 007（信息卡排版的结论沿用，本包加两条新线：自动认识人、发布条款可以「不挑」）。
+# 007 只改信息卡怎么展示；本包解决「不发条目也想认识人」和「发布时被迫填死选项」两个问题。
+packet_id: "gdc-20261209-008"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-09T15:40:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "dsh"
+supersedes: "gdc-20261209-007"
+
+goal: "人和加一条不靠发条目的认识人线，并且发布时可以什么都不挑：时间能选多块、能选「都行」，类型和投入强度能挑「不确定」或自己写；所有选项收进底部面板，不再是一屏按钮墙。"
+
+decision:
+  what: "新增认识人页：按兴趣标签（最多算两个）、自我介绍相似度、同年级、不同专业、同区域开条目算分，阈值 10 分（等于至少一个共同兴趣，或自我介绍明显像），只推荐够分的人；点「认识」或「先不了」就把人移出推荐，已处理列表可撤销，关系单向不进对方视野。首屏在信息卡下面加一行头像叠放的入口。发布向导改成：类型、投入强度、容量都是收起来的一行，点开底部面板挑，面板里固定有「不挑」，类型还能自己写（上限 20 字）；时间步两个大按钮「挑时间段」／「时间都行」，挑时间段支持多块（最多 6 块，可加可删，也能自己定任意两个时刻）；任一边在某个选项上选了「不确定」，匹配不在这项上挑也不扣分；时间任一边是「时间都行」就不按时间拦。"
+  why: "william 原话：人找人可能就是像交朋友认识，没有这个功能匹配吗？不是发布，而是自动帮我匹配可能想要认识的人 / 同学那种；然后可以管理已经认识和不认识，不然这些人一直匹配我已经认识的也不行，强制匹配不想要的也不行，这个阈值如何设置，这是其一；第二，里面 UI 很丑陋，类型筛选时间确定，很丑，建议是收起下拉选择，然后一定要预留不确定 / 其他 / 自定义输入这种选项；例如那个确定时间，怎么不能选择多块时间段或者不要求时间，现在就很蠢必须要确定一个固定的时间，这个必须要改进；投入强度也可能不要求，你必须要有这种懂吗？非强制选项或者自定义选项；以及 UI，现在里面还是很丑。"
+
+assumptions:
+  - id: "A1"
+    claim: "大多数人愿意认识「和自己有两三个共同点」的陌生人，阈值 10 分（一个共同兴趣）是合适的起点。"
+    status: "doubtful"
+  - id: "A2"
+    claim: "「已认识」和「不想认识」用同一种排除方式就够，不需要更细的分组。"
+    status: "believed"
+  - id: "A3"
+    claim: "把选项收进底部面板、面板里固定放「不挑」，比把选项平铺在页面上更好用。"
+    status: "believed"
+  - id: "A4"
+    claim: "多块时间段最多 6 块够用，超过就变成负担。"
+    status: "believed"
+  - id: "A5"
+    claim: "「不确定」和「时间都行」在打分里当 0 分中性处理，比直接跳过这一项更容易解释。"
+    status: "believed"
+  - id: "A6"
+    claim: "认识人页只说人话、不出现任何数字，用户也不会追问「为什么推荐他」。"
+    status: "doubtful"
+
+rejected_alternatives:
+  - option: "把认识人做成滑动卡片（左滑不要、右滑认识）"
+    why_rejected: "滑动卡在陌生同学场景里会把「认识」变成表态表演，而且看不到对方写过什么；列表加两个按钮更实在。"
+  - option: "认识人和条目匹配共用一套分数"
+    why_rejected: "条目匹配比的是事（时间、区域、种类），认识人比的是人（兴趣、自我介绍、年级专业）；混在一起两个都算不准。"
+  - option: "时间只能选一个固定区间"
+    why_rejected: "william 明确说这很蠢；真实约人往往有好几个空档，或者根本不在意时间。"
+  - option: "选项平铺成 chip 让用户一眼看全"
+    why_rejected: "一屏十几个 chip 就是他现在说的「丑」和「扯淡」；收成一行，点开再挑。"
+  - option: "「不确定」直接不写进选项、留空即不限"
+    why_rejected: "留空和没填分不清；显式写「不确定」才能既不拦也不加分，也才解释得清。"
+
+evidence:
+  files:
+    - path: "src/matching/item.ts"
+      role: "exists"
+      note: "When 改成 any 或 slots 数组；overlapMinutes 任一边 any 返回 null；最多 6 块"
+    - path: "src/matching/relation.ts"
+      role: "exists"
+      note: "认识关系 known / dismissed，单向，可按 null 撤销"
+    - path: "src/matching/people.ts"
+      role: "exists"
+      note: "PEOPLE_MIN_SCORE = 10；共同兴趣最多算两个；已标记的人不再推荐"
+    - path: "src/matching/engine.ts"
+      role: "exists"
+      note: "时间都行不按时间拦；「不确定」当 0 分中性项；多块时间取最大重合"
+    - path: "src/matching/service.ts"
+      role: "exists"
+      note: "normalizeWhen；kind 可以自己写；peopleFor / markPerson"
+    - path: "src/matching/store.ts"
+      role: "exists"
+      note: "新增 relations.json"
+    - path: "src/app/api/people/route.ts"
+      role: "exists"
+      note: "GET 推荐与已处理，POST 标记或撤销"
+    - path: "src/app/match/people.tsx"
+      role: "exists"
+      note: "认识人页与首屏入口，卡片只说人话不带数字"
+    - path: "src/app/match/publish.tsx"
+      role: "exists"
+      note: "选项全部收进底部面板、面板里有「不挑」和自定义输入；时间挑多块或都行"
+    - path: "src/app/match/home.tsx"
+      role: "exists"
+      note: "信息卡下面加可能认识的人入口"
+    - path: "src/app/match/page.tsx"
+      role: "exists"
+      note: "新增 people 屏与标记动作"
+    - path: "src/matching/people.test.ts"
+      role: "exists"
+      note: "推荐阈值、标记排除、排序、已处理顺序"
+    - path: "seed/seed.ts"
+      role: "exists"
+      note: "条目改成多段或时间都行；种子含一条已认识关系"
+    - path: "docs/STATUS.md"
+      role: "exists"
+      note: "匹配页与认识人页口径"
+  commits: []
+  prs: []
+
+progress:
+  done:
+    - "时间模型改成「时间都行」或最多 6 块时间段；任一边都行就不按时间拦"
+    - "类型 / 投入强度 / 容量都收进底部面板，面板里有「不挑」，类型可自己写"
+    - "认识关系与推荐算分落地，阈值 10，已认识与不想认识的都不再推荐，可撤销"
+    - "认识人页与首屏入口接好，推荐卡只说人话不带数字"
+    - "pnpm typecheck 通过，pnpm test 155 项全过；3001 上 24 项页面断言全过，控制台无报错"
+  not_done:
+    - "提交推送并合进 feat/mvp-map，让 3000 看到；看板与蓝图待补"
+
+known_mismatches:
+  - "条目从「一个起止时间」变成「时间都行或多块」，旧数据里的 whenStart / whenEnd 不再读；本轮直接重新 seed，没有写迁移。"
+  - "loop / golden 测试里的时间全部改成 when，快照分数没变（种子条目在种类上本来就被拦）。"
+  - "认识人的分数不对外暴露，排查时只能看接口返回。"
+
+risks:
+  - "阈值 10 分只靠种子数据调过，真实数据可能推荐太多或太少；接口已返回 minScore 方便调。"
+  - "「已认识」「不想认识」都只是本地记录，没有登录，换浏览器就丢；演示够用，上线要接账号。"
+  - "多块时间段会让重叠计算变成 n×m，最多 6×6 仍在毫秒级。"
+  - "另一个窗口的 3000 服务要等本包合进 feat/mvp-map 并拉取后才看到。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/packets/gdc-20261209-008.yaml"
+    - "pheromone/leases.yaml"
+    - "src/matching/people.ts"
+    - "src/matching/item.ts"
+    - "src/app/match/publish.tsx"
+    - "law/UPLOAD.md"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "推荐阈值是 10 分，常量在 people.ts 里。"
+      check:
+        kind: "contains"
+        path: "src/matching/people.ts"
+        pattern: "PEOPLE_MIN_SCORE = 10"
+    - assumption_id: "A2"
+      how: "两种标记共用一张关系表，界面同一处撤销。"
+      check:
+        kind: "contains"
+        path: "src/matching/relation.ts"
+        pattern: "known.*dismissed"
+    - assumption_id: "A3"
+      how: "发布页不再把选项平铺成 chip，而是收成一行打开底部面板，面板标题带「不挑」。"
+      check:
+        kind: "contains"
+        path: "src/app/match/publish.tsx"
+        pattern: "不挑"
+    - assumption_id: "A4"
+      how: "时间段上限 6 块。"
+      check:
+        kind: "contains"
+        path: "src/matching/item.ts"
+        pattern: "MAX_SLOTS = 6"
+    - assumption_id: "A5"
+      how: "「时间都行」用 kind: any 表示，不再有旧的 whenStart / whenEnd。"
+      check:
+        kind: "absent"
+        path: "src"
+        pattern: "whenStart|whenEnd"
+    - assumption_id: "A6"
+      how: "界面上不出现分数、被拦候选和拦截字样。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "\\.score|blockedBy|被拦|拦截"
+    - assumption_id: "A6"
+      how: "认识人页不出现相似度之类的数字。"
+      check:
+        kind: "absent"
+        path: "src/app/match/people.tsx"
+        pattern: "相似度|\\d+%"
+
+notes_for_humans: "人和认识人与发布选项包，接替 007。PR 目标分支 feat/mvp-map。端口：两个工作区合成一个服务，默认 3000；人和窗口自测用 3001。"

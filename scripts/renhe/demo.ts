@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildSeed } from "../../seed/seed";
-import { STATE_LABEL, type Item } from "../../src/matching/item";
+import { STATE_LABEL, slotsOf, type Item } from "../../src/matching/item";
 import { loadPlaces } from "../../src/map/places/search";
 import type { Profile, PublicProfile } from "../../src/matching/profile";
 import { LEXICAL } from "../../src/matching/semantic";
@@ -48,7 +48,7 @@ const clock = new Intl.DateTimeFormat("zh-CN", {
   hour12: false,
 });
 const window = (item: Item) =>
-  `${clock.format(new Date(item.whenStart))} 到 ${clock.format(new Date(item.whenEnd))}`;
+  slotsOf(item).length === 0 ? "时间都行" : slotsOf(item).map((slot) => `${clock.format(new Date(slot.start))} 到 ${clock.format(new Date(slot.end))}`).join("、");
 
 function must<T>(result: Result<T>, what: string): T {
   if (!result.ok) {

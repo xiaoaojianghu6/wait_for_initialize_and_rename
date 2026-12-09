@@ -13,8 +13,7 @@ function item(over: Partial<Item>): Item {
     id: "x",
     scene: "pair",
     side: "supply",
-    whenStart: "2026-12-09T18:00:00+08:00",
-    whenEnd: "2026-12-09T20:00:00+08:00",
+    when: { kind: "slots", slots: [{ start: "2026-12-09T18:00:00+08:00", end: "2026-12-09T20:00:00+08:00" }] },
     area: "east",
     placeId: 1,
     placeName: "东九楼",
@@ -79,8 +78,7 @@ test("时间窗不重合被拦", async () => {
   const other = cand({
     id: "b",
     side: "demand",
-    whenStart: "2026-12-09T20:00:00+08:00",
-    whenEnd: "2026-12-09T21:00:00+08:00",
+    when: { kind: "slots", slots: [{ start: "2026-12-09T20:00:00+08:00", end: "2026-12-09T21:00:00+08:00" }] },
   });
   const [r] = await run(base, [other]);
   assert.equal(r.blockedBy?.code, "H_TIME");
@@ -107,8 +105,7 @@ test("对方条目已过期被拦", async () => {
   const other = cand({
     id: "b",
     side: "demand",
-    whenStart: "2026-12-07T18:00:00+08:00",
-    whenEnd: "2026-12-07T20:00:00+08:00",
+    when: { kind: "slots", slots: [{ start: "2026-12-07T18:00:00+08:00", end: "2026-12-07T20:00:00+08:00" }] },
   });
   const [r] = await run(base, [other]);
   assert.equal(r.blockedBy?.code, "H_EXPIRED");
@@ -129,8 +126,7 @@ test("自己的条目已过期，所有候选都拦，理由是这条过期", as
   const base = cand({
     id: "a",
     side: "supply",
-    whenStart: "2026-12-07T18:00:00+08:00",
-    whenEnd: "2026-12-07T20:00:00+08:00",
+    when: { kind: "slots", slots: [{ start: "2026-12-07T18:00:00+08:00", end: "2026-12-07T20:00:00+08:00" }] },
   });
   const results = await run(base, [cand({ id: "b", side: "demand" }), cand({ id: "c", side: "demand" })]);
   assert.equal(results.length, 2);
@@ -214,8 +210,7 @@ test("时间重合分在 0 到 6 之间，每 10 分钟 1 分", async () => {
   const other = cand({
     id: "b",
     side: "demand",
-    whenStart: "2026-12-09T19:50:00+08:00",
-    whenEnd: "2026-12-09T21:00:00+08:00",
+    when: { kind: "slots", slots: [{ start: "2026-12-09T19:50:00+08:00", end: "2026-12-09T21:00:00+08:00" }] },
   });
   const [r] = await run(base, [other], withSim(0));
   const reason = r.reasons.find((x) => x.code === "R_OVERLAP")!;
@@ -343,4 +338,66 @@ test("三个场景都已注册，未知场景没有", () => {
 test("未知场景直接报错，不静默返回空", async () => {
   const base = cand({ id: "a", scene: "pair" });
   await assert.rejects(() => match("nope", base, [], ctx), /未知场景/);
+});
+
+test("时间都行：不按时间硬拦，时间那项给 0 分并说清原因", async () => {
+  const base = cand({ id: "a", side: "supply", when: { kind: "any" } });
+  const other = cand({
+    id: "b",
+    side: "demand",
+    when: { kind: "slots", slots: [{ start: "2026-12-20T18:00:00+08:00", end: "2026-12-20T20:00:00+08:00" }] },
+  });
+  const [r] = await run(base, [other]);
+  assert.equal(r.verdict, "match");
+  const overlap = r.reasons.find((reason) => reason.code === "R_OVERLAP")!;
+  assert.equal(overlap.delta, 0);
+  assert.equal(overlap.label, "时间都行");
+  assert.match(overlap.detail, /不卡时间/);
+});
+
+test("多块时间段：取所有组合里重合最多的一对", async () => {
+  const base = cand({
+    id: "a",
+    side: "supply",
+    when: {
+      kind: "slots",
+      slots: [
+        { start: "2026-12-09T09:00:00+08:00", end: "2026-12-09T10:00:00+08:00" },
+        { start: "2026-12-09T18:00:00+08:00", end: "2026-12-09T20:00:00+08:00" },
+      ],
+    },
+  });
+  const other = cand({
+    id: "b",
+    side: "demand",
+    when: { kind: "slots", slots: [{ start: "2026-12-09T19:00:00+08:00", end: "2026-12-09T20:00:00+08:00" }] },
+  });
+  const [r] = await run(base, [other]);
+  assert.equal(r.verdict, "match");
+  const overlap = r.reasons.find((reason) => reason.code === "R_OVERLAP")!;
+  assert.equal(overlap.detail, "时间重合 60 分钟");
+  assert.equal(overlap.delta, Math.round(60 / 10));
+});
+
+test("选项选「不确定」时不在这项上挑，也不扣分", async () => {
+  const base = cand({
+    id: "a",
+    scene: "group",
+    side: "supply",
+    choices: { kind: "看电影", commitment: "不确定" },
+    payload: { peopleMax: 4 },
+    freeform: { description: "想找人一起看电影" },
+  });
+  const other = cand({
+    id: "b",
+    scene: "group",
+    side: "demand",
+    choices: { kind: "看电影", commitment: "长期" },
+    freeform: { description: "想找人一起看电影" },
+  });
+  const [r] = await run(base, [other]);
+  assert.equal(r.verdict, "match");
+  const choice = r.reasons.find((reason) => reason.code.startsWith("R_CHOICE"))!;
+  assert.equal(choice.delta, 0);
+  assert.match(choice.detail, /不确定/);
 });

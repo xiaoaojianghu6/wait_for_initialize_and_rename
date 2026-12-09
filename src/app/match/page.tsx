@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * 人和：首屏一张信息卡 + 三个入口（编辑、发布、信息结果）。
+ * 人和：首屏一张信息卡 + 三个入口（编辑、发布、信息结果），再加一行「可能认识的人」。
+ * 认识人不发条目，直接按信息卡推荐；标记过认识/不想认识的人不再出现。
  * 发布是四步向导；结果页只呈现人和条目，不给用户看分数、被过滤掉的候选和打分过程。
  */
 
@@ -13,11 +14,12 @@ import type { InboxView, MatchView } from "@/matching/views";
 import { call, messageOf, newViewerId, readViewer, writeViewer } from "./client";
 import { EditProfileScreen } from "./edit";
 import { HomeScreen, NEW_IDENTITY } from "./home";
+import { PeopleScreen, type PeopleData } from "./people";
 import { PublishWizard } from "./publish";
 import { ResultsScreen } from "./results";
 import { Avatar, Icon, Sheet, typeScale } from "./ui";
 
-type Screen = "home" | "edit" | "publish" | "results";
+type Screen = "home" | "edit" | "publish" | "results" | "people";
 
 const EMPTY_INBOX: InboxView = { incoming: [], outgoing: [] };
 
@@ -30,6 +32,8 @@ export default function MatchPage() {
   const [inbox, setInbox] = useState<InboxView>(EMPTY_INBOX);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [view, setView] = useState<MatchView | null>(null);
+  const [people, setPeople] = useState<PeopleData | null>(null);
+  const [peopleLoading, setPeopleLoading] = useState(false);
   const [matching, setMatching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [screen, setScreen] = useState<Screen>("home");
@@ -59,6 +63,15 @@ export default function MatchPage() {
         setScenes(itemData.scenes);
         setItems(itemData.items);
         setInbox(inboxData);
+        if (profileData.me) {
+          setPeopleLoading(true);
+          await call<PeopleData>("/api/people", id)
+            .then(setPeople)
+            .catch(() => setPeople(null))
+            .finally(() => setPeopleLoading(false));
+        } else {
+          setPeople(null);
+        }
       } catch (error) {
         fail(messageOf(error));
       }
@@ -133,6 +146,7 @@ export default function MatchPage() {
     setActiveId(null);
     setView(null);
     setMe(null);
+    setPeople(null);
     setIdentityOpen(false);
     setScreen("home");
     void refresh(next);
@@ -186,6 +200,18 @@ export default function MatchPage() {
     }, decision === "accepted" ? "已同意，双方联系方式已互相公开。" : "已婉拒。");
   }
 
+  /** 认识 / 先不了 / 撤销：标记完刷新推荐列表 */
+  function markPerson(targetId: string, state: "known" | "dismissed" | null) {
+    if (!viewer) return;
+    void run(async () => {
+      await call("/api/people", viewer, {
+        method: "POST",
+        body: JSON.stringify({ targetId, state }),
+      });
+      await refresh(viewer);
+    }, state === "known" ? "记成已认识，不再推荐给你。" : state === "dismissed" ? "记成不想认识，不再推荐给你。" : "已撤销，重新参与推荐。");
+  }
+
   function changeState(id: string, state: "open" | "handed_off") {
     if (!viewer) return;
     void run(async () => {
@@ -226,11 +252,23 @@ export default function MatchPage() {
           <HomeScreen
             me={me}
             pending={pending}
+            suggestions={people?.suggestions ?? []}
             onEdit={() => setScreen("edit")}
             onPublish={() => setScreen("publish")}
             onResults={() => setScreen("results")}
+            onPeople={() => setScreen("people")}
           />
         </>
+      )}
+
+      {screen === "people" && (
+        <PeopleScreen
+          data={people}
+          loading={peopleLoading}
+          busy={busy}
+          onBack={() => setScreen("home")}
+          onMark={markPerson}
+        />
       )}
 
       {screen === "edit" && (
