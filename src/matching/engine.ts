@@ -5,7 +5,7 @@
 import { isExpired, validateItem, type Item } from "./item";
 import type { Profile } from "./profile";
 import { getScene } from "./scenes";
-import { specFor, type EffectiveSpec } from "./spec";
+import { relationshipFor, specFor, type EffectiveSpec } from "./spec";
 import type { FitMode, StrategyKey } from "./strategy-types";
 import { LEXICAL } from "./semantic";
 import { checkLocation, checkTime } from "./strategies/common";
@@ -51,6 +51,16 @@ function exhausted(c:Candidate,s:EffectiveSpec):boolean {
   if(s.strategy==="supply_demand")return (s.quantity??1)-(c.reservedQuantity??c.acceptedCount)<=0;
   return (slotsLeft(c.item,c.acceptedCount)??(1-c.acceptedCount))<=0;
 }
+function fullBlock(person:Candidate,s:EffectiveSpec):Block {
+  if (person.item.side==="demand") return stop("H_FULL","已有有效确认",
+    "该参与者已确认一项对接，当前参与条目不能重复占位；如需变更，请先退出原关系。");
+  if (s.strategy==="supply_demand") return stop("H_FULL","资源已分配",
+    "该资源已分配完，暂不能确认对接；可以稍后查看是否有数量释放。");
+  const relationship=relationshipFor(person.item);
+  const name=relationship==="membership" ? "该社团本轮" :
+    relationship==="team_membership" ? "该项目团队" : "该活动";
+  return stop("H_FULL","招募已满",`${name}招募名额已满，暂不能确认${relationship==="participation"?"参加":"加入"}；可以稍后查看是否有名额释放。`);
+}
 function commonBlock(c:PairContext):Block|null {
   const a=c.base.item,b=c.cand.item;
   if(a.id===b.id||a.owner===b.owner)return stop("H_SELF","自己","不能匹配自己发布的条目");
@@ -70,10 +80,10 @@ function commonBlock(c:PairContext):Block|null {
     if(person.profileAvailable===false||!person.profile?.id||!person.profile.name?.trim())return stop("H_PROFILE","个人卡缺失","条目的发布人资料已不可用");
   }
   if(isExpired(a,c.now))return stop("H_EXPIRED_OWN","这条已过期","你的条目已过期，匹配已停止");
-  if(exhausted(c.base,c.a))return stop("H_FULL","名额或数量已满","你的名额已满或资源已分配");
+  if(exhausted(c.base,c.a))return fullBlock(c.base,c.a);
   if(a.state!=="open")return stop("H_STATE_OWN","这条已结束","你的条目已结束或取消，不能继续匹配");
   if(isExpired(b,c.now))return stop("H_EXPIRED","对方已过期","对方条目已经过期");
-  if(exhausted(c.cand,c.b))return stop("H_FULL","名额或数量已满","对方名额已满或资源已分配");
+  if(exhausted(c.cand,c.b))return fullBlock(c.cand,c.b);
   if(b.state!=="open")return stop("H_STATE","对方已结束","对方条目已经结束或取消");
   if(c.base.hasExistingInterest||c.cand.hasExistingInterest||
      c.base.acceptedProfileIds?.includes(b.owner)||c.cand.acceptedProfileIds?.includes(a.owner))

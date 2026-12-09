@@ -1,4 +1,4 @@
-import { addArea,addInterests,addIntent,addTime,traits } from "./common";
+import { addArea,addInterests,addIntent,addTime,intersect,traits } from "./common";
 import { tagLabel } from "../taxonomy";
 import { initial,reason,stop,type PairContext } from "./types";
 export function organizationRole(c:PairContext) {
@@ -10,6 +10,14 @@ export function organizationRole(c:PairContext) {
   e.textWeight=2;
   const modes=[mode,...(os.additionalFitModes ?? [])];
   const applicant=traits(person,ps);
+  // 兴趣主模式把“已声明但无交集”和“尚未填写”分开；不以经验或专业作门槛。
+  const targetInterests=os.interestIds ?? [];
+  if (mode==="interest_fit" && targetInterests.length && applicant.interestIds.length &&
+      !intersect(targetInterests,applicant.interestIds).length) {
+    e.block=stop("H_INTEREST","兴趣无交集",
+      `已声明的兴趣与招募方向（${targetInterests.map(tagLabel).join("、")}）没有交集，未列入兴趣主推荐`);
+    return e;
+  }
   const needRole=modes.some(m=>m==="role_fit"||m==="capability_complementarity");
   if (os.minHoursPerWeek != null) {
     if (applicant.hoursPerWeek != null && applicant.hoursPerWeek<os.minHoursPerWeek) {
@@ -55,7 +63,12 @@ export function organizationRole(c:PairContext) {
     e.reasons.push(reason("R_ROLE_UNKNOWN","角色待补充",0,"旧条目保留候选发现，不从专业或简介推断能力"));
   }
   if (mode==="interest_fit") {
-    addInterests(e,c,40); addIntent(e,c,25); addTime(e,c,15); addArea(e,c,8);
+    if (targetInterests.length) addInterests(e,c,40);
+    else {
+      e.reasons.push(reason("R_INTEREST","招募兴趣未知",0,"招募方未填写兴趣方向，暂不能判断共同兴趣"));
+      e.optionalMismatches.push("招募方未填写兴趣方向，需要补充后确认共同兴趣");
+    }
+    addIntent(e,c,25); addTime(e,c,15); addArea(e,c,8);
     const commitment=offer.item.choices.commitment, otherCommit=person.item.choices.commitment;
     const matched=Boolean(commitment&&otherCommit&&commitment===otherCommit);
     e.reasons.push(reason("R_COMMITMENT","持续参与",matched?10:0,matched?"双方声明的参与频率/周期一致":"持续参与周期尚需确认"));

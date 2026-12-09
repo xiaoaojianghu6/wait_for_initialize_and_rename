@@ -7,8 +7,8 @@
  * 场景和类型同属「这条是什么」，放同一步；时间、地点、说明各自单独一步。
  */
 
-import { useEffect, useMemo, useState } from "react";
-import type { Item } from "@/matching/item";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { isSceneKey, type Item, type SceneKey } from "@/matching/item";
 import type { SceneConfig } from "@/matching/scenes";
 import { templateFor, STRATEGY_LABEL } from "@/matching/scenes/templates";
 import type { MatchingSpec } from "@/matching/strategy-types";
@@ -16,8 +16,10 @@ import { AREA_HINT, AREA_KEYS, AREA_LABEL, type AreaKey } from "@/matching/zones
 import { call, clock, messageOf, toLocalInput } from "./client";
 import { Chip, Icon, StepBar, TopBar, hint, input, primaryBtn } from "./ui";
 import { MatchingFields } from "./structured-fields";
+import { clearPublishDraft, draftScenario, latestPublishDraft, readPublishDraft, savePublishDraft, type DraftStorage, type PublishDraft, type PublishStep } from "./draft";
+import { TAXONOMY } from "@/matching/taxonomy";
 
-type StepKey = "kind" | "when" | "where" | "text";
+type StepKey = PublishStep;
 
 const STEPS: { key: StepKey; label: string }[] = [
   { key: "kind", label: "选条目" },
@@ -48,6 +50,24 @@ function rangeOf(slot: Slot): { start: Date; end: Date } {
   return { start, end };
 }
 
+function kindGroups(scene: SceneConfig): {label:string;values:string[]}[] {
+  if (scene.key !== "group") return [{label:scene.fieldLabels.kind ?? "类型",values:scene.vocab.kind}];
+  const groups = [
+    {label:"运动搭子",values:[] as string[]},
+    {label:"兴趣与校园活动",values:[] as string[]},
+    {label:"社团与部门招募",values:[] as string[]},
+    {label:"项目与竞赛组队",values:[] as string[]},
+  ];
+  for (const kind of scene.vocab.kind) {
+    const t = templateFor(scene.key,kind);
+    const sports = t?.id === "sports" || t?.interestIds?.some(id => TAXONOMY.some(tag => tag.id === id && tag.parentId === "domain:sports"));
+    const index = t?.strategy === "organization_role_fit"
+      ? t.fitMode === "capability_complementarity" ? 3 : 2 : sports ? 0 : 1;
+    groups[index].values.push(kind);
+  }
+  return groups.filter(group => group.values.length);
+}
+
 export function PublishWizard({
   viewer,
   scenes,
@@ -62,7 +82,7 @@ export function PublishWizard({
   onError: (message: string) => void;
 }) {
   const [step, setStep] = useState<StepKey>("kind");
-  const [sceneKey, setSceneKey] = useState<string | null>(null);
+  const [sceneKey, setSceneKey] = useState<SceneKey | null>(null);
   const [side, setSide] = useState<"supply" | "demand">("supply");
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [freeform, setFreeform] = useState<Record<string, string>>({});
@@ -77,11 +97,50 @@ export function PublishWizard({
   const [randomOptIn, setRandomOptIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [matching, setMatching] = useState<Partial<MatchingSpec>>({});
+  const storage = useRef<DraftStorage | null>(null);
+  const published = useRef(false);
+  const [hydratedViewer, setHydratedViewer] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+  const [draftUnavailable, setDraftUnavailable] = useState(false);
 
   const scene = scenes.find((entry) => entry.key === sceneKey) ?? null;
   const template = templateFor(sceneKey ?? "", choices.kind ?? "");
   const index = STEPS.findIndex((entry) => entry.key === step);
   const last = index === STEPS.length - 1;
+
+  function restoreDraft(draft: PublishDraft | null, fallbackScene: SceneKey | null = null) {
+    setSceneKey(draft?.sceneKey ?? fallbackScene);
+    setStep(draft?.step ?? "kind"); setSide(draft?.side ?? "supply");
+    setChoices(draft?.choices ?? {}); setFreeform(draft?.freeform ?? {});
+    setPreset(draft?.preset ?? null); setWhenStart(draft?.whenStart ?? ""); setWhenEnd(draft?.whenEnd ?? "");
+    setArea(draft?.area ?? null); setPlace(draft?.place ?? null); setPlaceQuery(draft?.placeQuery ?? "");
+    setPeopleMax(draft?.peopleMax ?? "4"); setRandomOptIn(draft?.randomOptIn ?? false); setMatching(draft?.matching ?? {});
+    setPlaces([]); setRestored(Boolean(draft));
+  }
+  function currentDraft(): PublishDraft | null {
+    if (!sceneKey) return null;
+    return { version: 1, viewer, sceneKey, savedAt: new Date().toISOString(), step, side,
+      choices, freeform, preset, whenStart, whenEnd, area, place, placeQuery, peopleMax, randomOptIn, matching };
+  }
+  function persistCurrent() {
+    const draft = currentDraft();
+    if (draft && hydratedViewer === viewer && !published.current)
+      setDraftUnavailable(!savePublishDraft(storage.current, draft));
+  }
+  // 必须先完成当前身份的恢复，再启用保存，防止初始空表单覆盖已有草稿。
+  useEffect(() => {
+    try { storage.current = window.localStorage; } catch { storage.current = null; }
+    published.current = false;
+    restoreDraft(latestPublishDraft(storage.current, viewer));
+    setDraftUnavailable(storage.current === null);
+    setHydratedViewer(viewer);
+  }, [viewer]);
+  useEffect(() => {
+    persistCurrent();
+    window.addEventListener("pagehide", persistCurrent);
+    return () => window.removeEventListener("pagehide", persistCurrent);
+  }, [hydratedViewer, viewer, sceneKey, step, side, choices, freeform, preset, whenStart, whenEnd,
+    area, place, placeQuery, peopleMax, randomOptIn, matching]);
 
   // 已经过去的时间段不显示
   const slots = useMemo(
@@ -104,23 +163,29 @@ export function PublishWizard({
   }, [placeQuery, viewer]);
 
   function pickScene(key: string) {
-    setSceneKey(key);
-    setChoices({});
-    setFreeform({});
-    setRandomOptIn(false);
-    setMatching({});
+    if (!isSceneKey(key) || key === sceneKey) return;
+    persistCurrent();
+    restoreDraft(latestPublishDraft(storage.current, viewer, key), key);
+    setStep("kind");
   }
 
   function toggleChoice(field: string, value: string) {
-    setChoices((now) => ({ ...now, [field]: now[field] === value ? "" : value }));
     if (field === "kind") {
       const next = choices.kind === value ? null : templateFor(sceneKey ?? "", value);
+      persistCurrent();
+      const previous = next && sceneKey ? readPublishDraft(storage.current, viewer, sceneKey, next.id) : null;
+      restoreDraft(previous, sceneKey);
+      setStep("kind");
+      if (previous) return;
+      setChoices(next ? { kind: value } : {});
       setMatching(next ? {
         version: 2, scenarioId: next.id, strategy: next.strategy, fitMode: next.fitMode,
         interestIds: next.interestIds ?? [], quantity: next.strategy === "supply_demand" ? 1 : undefined,
         timeRule: sceneKey === "venue" ? "cover" : "overlap",
       } : {});
       setRandomOptIn(false);
+    } else {
+      setChoices((now) => ({ ...now, [field]: now[field] === value ? "" : value }));
     }
   }
 
@@ -155,6 +220,7 @@ export function PublishWizard({
   })();
 
   function back() {
+    persistCurrent();
     if (index === 0) onCancel();
     else setStep(STEPS[index - 1].key);
   }
@@ -180,6 +246,8 @@ export function PublishWizard({
           matching,
         }),
       });
+      published.current = true;
+      if (sceneKey) clearPublishDraft(storage.current, viewer, sceneKey, draftScenario({ sceneKey, choices }));
       onPublished(item);
     } catch (error) {
       onError(messageOf(error));
@@ -197,6 +265,11 @@ export function PublishWizard({
     <div className="pb-lg">
       <TopBar title="发布" onBack={back} />
       <StepBar step={index + 1} total={STEPS.length} label={STEPS[index].label} />
+      <p role="status" className="px-md pt-sm text-xs text-text/60">
+        {draftUnavailable ? "当前浏览器无法保存草稿；请留在本页完成发布。"
+          : restored ? "已恢复当前身份的本地草稿，请核对时间后继续。"
+          : "草稿仅保存在本浏览器，按身份和具体场景自动保存；发布成功后清除。"}
+      </p>
 
       <div className="px-md pt-md">
         {step === "kind" && (
@@ -243,20 +316,23 @@ export function PublishWizard({
 
                 <div className="mt-lg">
                   <p className="text-sm font-medium">{scene.fieldLabels.kind ?? "类型"}</p>
-                  <div className="mt-sm flex flex-wrap gap-xs">
-                    {scene.vocab.kind.map((value) => (
-                      <Chip key={value} on={choices.kind === value} onClick={() => toggleChoice("kind", value)}>
-                        {value}
-                      </Chip>
-                    ))}
-                  </div>
+                  {kindGroups(scene).map(group => scene.key === "group" ? (
+                    <details key={group.label} className="mt-sm rounded-md border border-text/10 p-sm" open={group.values.includes(choices.kind)}>
+                      <summary className="cursor-pointer text-sm">{group.label}{group.values.includes(choices.kind) ? ` · ${choices.kind}` : ""}</summary>
+                      <div className="mt-sm flex flex-wrap gap-xs">{group.values.map(value =>
+                        <Chip key={value} on={choices.kind === value} onClick={() => toggleChoice("kind",value)}>{value}</Chip>)}</div>
+                    </details>
+                  ) : (
+                    <div key={group.label} className="mt-sm flex flex-wrap gap-xs">{group.values.map(value =>
+                      <Chip key={value} on={choices.kind === value} onClick={() => toggleChoice("kind",value)}>{value}</Chip>)}</div>
+                  ))}
                 </div>
 
                 {Object.entries(scene.vocab)
                   .filter(([field]) => field !== "kind")
                   .map(([field, values]) => (
-                    <div key={field} className="mt-lg">
-                      <p className="text-sm font-medium">{scene.fieldLabels[field] ?? field}</p>
+                    <details key={field} className="mt-md">
+                      <summary className="cursor-pointer text-xs text-primary">{scene.fieldLabels[field] ?? field}（选填）{choices[field] ? ` · ${choices[field]}` : ""}</summary>
                       <div className="mt-sm flex flex-wrap gap-xs">
                         {values.map((value) => (
                           <Chip
@@ -268,7 +344,7 @@ export function PublishWizard({
                           </Chip>
                         ))}
                       </div>
-                    </div>
+                    </details>
                   ))}
                 {template && <p className="mt-md text-xs text-text/60">匹配方式：{STRATEGY_LABEL[template.strategy]}。下一步只填写这类需求用得上的信息。</p>}
               </div>
@@ -314,7 +390,7 @@ export function PublishWizard({
             ) : (
               <p className="mt-md text-sm text-text/70">{whenText}</p>
             )}
-            <p className="mt-sm text-xs text-text/50">先选可参与或可提供的时段；需要完整时段或最短时长时，可在最后一步补充。</p>
+            <p className="mt-sm text-xs text-text/50">先选可参与或可提供的时段；第 4 步的「时间和区域限制」可设置最短共同时间和完整时段要求。</p>
           </div>
         )}
 

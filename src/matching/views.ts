@@ -48,6 +48,9 @@ export type InterestView = {
   relationship: RelationshipKind;
   matchedRoleId?: string;
   quantity: number;
+  /** 只对 pending 派生，不写入申请、不预留名额。 */
+  pendingAvailability?: "available" | "full" | "closed" | "expired" | "ineligible";
+  pendingMessage?: string;
   fromItem: ItemView;
   toItem: ItemView;
   fromProfile: Profile | PublicProfile;

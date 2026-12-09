@@ -22,6 +22,7 @@ import {
 import { AREA_LABEL } from "@/matching/zones";
 import { windowOf } from "./client";
 import { MatchingSummary } from "./matching-summary";
+import { EXIT_LABEL } from "./relationship-actions";
 import { Avatar, Empty, Icon, TopBar, card, ghostBtn, hint, note, primaryBtn } from "./ui";
 
 type Segment = "people" | "requests";
@@ -82,7 +83,7 @@ function ItemPicker({
                 type="button"
                 onClick={() => onSelect(item.id)}
                 aria-pressed={on}
-                className={`shrink-0 rounded-full border px-sm py-xs text-xs ${
+                className={`min-h-[44px] shrink-0 rounded-full border px-sm py-xs text-xs ${
                   on
                     ? "border-primary bg-primary text-primary-fg"
                     : "border-text/20 bg-card text-text"
@@ -110,11 +111,11 @@ function ItemPicker({
               : ""}
           </p>
           {view && view.item.id === active.id && view.quantityLeft !== null && <p className={`mt-xs ${hint}`}>剩余资源数量：{view.quantityLeft}</p>}
-          <div className="mt-xs flex gap-md">
+          <div className="mt-xs flex flex-wrap gap-md">
             {(state === "open" || state === "matched") && (
               <button
                 type="button"
-                className="text-xs text-primary disabled:opacity-40"
+                className="min-h-[44px] text-xs text-primary disabled:opacity-40"
                 disabled={busy}
                 onClick={() => onState(active.id, "handed_off")}
               >
@@ -124,14 +125,14 @@ function ItemPicker({
             {(state === "matched" || state === "handed_off") && view?.slotsLeft !== 0 && view?.confirmedCount === 0 && (
               <button
                 type="button"
-                className="text-xs text-primary disabled:opacity-40"
+                className="min-h-[44px] text-xs text-primary disabled:opacity-40"
                 disabled={busy}
                 onClick={() => onState(active.id, "open")}
               >
                 重新开放
               </button>
             )}
-            {(state === "open" || state === "matched") && <button type="button" className="text-xs text-danger disabled:opacity-40" disabled={busy} onClick={() => onState(active.id, "cancelled")}>取消本条及关联参与</button>}
+            {(state === "open" || state === "matched") && <button type="button" className="min-h-[44px] text-xs text-danger disabled:opacity-40" disabled={busy} onClick={() => onState(active.id, "cancelled")}>取消本条及关联参与</button>}
           </div>
         </div>
       )}
@@ -299,7 +300,7 @@ function RequestRow({
             {theirs.choices.kind} · {areaLabel(theirs)}
           </p>
         </div>
-        <span className="shrink-0 text-xs text-text/60">
+        <span className="max-w-[45%] shrink-0 break-words text-right text-xs text-text/60">
           {INTEREST_STATE_LABEL[interest.state]}
           {interest.via === "random" ? " · 快捷推荐" : ""}
         </span>
@@ -310,6 +311,7 @@ function RequestRow({
       </p>
       <MatchingSummary item={theirs} />
       <p className="mt-xs text-xs text-text/60">{RELATION_LABEL[interest.relationship]}{interest.matchedRoleId ? ` · 角色：${tagLabel(interest.matchedRoleId)}` : ""}</p>
+      {interest.state==="pending"&&<p className="mt-sm rounded-md bg-text/5 p-sm text-xs text-text/70">{interest.pendingMessage??"申请已提交，等待对方人工确认；待处理申请不占名额。"}</p>}
 
       {interest.state === "accepted" && (
         <div className="mt-sm grid gap-xs rounded-md bg-primary/5 px-sm py-sm text-xs">
@@ -329,7 +331,7 @@ function RequestRow({
           <button
             type="button"
             className={`${primaryBtn} flex-1`}
-            disabled={busy}
+            disabled={busy || (interest.pendingAvailability!=null&&interest.pendingAvailability!=="available")}
             onClick={() => onDecide(interest.id, "accepted")}
           >
             同意
@@ -345,8 +347,8 @@ function RequestRow({
         </div>
       )}
       {((!incoming && interest.state === "pending") || interest.state === "accepted") && (
-        <button type="button" className="mt-sm text-xs text-primary disabled:opacity-40" disabled={busy} onClick={() => onWithdraw(interest.id)}>
-          {interest.state === "pending" ? "撤销申请" : interest.relationship === "exchange" ? "取消此次对接" : "退出此次参与或成员关系"}
+        <button type="button" className="mt-sm min-h-[44px] text-xs text-primary disabled:opacity-40" disabled={busy} onClick={() => onWithdraw(interest.id)}>
+          {interest.state === "pending" ? "撤回申请" : EXIT_LABEL[interest.relationship]}
         </button>
       )}
     </li>
@@ -391,6 +393,7 @@ export function ResultsScreen({
   const [segment, setSegment] = useState<Segment>("people");
   const pending = inbox.incoming.filter((entry) => entry.state === "pending");
   const handled = inbox.incoming.filter((entry) => entry.state !== "pending");
+  const latestPending=inbox.outgoing.find(entry=>entry.state==="pending");
 
   const now = new Date();
   const active = items.find((item) => item.id === activeId) ?? null;
@@ -403,6 +406,11 @@ export function ResultsScreen({
       <TopBar title="信息结果" onBack={onBack} />
 
       <div className="px-md pt-md">
+        {latestPending&&<section role="status" aria-label="申请已提交" className="mb-md rounded-md border border-primary/20 bg-primary/5 p-sm">
+          <p className="text-sm font-medium">申请已提交 · {latestPending.toItem.choices.kind}</p>
+          <p className="mt-xs text-xs text-text/70">{latestPending.pendingMessage??"等待对方人工确认。待处理申请不占名额。"}</p>
+          <button type="button" className="mt-xs min-h-[44px] text-sm text-primary" onClick={()=>setSegment("requests")}>查看我的申请</button>
+        </section>}
         <div className="grid grid-cols-2 gap-xs rounded-md bg-text/5 p-xs" role="tablist">
           {(
             [
@@ -416,7 +424,7 @@ export function ResultsScreen({
               role="tab"
               aria-selected={segment === entry.key}
               onClick={() => setSegment(entry.key)}
-              className={`rounded-sm py-xs text-sm ${
+              className={`min-h-[44px] rounded-sm py-xs text-sm ${
                 segment === entry.key ? "bg-card font-medium text-text shadow-sm" : "text-text/60"
               }`}
             >
@@ -555,6 +563,7 @@ export function ResultsScreen({
                     </ul>
                   </section>
                 )}
+                <p className="text-xs text-text/60">演示环境仅在页面约每 10 秒刷新站内状态，不发送站外通知或实时推送。</p>
               </div>
             )}
           </div>
