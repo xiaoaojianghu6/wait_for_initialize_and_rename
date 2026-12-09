@@ -1,0 +1,133 @@
+# 地利层产品目标决策上下文（与 003 协议自举包并行）。
+# 003 预言的「选题锁定后另开并行的产品包」就是本包。协议规则仍以 003 为准。
+packet_id: "gdc-20261208-001"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-08T16:50:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "other"
+supersedes: null
+
+goal: "12-13 演示前把地利层做成可演示：数据地基（稳定 id、标注字段不丢）、分类上色、POI 库（有来源、按实际数量）、标注闭环、搜索与三分钟快速启动。人和由另一窗口在独立 worktree 推进。"
+
+decision:
+  what: "地利继续在 feat/mvp-map 上做，暂不合 main；人和分支 feat/renhe 从 feat/mvp-map 切出，worktree 在 ../人和，dev server 用 3001。POI 成功标准从「6 类每类 ≥20、总 ≥150」改为「6 类机制齐全 + 全部有来源 + 按实际数量报告」。分类色全部派生自 design/tokens，gen-tokens 增发 src/styles/tokens.ts（rgb 逗号形式，MapLibre paint 不吃 CSS var），src 下不再出现六位 hex。室内教室导航与离线底图列为 stretch，不进 5 天承诺。"
+  why: "评委默认看 main，但 william 决定暂不合，feat/mvp-map 当事实集成分支。OSM 校内诚实可导入 POI 约 75-80 个，充电桩/快递点/校车站点/打印店在 OSM 是 0，硬凑 150 只能编造，违背「数据精细化靠真实来源」的差异化路线。两窗口共用一个 checkout 会互相踩切分支/暂存/端口，所以拆 worktree。演示只剩 5 天，室内数据自建风险高，先保核心流程可演示。"
+
+assumptions:
+  - id: "A1"
+    claim: "地利在 feat/mvp-map，人和在 ../人和 worktree 的 feat/renhe，两窗口不共用 checkout。"
+    status: "believed"
+  - id: "A2"
+    claim: "POI 库每条带 source；数量按实际报告，不硬凑 150。"
+    status: "believed"
+  - id: "A3"
+    claim: "src 下没有组件六位色值，颜色全部派生自 design/tokens。"
+    status: "believed"
+  - id: "A4"
+    claim: "建筑 properties 含稳定 id（OSM 元素 id），标注匹配与信息卡靠它。"
+    status: "believed"
+  - id: "A5"
+    claim: "路网主分量 ≥95%（当前 98.9%）。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "现在开 PR 把 feat/mvp-map 合进 main"
+    why_rejected: "william 明确选择暂不合，继续在 feat/mvp-map 上推进。"
+  - option: "POI 保持每类 ≥20、总 ≥150"
+    why_rejected: "四类在 OSM 是 0，公开资料未必补得满，硬凑只能编造。"
+  - option: "MapLibre paint 直接用 CSS var() 取令牌色"
+    why_rejected: "MapLibre paint 表达式不支持 CSS 变量，需生成具体色值的 TS 模块。"
+  - option: "5 天内做室内教室级导航"
+    why_rejected: "室内数据要自建，风险高，挤占核心流程演示时间；列 stretch。"
+
+evidence:
+  files:
+    - path: "scripts/build-campus.ts"
+      role: "exists"
+      note: "稳定 id、标注 tags/note/source 保留、near 护栏、POI 收录、离线快照、pois.yaml 入库"
+    - path: "src/map/layers/registry.ts"
+      role: "exists"
+      note: "分类上色 match 表达式 + 生活点图层，色值全取 tokens.ts"
+    - path: "src/map/annotate/store.ts"
+      role: "exists"
+      note: "confirm/delete 已有 API 路由（annotations/[id]、[id]/confirm）"
+    - path: "design/tokens/base.tokens.yaml"
+      role: "exists"
+      note: "8 个分类色 cat_*"
+    - path: "campus/annotations.yaml"
+      role: "exists"
+      note: "31 条：23 学院↔楼 + 沁苑别名 5 + 东九 A-D + 教一/三舍"
+    - path: "campus/pois.yaml"
+      role: "exists"
+      note: "63 条自建 POI，全带来源"
+    - path: "src/styles/tokens.ts"
+      role: "exists"
+      note: "gen-tokens 增发，rgb 逗号形式"
+    - path: "campus/osm.xml.gz"
+      role: "exists"
+      note: "离线快照 0.6MB，seed 不联网"
+    - path: "scripts/seed.ts"
+      role: "exists"
+    - path: "scripts/demo.ts"
+      role: "exists"
+  commits:
+    - "faaacd4 数据地基"
+    - "a7f6802 分类上色/图例/信息卡/标注列表/令牌化"
+    - "7fc4f86 自建 POI 库 + 生活点图层"
+    - "94b3935 学院归属与别名标注 + 别名搜索修复"
+    - "8c884f6 seed/demo + 演示深链 + mapReady 修复"
+    - "6ea5710 分类/搜索回归测试 30 个"
+  prs: []
+
+progress:
+  done:
+    - "人和 worktree ../人和 已建，分支 feat/renhe 从 feat/mvp-map 切出"
+    - "build-campus 稳定 id、保留 tags/note/source、near 护栏、POI 收录、离线快照"
+    - "分类色令牌 + tokens.ts + 去硬编码色 + 图例筛选 + 建筑信息卡"
+    - "POI 四类入库 63 条（充电 8/快递 16/校车 26/打印 13）+ 生活点图层"
+    - "标注 confirm/delete 路由 + 列表 + 鼠标经纬度读数"
+    - "annotations.yaml 学院归属 23 + 沁苑别名 + 东九 A-D + 官方清单核对"
+    - "搜索别名/距离排序 + seed/demo + 演示深链 + 缓存头一致"
+    - "测试 12→30、浏览器截图验证、STATUS/README 更新"
+  not_done:
+    - "6 项楼栋待 william 确认（紫菘16-18/环境学院/欣苑2栋/计算机新大楼/教一三舍/韵苑缺栋+南三舍）"
+    - "校车 5 站地标未确认（新国光/菘邻里/新博士生公寓/院士楼/学术八号楼）"
+    - "7 家喻园教育超市逐店入库、体育馆细化、柏景阁别名"
+    - "室内教室级导航（stretch）、离线底图（stretch）"
+    - "看板页更新、PR 描述（暂不合 main，PR 待 william 定）"
+
+known_mismatches:
+  - "campus/ANNOTATIONS.md 写「悬停显示经纬度」，已补 mousemove 读数，文档与代码一致。"
+  - "docs/STATUS.md 旧写建筑 739/347、地点 501，已更新为 733/345、634。"
+
+risks:
+  - "四类 POI 公开资料可能补不全，按实际数量报告，不阻塞演示。"
+  - "两窗口共享 package.json/STATUS.md/README 有合并冲突风险，靠租约划界 + 改前查看缓解。"
+  - "远程底图 openfreemap 断网画不出，演示前确认网络；离线底图列 stretch。"
+  - "演示日按 william 给的「13」理解为 12-13。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/packets/gdc-20261208-001.yaml"
+    - "pheromone/leases.yaml"
+    - "campus/ANNOTATIONS.md"
+    - "docs/STATUS.md"
+  must_verify_against_code:
+    - assumption_id: "A3"
+      how: "在 src 下搜六位色值。令牌化完成后应无命中；仍有命中说明 Phase 2 没做完。"
+      check:
+        kind: "absent"
+        path: "src"
+        pattern: "#[0-9A-Fa-f]{6}"
+    - assumption_id: "A4"
+      how: "读 campus/buildings.json 任一 feature 的 properties，确认含 id 字段。"
+      check:
+        kind: "contains"
+        path: "campus/buildings.json"
+        pattern: "\"id\""
+
+notes_for_humans: "地利产品包，与 003 并行。暂不合 main；POI 按实际数量；人和在 ../人和。需 william 人工确认的楼栋：紫菘 16/17/18、环境学院楼、欣苑 2 栋是否＝东三十二楼、计算机学院新大楼、教一/教三舍是否还在。"

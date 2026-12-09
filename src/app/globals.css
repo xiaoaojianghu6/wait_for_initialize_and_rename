@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* 关掉 Tailwind 默认色板：组件里只能写 bg-primary / text-text 这类令牌名，
+   写 bg-blue-600 根本不存在，从物理上杜绝「另起一套色」。 */
+@theme {
+  --color-*: initial;
+}
+
+/*
+ * 字体全部放本地（public/fonts），演示断网也能显示：
+ * - Noto Serif SC（思源宋体）子集：人名、标题
+ * - Cinzel：英文入口标签（Map / Match / Message）
+ * - Inter 拉丁子集：正文里的英文和数字；中文回落到系统黑体
+ * 用 font-display: swap，字体没加载完时先用系统字体，不闪白。
+ */
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("/fonts/NotoSerifSC-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("/fonts/NotoSerifSC-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel";
+  src: url("/fonts/Cinzel-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel";
+  src: url("/fonts/Cinzel-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-latin-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-latin-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@theme inline {
+  --font-sans: "Inter", system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --font-label: "Cinzel", "Noto Serif SC", serif;
+
+  --color-primary: rgb(var(--token-color-primary));
+  --color-primary-fg: rgb(var(--token-color-primary-fg));
+  --color-danger: rgb(var(--token-color-danger));
+  --color-surface: rgb(var(--token-color-surface));
+  --color-text: rgb(var(--token-color-text));
+
+  /* 白底卡片：复用 primary-fg 的白色，不新增色值 */
+  --color-card: rgb(var(--token-color-primary-fg));
+
+  /* 头像、标签的浅底色：复用地图分类色，不新增色值 */
+  --color-tint-dorm: rgb(var(--token-color-cat-dorm));
+  --color-tint-teaching: rgb(var(--token-color-cat-teaching));
+  --color-tint-college: rgb(var(--token-color-cat-college));
+  --color-tint-sports: rgb(var(--token-color-cat-sports));
+  --color-tint-canteen: rgb(var(--token-color-cat-canteen));
+  --color-tint-public: rgb(var(--token-color-cat-public));
+  --color-tint-staff: rgb(var(--token-color-cat-staff));
+
+  --radius-sm: var(--token-radius-sm);
+  --radius-md: var(--token-radius-md);
+  --radius-lg: var(--token-radius-lg);
+
+  --spacing-xs: var(--token-space-xs);
+  --spacing-sm: var(--token-space-sm);
+  --spacing-md: var(--token-space-md);
+  --spacing-lg: var(--token-space-lg);
+}
+
+/*
+ * 注意：间距令牌占用了 Tailwind v4 的 --spacing-* 命名空间，会连带劫持同一档位
+ * 的容器类——max-w-md 编译成 max-width: 16px，容器被压成一条。
+ * 在 @theme 里重新定义 --container-* 压不回原值，所以容器宽度一律写显式值：
+ * max-w-[28rem]，不要写 max-w-md。
+ */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}

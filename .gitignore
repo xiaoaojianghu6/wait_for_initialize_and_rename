@@ -5,9 +5,24 @@ __pycache__/
 node_modules/
 dist/
 build/
+.next/
+# OSM 原始 XML 7 MB，可由 pnpm campus:build 重新拉取，不进仓库
+campus/osm.xml
 .env
 .env.*
 !.env.example
 *.log
 .idea/
 .vscode/
+tsconfig.tsbuildinfo
+# 运行时数据：地图上标的点（演示期间随时改、可删，不进 git）
+campus/annotations.json
+# annotations:export 的产物，人工确认后合并进 pois.yaml 再删
+campus/annotations.export.yaml
+
+# 人和层的本地数据（含联系方式，不进仓库）
+data/
+# 本地语义模型（可选，见 pnpm semantic:setup）
+.semantic/
+campus/raw/
+campus/notes.json

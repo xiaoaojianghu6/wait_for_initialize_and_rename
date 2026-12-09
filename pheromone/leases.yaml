@@ -9,4 +9,68 @@
 #   until: "2026-12-20T20:00:00+08:00"
 #   packet_id: "gdc-20261206-003"
 schema_version: "1.1"
-leases: []
+leases:
+  - id: dili-data-map
+    holder: william
+    paths:
+      - "scripts/build-campus.ts"
+      - "campus/**"
+      - "src/map/**"
+      - "src/components/MapView.tsx"
+      - "src/app/api/buildings/**"
+      - "src/app/api/ways/**"
+      - "src/app/api/places/**"
+      - "src/app/api/route/**"
+      - "src/app/api/annotations/**"
+      - "src/app/api/boundary/**"
+      - "src/styles/**"
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261208-001"
+  - id: dili-tokens
+    holder: william
+    paths: ["design/tokens/**"]
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261208-001"
+  - id: renhe-matching
+    holder: william
+    paths:
+      - "src/matching/**"
+      - "src/app/match/**"
+      - "src/bingyan/**"
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261208-001"
+  - id: renhe-loop
+    holder: william
+    paths:
+      - "src/matching/**"
+      - "src/app/match/**"
+      - "src/app/globals.css"
+      - "src/app/api/items/**"
+      - "src/app/api/match/**"
+      - "src/app/api/profiles/**"
+      - "src/app/api/interests/**"
+      - "src/app/api/people/**"
+      - "seed/**"
+      - "scripts/renhe/**"
+      - "scripts/setup-semantic.mjs"
+      - "package.json"
+      - ".gitignore"
+      - "docs/STATUS.md"
+      - "product/README.md"
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261209-008"
+  - id: renhe-tabbar
+    holder: william
+    paths:
+      - "src/components/TabBar.tsx"
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261209-008"
+  - id: renhe-assets
+    holder: william
+    paths:
+      - "public/avatars/**"
+      - "public/covers/**"
+      - "public/fonts/**"
+      - "public/IMAGE-CREDITS.md"
+    until: "2026-12-13T23:59:00+08:00"
+    packet_id: "gdc-20261209-008"

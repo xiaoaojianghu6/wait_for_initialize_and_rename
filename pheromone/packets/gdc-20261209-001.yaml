@@ -1,0 +1,140 @@
+# 地利层第四个产品包：地图的「呈现层级」——楼名四档、配色分层、活动与热帖、地点留言热度。
+# 与 gdc-20261208-001（地利第一轮）、-002（开发者模式裁线）并行；协议规则仍以 gdc-20261206-003 为准。
+packet_id: "gdc-20261209-001"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-09T13:10:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "other"
+supersedes: null
+
+goal: "把地图从「能看」推到「该看的东西先跳出来」：楼名按重要度分档出现、配色不再让建筑压过服务、冰岩活动落到地点上、同学能在地点贴标签且按人头算热度。"
+
+decision:
+  what: "四件事一起做。①楼名从三档（14/16/18）改成四档（13/15/17/19），并把同档内的竞争从「随机占位」改成按 priority 排序：priority = 10000 - round(重要度*100)，重要度 = 有名 45 + 类别权重 + 有 tags 8 + 体量项 min(30, log10(area+1)*6)，图层用 symbol-sort-key 取它，小的先摆。②配色重排：八类建筑改「淡填充 + 同色系描边」，生活点用中饱和色（poi_* 十个），主色/危险/活动/热门四个强色不许铺面，配 palette 测试卡对比度与两两色差。③活动接入：热帖（/v1/hot/posts）与羽球（/v1/badminton/matches）离线同步到 campus/events.json，落地点走 campus/gazetteer.json 词表最长匹配 + 教室号正则，时间分 explicit/inferred/publish_only 三档，推不出可信年份就不给时间；地图三层（光晕/圆点/标题）按状态取色，右栏活动面板分组，?events=1 直接展开。④地点留言：campus/notes.json 存一句话留言，热度按不同 author 去重（HOT_VOICES=3 才算热门），地图画热度圈与「热 N 人说」，点圈弹卡可直接贴一句。"
+  why: "william 指出两处硬伤：一是「建筑占满屏却只有分类信息，一个充电桩比楼还显眼」，实测八类建筑填充相对底色对比度只有 1.06–1.31，而主色 4.28 抢注意力，属于层级倒置；二是「同档之内还有竞争，留下谁是随机的」，因为三个楼名图层都没有排序键。活动与留言是地利从「地图」走向「地点上的内容」的第一步：平台数据没有坐标，只能靠词表把文字落到地点上，所以必须诚实标注时间可信度，宁可显示「没写时间」也不编造未来活动。热度按人头算是为了让「一个人刷」和「三个朋友都夸」在界面上分得开。"
+
+assumptions:
+  - id: "A1"
+    claim: "同档楼名加 symbol-sort-key=priority 后，重要建筑（东十七楼、东一楼、南四楼）先占位，随机性消失。"
+    status: "believed"
+  - id: "A2"
+    claim: "淡填充 + 同色系描边能让八类建筑互相可分，且不再与生活点/活动抢注意力。"
+    status: "believed"
+  - id: "A3"
+    claim: "热帖与羽球活动能靠词表 + 教室号正则落到具体地点，且时间三档标注不会凭空造出未来活动。"
+    status: "believed"
+  - id: "A4"
+    claim: "留言热度按不同 author 去重后，一个人重复刷不会变成热门。"
+    status: "believed"
+  - id: "A5"
+    claim: "羽球接口当前 503，属平台侧故障，不是本地调用方式错误。"
+    status: "doubtful"
+
+rejected_alternatives:
+  - option: "继续用 14/16/18 三档，只调颜色"
+    why_rejected: "william 明确要求档数再细一点；三档下 383 栋同档竞争，加颜色也解决不了「该先出现谁」。"
+  - option: "把八类填充直接调深以增强区分"
+    why_rejected: "调研结论与 palette 测试都指向相反方向：填充压深会让建筑重新抢走注意力，应靠描边定型、用饱和度阶梯区分。"
+  - option: "用 LLM 直接读帖子生成地点坐标"
+    why_rejected: "开放生成会编造 place_id；只在词表召回的候选中做选择，且允许返回 null。"
+  - option: "没有明确时间的帖子也塞进「未来三天」日历"
+    why_rejected: "等于编造活动；改成 only publish_time 展示，界面标清「只有发布时间」。"
+  - option: "热度按留言条数算"
+    why_rejected: "一个人刷十条就变热门，会被滥用；改为按不同 author 去重。"
+
+evidence:
+  files:
+    - path: "src/map/labels.ts"
+      role: "exists"
+      note: "LABEL_STEPS=[13,15,17,19]、tierIndexForZoom、CATEGORY_WEIGHT、importanceScore、priorityFor、pickGroupOwner"
+    - path: "src/map/labels.test.ts"
+      role: "exists"
+      note: "四档、占位序、面积、同名组 owner"
+    - path: "design/tokens/base.tokens.yaml"
+      role: "exists"
+      note: "cat_* 填充 + cat_*_line 描边、poi_* 十个、act_* 与 hot_*"
+    - path: "src/map/layers/registry.ts"
+      role: "exists"
+      note: "四层楼名 + symbol-sort-key、events 三层、notes 层配色"
+    - path: "src/map/layers/palette.test.ts"
+      role: "exists"
+      note: "填色两两 ≥18、描边 ≥100、强色不铺面、令牌化"
+    - path: "src/map/events/locate.ts"
+      role: "exists"
+      note: "词表最长匹配 + 教室号正则 + 时间三档 + confidence"
+    - path: "scripts/events/sync.ts"
+      role: "exists"
+      note: "热帖/羽球 → campus/events.json，离线缓存 campus/raw/"
+    - path: "src/app/api/events/route.ts"
+      role: "exists"
+      note: "只读 events.json，输出 GeoJSON + status"
+    - path: "src/map/notes/aggregate.ts"
+      role: "exists"
+      note: "按地点聚合、voices 去重、HOT_VOICES=3"
+    - path: "src/app/api/notes/route.ts"
+      role: "exists"
+      note: "GET/POST/DELETE，全部 no-store"
+    - path: "campus/events.json"
+      role: "exists"
+      note: "60 条热帖、落地点 7、有明确时间 5"
+  commits:
+    - "0297201 楼名四档"
+    - "f6e6558 配色分层与 palette 测试"
+    - "fc7f313 活动落到地点并上图"
+    - "4a7bae2 不编时间、去掉非活动帖的场地误配"
+    - "d8f9799 地点留言与热度"
+  prs: []
+
+progress:
+  done:
+    - "楼名四档 13/15/17/19，构建后 122/111/53/383 栋，同名与同组只画一次"
+    - "同档竞争用 priority + symbol-sort-key 解决，表单里可手动往前排/往后压/恢复自动"
+    - "配色分层 + 对比度与色差测试（144 个测试全过）"
+    - "热帖 60 条同步到 events.json，落地点 7 条，时间三档标注；活动图层、面板、活动卡、?events=1"
+    - "地点留言与热度：热度圈 + 卡内贴一句，三人以上才算热门"
+    - "运行 check 通过（1 条 dili-tokens 提示）"
+  not_done:
+    - "羽球接口 503，通了才能有真正带场地带时间的活动"
+    - "热帖海报里的地点/时间需要 OCR 才能多落几条"
+    - "留言没有权限与审核，演示阶段谁都能删"
+    - "P0 剩余：6 项楼栋、校车 5 站、教育超市、体育馆细化、柏景阁别名"
+
+known_mismatches:
+  - "docs/STATUS.md 的显示页曾把层级计数写成 233/78/422，四档与同名去重后已改为 122/111/53/383。"
+  - "活动面板里仍有少量误配（「工会」「呷哺呷哺」被当地点），已用 EVENT_HINT 收窄但仍有余留。"
+
+risks:
+  - "events.json 是 12-09 的快照，演示时会显得旧；要么现场跑 events:sync，要么在演示时主动说明这是快照。"
+  - "留言热度依赖作者名去重，可以换名字绕过；正式版要接统一身份认证。"
+  - "强色配额靠人守：新加图层若用了 act_live/hot_flame 铺面，palette 测试会红。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/packets/gdc-20261209-001.yaml"
+    - "docs/STATUS.md 的「活动与热帖」「地点留言与热度」两节"
+    - "docs/DEMO.md"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "读 src/map/layers/registry.ts，三个楼名图层与 groups-label 都应带 symbol-sort-key: priority。"
+      check:
+        kind: "contains"
+        path: "src/map/layers/registry.ts"
+        pattern: "symbol-sort-key"
+    - assumption_id: "A4"
+      how: "跑 node --import tsx --test src/map/notes/aggregate.test.ts，应看到「同一个人说十次只算一个声音」通过。"
+      check:
+        kind: "contains"
+        path: "src/map/notes/aggregate.test.ts"
+        pattern: "voices"
+    - assumption_id: "A3"
+      how: "读 campus/events.json 的 stats，placed 应等于 7、explicit 应等于 5；随机抽查一条确认 start 与 timeKind 自洽。"
+      check:
+        kind: "contains"
+        path: "campus/events.json"
+        pattern: "publish_only"
+
+notes_for_humans: "楼名、配色、活动、留言四块都上了；活动这一层机制通了但数据旧（7 条且多是往年），羽球接口上游 503，这两件事需要你决定演示时怎么讲。"
