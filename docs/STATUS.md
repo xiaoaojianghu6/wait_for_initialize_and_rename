@@ -5,6 +5,14 @@
 演示日 12-13。人和层由另一窗口在独立 worktree `../人和`（分支 `feat/renhe`）推进，
 租约划分见 `pheromone/leases.yaml`。
 
+## 零、仓库状态（2026-12-09）
+
+`main` 已合并产品线（PR #13），默认分支就是可演示版本；日常开发继续在
+`feat/mvp-map` 上提交，阶段完成再开 PR 合 main。`feat/renhe-matching-v02`
+（V1sFriday 的人和 V0.2 重写）以 ours 策略做过历史合并：署名与提交保留在主干，
+代码树用当前已上线的人和实现；V0.2 的 strategies/taxonomy/spec/草稿流程
+演示之后再逐块对照重做。
+
 ## 一、产品定位
 
 补齐 HUSToday 没有的两层：**地利**（人与地点的关系与引导）和**人和**（人与人的规则检索匹配）。
