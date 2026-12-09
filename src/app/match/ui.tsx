@@ -23,15 +23,19 @@ export const hint = "text-xs leading-4 text-text/60";
 export const note = "rounded-md bg-text/5 px-sm py-sm text-xs leading-4 text-text/70";
 
 /**
- * 字号只有四档，字重只用 400/500：层级靠「字号 + 字重 + 颜色」一起区分。
+ * 字号只有四档：层级靠「字号 + 字重 + 颜色 + 字体」一起区分。
  * 20 页标题、16 人名和卡标题、14 正文、12 说明与标签。
+ * 人名和标题用宋体（font-display），正文和说明用无衬线，拉开「人」和「说明」的差别。
  */
 export const typeScale = {
-  title: "text-xl font-medium leading-tight",
-  name: "text-base font-medium leading-snug",
+  title: "font-display text-xl font-semibold leading-tight",
+  name: "font-display text-base font-medium leading-snug",
   body: "text-sm leading-relaxed",
   meta: "text-xs leading-4 text-text/60",
 };
+
+/** 英文入口标签：全大写、字距放宽的罗马体小字 */
+export const label = "font-label text-xs font-semibold uppercase leading-4 tracking-[0.08em]";
 
 /** 小标签：圆角 8、内边距 4×8、12 号字。只用中性灰，颜色留给头像 */
 export const tag = "rounded-md bg-text/5 px-sm py-xs text-xs leading-4 text-text/70";
@@ -86,7 +90,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
   );
 }
 
-/* ---------- 头像：名字首字 + 按 id 稳定选一个浅底色 ---------- */
+/* ---------- 头像：有图片用图片，没有就用名字首字 + 按 id 稳定选一个浅底色 ---------- */
 
 const TINTS = [
   "bg-tint-teaching",
@@ -107,12 +111,15 @@ export function tintOf(id: string): string {
 export function Avatar({
   id,
   name,
+  src = null,
   size = "md",
   ring = "ring-2 ring-surface",
 }: {
   id: string;
   name: string;
-  size?: "sm" | "md" | "lg";
+  /** 头像图片路径；没有就退回首字 */
+  src?: string | null;
+  size?: "sm" | "md" | "lg" | "xl";
   /** 描边颜色：卡片里用页面底色挖出一圈，首屏大头像用卡白 */
   ring?: string;
 }) {
@@ -120,7 +127,18 @@ export function Avatar({
     sm: "h-8 w-8 text-xs",
     md: "h-10 w-10 text-sm",
     lg: "h-16 w-16 text-xl",
+    xl: "h-20 w-20 text-xl",
   };
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        className={`shrink-0 rounded-full border border-text/10 object-cover ${sizes[size]} ${ring}`}
+      />
+    );
+  }
   const initial = Array.from(name.trim())[0] ?? "?";
   return (
     <span
