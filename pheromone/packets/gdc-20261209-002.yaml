@@ -1,0 +1,71 @@
+packet_id: "gdc-20261209-002"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-09T12:21:14+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "V1sFriday"
+  agent_tool: "codex"
+supersedes: "gdc-20261209-001"
+goal: "增量完成 Renhe V0.2.1 兴趣可信度、四步发布和申请退出反馈修正，隔离回归后交付用户个人分支。"
+decision:
+  what: "保留 V0.2 三策略、人工确认、JSON 事务和四种关系。兴趣主模式中已知零交集硬过滤，未知资料待确认。复用 cover/最短共同时间；本地草稿按身份/场景/类型隔离；按关系展示退出与二次确认。pending 可确认状态从最新快照派生；角色变化先核对原角色实际占用，不把条件变化误说成满额。Sheet 高于底部导航并考虑安全区。"
+  why: "修复验收的一个P1和九个P2，提高可理解性及匹配可信度，不新增策略、模型、数据库或通知基础设施。"
+assumptions:
+  - id: "A1"
+    claim: "本轮仅修改 Renhe 与交接文件，不改地图、导航、原数据或 William 租约。"
+    status: "believed"
+  - id: "A2"
+    claim: "已有 V0.2 数据仍可读取，新增 pending 字段仅为可选视图字段，本地草稿不改变正式条目。"
+    status: "believed"
+  - id: "A3"
+    claim: "pending不占位且不自动接受；有效关系退出撤销其授权，但其他有效关系可继续授权联系方式。"
+    status: "believed"
+evidence:
+  files:
+    - path: "src/matching/strategies/organization-role.ts"
+      role: "exists"
+    - path: "src/matching/service.ts"
+      role: "exists"
+    - path: "src/app/match/draft.ts"
+      role: "exists"
+    - path: "src/app/match/relationship-actions.ts"
+      role: "exists"
+    - path: "src/matching/v021-review.test.ts"
+      role: "exists"
+    - path: "docs/renhe/V0.2.1_TEST_REPORT.md"
+      role: "exists"
+    - path: "docs/renhe/V0.2.1_HANDOFF.md"
+      role: "exists"
+  commits: []
+  prs: []
+progress:
+  done:
+    - "ACC-P1-001与P2-001至009增量实现，保留所有原反例"
+    - "最终188/188测试、类型检查、隔离副本生产构建退出0"
+    - "最终生产构建五场景HTTP复验、四关系状态回归与390/360浏览器模拟通过"
+    - "开工189文件备份、限定范围比对，原3102/3103服务及公开数据保留"
+  not_done:
+    - "真实手机、真实认证、能力核验、模型效果评测和多主机事务不在本轮交付"
+    - "与集成分支合并仍需独立协调，本轮不合并"
+known_mismatches:
+  - "旧包A1/A2/A3经范围、兼容测试和身份入口复核仍符合；新包补充兴趣主推荐资格与产品反馈规则。旧包中未授权提交的描述为当时状态，用户随后明确要求完成后提交并推送个人分支。"
+  - "旧租约继续由William持有；本轮在用户已有独立feat/renhe-matching-v02 Worktree迭代，不改租约、不覆写其原工作区；集成需另行协调。"
+risks:
+  - "桌面360/390模拟不等于手机真机；软键盘、字体放大和真实安全区仍需后续验证。"
+  - "x-profile-id为演示身份；只能使用虚构资料，不能据本轮测试宣称真实账号安全。"
+  - "草稿依赖浏览器localStorage；同浏览器按key隔离不等于认证，无法跨origin同步。"
+  - "JSON锁仅本机文件系统；页面约10秒刷新，没有站外通知或实时推送。"
+next_agent:
+  must_read:
+    - "docs/renhe/V0.2.1_HANDOFF.md"
+    - "docs/renhe/V0.2.1_TEST_REPORT.md"
+    - "pheromone/leases.yaml"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "比较V0.2基线提交与V0.2.1提交，核对只有Renhe和文档/交接变化，检查3102/3103及独立数据目录。"
+    - assumption_id: "A2"
+      how: "运行旧数据兼容和草稿测试，核对pendingAvailability只在InterestView派生，不写入JSON关系状态。"
+    - assumption_id: "A3"
+      how: "运行188项回归，特别检查最后名额、多关系授权、条件变化和原角色满额后的人工确认。"
+notes_for_humans: "最终结果见四份V0.2.1文档。按用户最新授权只提交推送个人分支，不合并；旧3102/3103保留，隔离预览使用3104。"

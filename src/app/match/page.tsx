@@ -16,6 +16,8 @@ import { HomeScreen, NEW_IDENTITY } from "./home";
 import { PublishWizard } from "./publish";
 import { ResultsScreen } from "./results";
 import { Avatar, Icon, Sheet } from "./ui";
+import { exitConfirmation } from "./relationship-actions";
+import { primaryBtn, ghostBtn } from "./ui";
 
 type Screen = "home" | "edit" | "publish" | "results";
 
@@ -37,6 +39,7 @@ export default function MatchPage() {
   const [identityOpen, setIdentityOpen] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [confirmation,setConfirmation] = useState<{title:string;label:string;detail:string;contact?:string;notification?:string;action:()=>void}|null>(null);
 
   const fail = useCallback((message: string) => setNotice({ text: message, error: true }), []);
   const done = useCallback((message: string) => setNotice({ text: message, error: false }), []);
@@ -137,6 +140,7 @@ export default function MatchPage() {
     setView(null);
     setMe(null);
     setIdentityOpen(false);
+    setConfirmation(null);
     setScreen("home");
     void refresh(next);
   }
@@ -191,16 +195,19 @@ export default function MatchPage() {
 
   function withdraw(id: string) {
     if (!viewer) return;
-    void run(async () => {
+    const interest=[...inbox.incoming,...inbox.outgoing].find(entry=>entry.id===id);
+    const perform=()=>void run(async () => {
       await call(`/api/interests/${encodeURIComponent(id)}/withdraw`, viewer, { method: "POST" });
       await refresh(viewer);
       setReloadKey(n => n + 1);
     }, "已撤销申请或退出关系，相关占位已释放。");
+    if(interest?.state==="accepted")setConfirmation({...exitConfirmation(interest.relationship),action:perform});
+    else perform();
   }
 
   function changeState(id: string, state: "open" | "handed_off" | "cancelled") {
     if (!viewer) return;
-    void run(async () => {
+    const perform=()=>void run(async () => {
       await call(`/api/items/${encodeURIComponent(id)}/state`, viewer, {
         method: "POST",
         body: JSON.stringify({ state }),
@@ -208,6 +215,8 @@ export default function MatchPage() {
       await refresh(viewer);
       setReloadKey((n) => n + 1);
     }, state === "cancelled" ? "已取消本条及关联申请、参与。" : state === "handed_off" ? "已标记为交接完成。" : "已重新开放。");
+    if(state==="cancelled")setConfirmation({title:"取消本条及关联对接",label:"确认取消本条",detail:"这会取消本条的待处理申请及有效参与关系，并释放关联占位。已取消条目不能直接重开。",contact:"本关系的联系方式授权会撤销；存在其他有效确认关系时，双方仍可能可见。",notification:"演示环境只通过页面轮询更新状态，不发送站外通知或实时推送。",action:perform});
+    else perform();
   }
 
   if (!viewer) {
@@ -221,7 +230,7 @@ export default function MatchPage() {
   const pending = inbox.incoming.filter((entry) => entry.state === "pending").length;
 
   return (
-    <main className="mx-auto min-h-dvh max-w-[28rem] bg-surface pb-24">
+    <main className="mx-auto min-h-dvh max-w-[28rem] bg-surface pb-24" style={{paddingBottom:"calc(6rem + env(safe-area-inset-bottom))"}}>
       <p className="border-b border-text/10 px-md py-xs text-xs text-text/60">演示环境：身份未经认证，请使用虚构资料和联系方式。</p>
       {screen === "home" && (
         <>
@@ -230,7 +239,7 @@ export default function MatchPage() {
             <button
               type="button"
               onClick={() => setIdentityOpen(true)}
-              className="flex items-center gap-xs rounded-full border border-text/10 bg-card px-sm py-xs text-xs text-text/60"
+              className="min-h-[44px] flex items-center gap-xs rounded-full border border-text/10 bg-card px-sm py-xs text-xs text-text/60"
             >
               <Icon name="switch" className="h-4 w-4" />
               切换身份
@@ -324,7 +333,7 @@ export default function MatchPage() {
                 <button
                   type="button"
                   onClick={() => switchIdentity(profile.id)}
-                  className={`flex w-full items-center gap-sm rounded-md px-sm py-xs text-left ${
+                  className={`min-h-[44px] flex w-full items-center gap-sm rounded-md px-sm py-xs text-left ${
                     profile.id === viewer ? "bg-primary/10" : ""
                   }`}
                 >
@@ -343,7 +352,7 @@ export default function MatchPage() {
               <button
                 type="button"
                 onClick={() => switchIdentity(NEW_IDENTITY)}
-                className="flex w-full items-center gap-sm rounded-md px-sm py-xs text-left text-sm text-primary"
+                className="min-h-[44px] flex w-full items-center gap-sm rounded-md px-sm py-xs text-left text-sm text-primary"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-primary">
                   <Icon name="plus" className="h-4 w-4" />
@@ -354,6 +363,13 @@ export default function MatchPage() {
           </ul>
         </Sheet>
       )}
+      {confirmation&&<Sheet title={confirmation.title} onClose={()=>setConfirmation(null)}>
+        <div className="grid gap-sm text-sm text-text/70">
+          <p>{confirmation.detail}</p>{confirmation.contact&&<p>{confirmation.contact}</p>}{confirmation.notification&&<p className="text-xs">{confirmation.notification}</p>}
+          <button type="button" className={primaryBtn} disabled={busy} onClick={()=>{const action=confirmation.action;setConfirmation(null);action();}}>{confirmation.label}</button>
+          <button type="button" className={ghostBtn} onClick={()=>setConfirmation(null)}>暂不操作</button>
+        </div>
+      </Sheet>}
     </main>
   );
 }

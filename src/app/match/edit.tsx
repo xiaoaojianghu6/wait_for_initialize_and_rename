@@ -58,7 +58,7 @@ export function EditProfileScreen({
       <TopBar title={me ? "编辑信息卡" : "建信息卡"} onBack={onCancel} />
 
       <div className="px-md py-md">
-        <p className={hint}>信息卡会随条目展示。当前是没有登录认证的演示环境，请使用虚构联系方式。</p>
+        <p className={hint}>信息卡会随条目展示。当前是没有登录认证的演示环境，请填写 demo-invalid-your-id 这类虚构联系方式，不要填写真实手机号、微信号或其他个人联系方式。</p>
 
         <label className="mt-md block">
           <span className={hint}>名字（必填）</span>
@@ -73,7 +73,7 @@ export function EditProfileScreen({
           <span className={hint}>联系方式（必填）</span>
           <input
             className={`${input} mt-xs`}
-            placeholder="微信 / 手机号"
+            placeholder="demo-invalid-your-id"
             value={contact}
             onChange={(event) => setContact(event.target.value)}
           />

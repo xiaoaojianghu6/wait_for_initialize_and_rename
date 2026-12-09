@@ -174,7 +174,41 @@ export async function matchFor(ownerId: string,itemId: string,now: Date,provider
   } catch (error) { return fail(error instanceof Error ? error.message : "匹配暂时不可用"); }
 }
 function opportunity(a: Item,b: Item): Item { return a.side === "supply" ? a : b.side === "supply" ? b : a; }
-function interestView(data: RenheData,viewerId: string,interest: Interest): InterestView {
+function pendingStatus(data: RenheData,interest: Interest,from: Item,to: Item,now: Date):
+  Pick<InterestView,"pendingAvailability" | "pendingMessage"> {
+  if (interest.state !== "pending") return {};
+  if (isExpired(from,now) || isExpired(to,now)) return {
+    pendingAvailability: "expired",pendingMessage: "该申请关联的时段已过期，暂不能确认；可由发起人撤回申请。",
+  };
+  const evaluation = evaluatePair(toCandidate(from,data,to,interest.id),toCandidate(to,data,from,interest.id),now);
+  const block = evaluation.block;
+  if (!block) {
+    if (interest.matchedRoleId && evaluation.matchedRoleId !== interest.matchedRoleId) {
+      const host = opportunity(from,to);
+      const originalRole = specFor(host).roles?.find(r => r.id === interest.matchedRoleId);
+      const full = originalRole && (occupied(data,host).roles[originalRole.id] ?? 0) >= originalRole.count;
+      return full ? {
+        pendingAvailability: "full",pendingMessage: "原申请角色当前没有名额；可等待该角色名额释放，或由发起人撤回后另行申请。",
+      } : {
+        pendingAvailability: "ineligible",pendingMessage: "当前角色匹配条件已变化，与原申请角色不一致；可由发起人撤回后重新申请，等待对方人工确认。",
+      };
+    }
+    return { pendingAvailability: "available",pendingMessage: "申请已提交，等待被申请方人工确认；待确认申请不占名额。" };
+  }
+  if (block.code === "H_FULL" &&
+      ((from.side === "demand" && store.acceptedProfiles(data,from.id).length > 0) ||
+       (to.side === "demand" && store.acceptedProfiles(data,to.id).length > 0))) return {
+    pendingAvailability: "ineligible",pendingMessage: block.detail + " 当前申请尚未确认，可由发起人撤回。",
+  };
+  if (["H_FULL","H_ROLE_FULL","H_QUANTITY"].includes(block.code)) return {
+    pendingAvailability: "full",pendingMessage: block.detail + " 本申请仍为待处理且不占名额，可等待释放或由发起人撤回。",
+  };
+  return {
+    pendingAvailability: ["H_STATE","H_STATE_OWN"].includes(block.code) ? "closed" : "ineligible",
+    pendingMessage: block.detail + " 当前申请暂不能确认，可由发起人撤回。",
+  };
+}
+function interestView(data: RenheData,viewerId: string,interest: Interest,now = new Date()): InterestView {
   const fromItem = data.items.find(i => i.id === interest.fromItemId);
   const toItem = data.items.find(i => i.id === interest.toItemId);
   demand(fromItem && toItem,"申请对应的条目缺失");
@@ -183,6 +217,7 @@ function interestView(data: RenheData,viewerId: string,interest: Interest): Inte
     ...interest, relationship: interest.relationship ?? relationshipFor(opportunity(fromItem!,toItem!)),
     quantity: interest.quantity ?? 1, fromItem: fromItem!,toItem: toItem!,
     fromProfile: profile(interest.fromProfileId),toProfile: profile(interest.toProfileId),
+    ...pendingStatus(data,interest,fromItem!,toItem!,now),
     walkMinutes: interest.state === "accepted" ? walkMinutesBetween(fromItem!,toItem!) : null,
   };
 }
@@ -217,7 +252,7 @@ function createInTransaction(data: RenheData,fromProfileId: string,fromItemId: s
     quantity: specFor(host).strategy === "supply_demand" ? specFor(need).quantity ?? 1 : 1,
   };
   data.interests.push(interest);
-  return interestView(data,fromProfileId,interest);
+  return interestView(data,fromProfileId,interest,now);
 }
 export function createInterest(fromProfileId: string,fromItemId: string,toItemId: string,now: Date): Result<InterestView> {
   return attempt(() => store.transaction(d => createInTransaction(d,fromProfileId,fromItemId,toItemId,now,"manual")));
@@ -244,7 +279,7 @@ export function decideInterest(profileId: string,interestId: string,decision: "a
       interest!.state = "accepted"; interest!.decidedAt = now.toISOString();
       refreshState(data,from!); refreshState(data,to!);
     } else { interest!.state = "declined"; interest!.decidedAt = now.toISOString(); }
-    return interestView(data,profileId,interest!);
+    return interestView(data,profileId,interest!,now);
   }));
 }
 /** pending 由发起人撤回；accepted 任一方退出，释放双方占用并撤销该关系的联系方式授权。 */
@@ -259,7 +294,7 @@ export function withdrawInterest(profileId: string,interestId: string,now: Date)
     for (const id of [interest!.fromItemId,interest!.toItemId]) {
       const item = data.items.find(i => i.id === id); if (item) refreshState(data,item);
     }
-    return interestView(data,profileId,interest!);
+    return interestView(data,profileId,interest!,now);
   }));
 }
 export function changeItemState(ownerId: string,itemId: string,target: "open" | "handed_off" | "cancelled",now: Date): Result<Item> {
@@ -315,7 +350,7 @@ export async function randomPair(profileId: string,itemId: string,now: Date,prov
   return fail("现在没有合适的随机队友（快捷推荐对象）：对方也需勾选，并满足活动条件");
   } catch (error) { return fail(error instanceof Error ? error.message : "快捷推荐暂时不可用"); }
 }
-export function inboxFor(profileId: string): InboxView {
+export function inboxFor(profileId: string,now = new Date()): InboxView {
   const data = store.readSnapshot();
   const mine = data.interests.filter(i => (i.fromProfileId === profileId || i.toProfileId === profileId) &&
     data.items.some(t => t.id === i.fromItemId) && data.items.some(t => t.id === i.toItemId));
@@ -324,7 +359,7 @@ export function inboxFor(profileId: string): InboxView {
   let unavailableCount = data.interests.filter(i => (i.fromProfileId === profileId || i.toProfileId === profileId)).length - mine.length;
   // 时间戳相同按快照中的追加顺序，后创建的先显示。
   const views = (entries: Interest[]) => entries.reverse().sort(order).flatMap(i => {
-    try { return [interestView(data,profileId,i)]; } catch { unavailableCount++; return []; }
+    try { return [interestView(data,profileId,i,now)]; } catch { unavailableCount++; return []; }
   });
   const incoming = views(mine.filter(i => i.toProfileId === profileId));
   const outgoing = views(mine.filter(i => i.fromProfileId === profileId));

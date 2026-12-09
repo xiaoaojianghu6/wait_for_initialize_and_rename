@@ -112,15 +112,17 @@ function EvidenceFields({ value = [], onChange }: { value?: Evidence[]; onChange
 }
 export function AbilityFields({ value, onChange, compact = false }: { value: Abilities; onChange: (value: Abilities) => void; compact?: boolean }) {
   return <div>
-    {!compact && <>
+    {!compact && <details className="mt-md"><summary className="cursor-pointer text-xs text-primary">领域、方向与附加兴趣（选填）</summary>
       <TagPicker label="领域（选填）" kind="domain" values={value.domainIds} onChange={domainIds => onChange({ ...value, domainIds })} />
       <TagPicker label="具体方向（选填）" kind="direction" values={value.directionIds} onChange={directionIds => onChange({ ...value, directionIds })} />
       <TagPicker label="兴趣方向（选填）" kind="interest" values={value.interestIds} onChange={interestIds => onChange({ ...value, interestIds })} />
-    </>}
+    </details>}
     <TagPicker label="愿意承担的角色（选填）" kind="role" values={value.willingRoleIds} onChange={willingRoleIds => onChange({ ...value, willingRoleIds })} />
     <SkillFields skills={value.skills} onChange={skills => onChange({ ...value, skills })} />
     <NumberField label="每周可投入小时（选填）" value={value.hoursPerWeek} min={0} max={168} onChange={hoursPerWeek => onChange({ ...value, hoursPerWeek })} />
-    <EvidenceFields value={value.evidence} onChange={evidence => onChange({ ...value, evidence })} />
+    <details className="mt-md"><summary className="cursor-pointer text-xs text-primary">经历与能力证据（选填）{value.evidence?.length ? ` · 已有 ${value.evidence.length} 条` : ""}</summary>
+      <EvidenceFields value={value.evidence} onChange={evidence => onChange({ ...value, evidence })} />
+    </details>
   </div>;
 }
 
@@ -135,7 +137,9 @@ function RoleFields({ roles = [], onChange }: { roles?: RoleNeed[]; onChange: (r
       <NumberField label="该角色需要人数" value={role.count} max={20} onChange={count => update(i,{ ...role,count: count ?? 1 })} />
       <SkillFields requirements skills={role.requiredSkills.map(s => ({id:s.id,level:s.minLevel}))}
         onChange={skills => update(i,{ ...role,requiredSkills:skills.map(s => ({id:s.id,minLevel:s.level})) })} />
-      <TagPicker label="加分技能（选填）" kind="skill" values={role.optionalSkills} onChange={optionalSkills => update(i,{ ...role,optionalSkills })} />
+      <details className="mt-md"><summary className="cursor-pointer text-xs text-primary">加分技能（选填）{role.optionalSkills.length ? ` · 已选 ${role.optionalSkills.length} 项` : ""}</summary>
+        <TagPicker label="加分技能" kind="skill" values={role.optionalSkills} onChange={optionalSkills => update(i,{ ...role,optionalSkills })} />
+      </details>
     </section>)}
   </div>;
 }
@@ -168,9 +172,11 @@ export function MatchingFields({ value, onChange, side, scene }: {
     </>}
     {(shared || org) && <TextField label={org ? "组织或项目主题（选填）" : "具体活动主题（选填）"} value={value.topic} onChange={topic => set({ topic })} placeholder={shared ? "例：周六双打、电影名称、讲座主题" : "例：人像摄影、校园服务机器人"} />}
     {shared && <>
-      <TagPicker label="对活动的兴趣（选填）" kind="interest" values={value.interestIds} onChange={interestIds => set({ interestIds })} />
-      <TokenField label="参与偏好（选填，用逗号分开）" values={value.preferences} onChange={preferences => set({ preferences })} placeholder="例：休闲双打、新手友好" />
-      {side === "supply" && <TokenField label="必须满足的参与条件（选填，用逗号分开）" values={value.requiredPreferences} onChange={requiredPreferences => set({ requiredPreferences })} placeholder="只填真正必须的条件，候选人需明确选择" />}
+      <details className="mt-md"><summary className="cursor-pointer text-xs text-primary">补充兴趣、偏好与参与条件（选填）</summary>
+        <TagPicker label="对活动的兴趣（选填）" kind="interest" values={value.interestIds} onChange={interestIds => set({ interestIds })} />
+        <TokenField label="参与偏好（选填，用逗号分开）" values={value.preferences} onChange={preferences => set({ preferences })} placeholder="例：休闲双打、新手友好" />
+        {side === "supply" && <TokenField label="必须满足的参与条件（选填，用逗号分开）" values={value.requiredPreferences} onChange={requiredPreferences => set({ requiredPreferences })} placeholder="只填真正必须的条件，候选人需明确选择" />}
+      </details>
       <details className="mt-md"><summary className="cursor-pointer text-xs text-primary">运动或活动水平（按需填写）</summary>
         <label className="mt-sm block"><span className={hint}>我的水平（选填）</span>
           <select className={`${input} mt-xs`} value={value.level ?? ""} onChange={e => set({ level:e.target.value ? Number(e.target.value) as SkillLevel : undefined })}>
@@ -202,8 +208,10 @@ export function MatchingFields({ value, onChange, side, scene }: {
           <Chip key={mode} on={value.additionalFitModes?.includes(mode) ?? false} onClick={() => set({ additionalFitModes:toggle(value.additionalFitModes ?? [],mode) as FitMode[] })}>{FIT_LABEL[mode]}</Chip>)}</div>
       </details>}
       <TextField label="组织名称（选填）" value={value.organizationName} onChange={organizationName => set({ organizationName })} />
-      <TagPicker label="领域（选填）" kind="domain" values={value.domainIds} onChange={domainIds => set({ domainIds })} />
-      <TagPicker label="具体方向（选填）" kind="direction" values={value.directionIds} onChange={directionIds => set({ directionIds })} />
+      <details className="mt-md"><summary className="cursor-pointer text-xs text-primary">领域与具体方向（选填）</summary>
+        <TagPicker label="领域（选填）" kind="domain" values={value.domainIds} onChange={domainIds => set({ domainIds })} />
+        <TagPicker label="具体方向（选填）" kind="direction" values={value.directionIds} onChange={directionIds => set({ directionIds })} />
+      </details>
       {interest && <>
         <TagPicker label={side === "supply" ? "组织兴趣方向（至少一项）" : "我的兴趣方向（选填）"} kind="interest" values={value.interestIds} onChange={interestIds => set({ interestIds })} />
         <TextField label="日常活动（选填）" value={value.dailyActivities} onChange={dailyActivities => set({ dailyActivities })} placeholder="例：每周外拍、作品交流；不要求设备和经验" />
@@ -217,17 +225,26 @@ export function MatchingFields({ value, onChange, side, scene }: {
         <TextField label="项目阶段（选填）" value={value.stage} onChange={stage => set({ stage })} placeholder="例：概念验证、原型开发" />
       </>}
       {side === "supply" ? <NumberField label="每周最低投入小时（选填）" value={value.minHoursPerWeek} min={0} max={168} onChange={minHoursPerWeek => set({ minHoursPerWeek })} />
-        : roles ? <AbilityFields compact value={value} onChange={abilities => set(abilities)} />
+        : roles ? <details className="mt-md"><summary className="cursor-pointer text-xs text-primary">本次角色与能力（按需补充）{value.skills?.length ? ` · 已填 ${value.skills.length} 项能力` : ""}</summary>
+            <p className="mt-xs text-xs text-text/50">仅补充本次岗位或项目需要的资料；信息卡中已有的能力会复用，专业不能代替技能。</p>
+            <AbilityFields compact value={value} onChange={abilities => set(abilities)} />
+          </details>
           : <NumberField label="每周可投入小时（选填）" value={value.hoursPerWeek} min={0} max={168} onChange={hoursPerWeek => set({ hoursPerWeek })} />}
       {roles && side === "demand" && <p className="mt-sm text-xs text-text/50">只补充本次角色相关能力；也会使用个人卡中的可选合作资料。专业不等于能力，资料为自报。</p>}
     </>}
     <details className="mt-md"><summary className="cursor-pointer text-xs text-primary">时间和区域限制（选填）</summary>
       <NumberField label="需要的最短共同时间（分钟）" value={value.durationMinutes} max={10080} onChange={durationMinutes => set({ durationMinutes })} />
-      {supply && <label className="mt-md block"><span className={hint}>时间要求</span>
+      <p className="mt-xs text-xs text-text/50">只计算从现在开始的共同可用时间；留空时默认至少有 1 分钟交集，不代表能完成整个活动。</p>
+      <label className="mt-md block"><span className={hint}>{shared ? "活动时段要求" : "时间要求"}</span>
         <select className={`${input} mt-xs`} value={value.timeRule ?? "overlap"} onChange={e => set({ timeRule:e.target.value as MatchingSpec["timeRule"] })}>
-          <option value="overlap">有足够共同时间即可</option><option value="cover">供应时间须覆盖需求完整时段</option>
+          <option value="overlap">有足够共同时间即可</option>
+          <option value="cover">{supply ? "供应时间须覆盖需求完整时段"
+            : side === "supply" ? "参与者须全程参加我填写的时段" : "对方须能一起全程参与我填写的时段"}</option>
         </select>
-      </label>}
+      </label>
+      {value.timeRule === "cover" && <p className="mt-xs text-xs text-text/50">{supply
+        ? "供给方的可用时间须完整覆盖需求方填写的时段；需求时段已经开始时不再推荐。"
+        : "对方的可参与时间须完整覆盖你在第 2 步填写的整个时段；该时段已经开始时不再推荐。"}最短共同时间与完整覆盖条件会同时检查。</p>}
       <label className="mt-md flex items-center gap-xs text-xs"><input type="checkbox" checked={value.sameAreaOnly ?? false} onChange={e => set({sameAreaOnly:e.target.checked})} />必须在我所选区域</label>
     </details>
   </section>;

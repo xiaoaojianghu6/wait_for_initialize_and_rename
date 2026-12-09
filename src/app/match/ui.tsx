@@ -7,17 +7,17 @@
  * 不写具体色值；间距用令牌档位 xs/sm/md/lg 或显式值。
  */
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /* ---------- 样式原子 ---------- */
 
 export const card = "rounded-lg border border-text/10 bg-card";
 export const input =
-  "w-full rounded-md border border-text/20 bg-card px-sm py-sm text-sm outline-none focus:border-primary";
+  "min-h-[44px] w-full rounded-md border border-text/20 bg-card px-sm py-sm text-sm outline-none focus:border-primary";
 export const primaryBtn =
-  "w-full rounded-md bg-primary px-md py-sm text-sm font-medium text-primary-fg disabled:opacity-40";
+  "min-h-[44px] w-full rounded-md bg-primary px-md py-sm text-sm font-medium text-primary-fg disabled:opacity-40";
 export const ghostBtn =
-  "rounded-md border border-text/20 bg-card px-md py-sm text-sm disabled:opacity-40";
+  "min-h-[44px] rounded-md border border-text/20 bg-card px-md py-sm text-sm disabled:opacity-40";
 export const hint = "text-xs text-text/60";
 /** 状态提示条：申请中、已同意、已婉拒等小标签用 */
 export const note = "rounded-md bg-text/5 px-sm py-sm text-xs text-text/70";
@@ -130,7 +130,7 @@ export function TopBar({
         type="button"
         onClick={onBack}
         aria-label="返回"
-        className="flex h-10 w-10 items-center justify-center rounded-full text-text/70 active:bg-text/10"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-text/70 active:bg-text/10"
       >
         <Icon name="back" />
       </button>
@@ -171,30 +171,49 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    return () => previous?.isConnected ? previous.focus() : undefined;
+  }, []);
   return (
     <div
-      className="fixed inset-0 z-20 flex items-end justify-center bg-text/40"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-text/40"
       onClick={onClose}
       role="presentation"
     >
       <div
-        className="max-h-[80dvh] w-full max-w-[28rem] overflow-y-auto rounded-t-lg bg-card p-md"
+        ref={dialog}
+        className="flex max-h-[90dvh] w-full max-w-[28rem] flex-col overflow-hidden rounded-t-lg bg-card p-md"
+        style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))", maxHeight:"calc(100dvh - max(1rem, env(safe-area-inset-top)))" }}
         onClick={(event) => event.stopPropagation()}
         role="dialog"
+        aria-modal="true"
         aria-label={title}
+        onKeyDown={event => {
+          if (event.key === "Escape") { event.preventDefault(); onClose(); }
+          if (event.key !== "Tab") return;
+          const nodes = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]') ?? [])];
+          const first=nodes[0],last=nodes[nodes.length-1];
+          if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();}
+          else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
+        }}
       >
-        <div className="flex items-center justify-between">
+        <div className="flex shrink-0 items-center justify-between">
           <p className="text-sm font-medium">{title}</p>
           <button
+            ref={close}
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-text/60 active:bg-text/10"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-text/60 active:bg-text/10"
           >
             <Icon name="close" className="h-4 w-4" />
           </button>
         </div>
-        <div className="mt-sm">{children}</div>
+        <div className="mt-sm min-h-0 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   );
@@ -216,7 +235,7 @@ export function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`rounded-full border px-sm py-xs text-xs ${
+      className={`min-h-[44px] rounded-full border px-sm py-xs text-xs ${
         on ? "border-primary bg-primary text-primary-fg" : "border-text/20 bg-card text-text"
       }`}
     >
