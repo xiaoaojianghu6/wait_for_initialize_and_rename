@@ -17,6 +17,7 @@ import {
   type PoiCategory,
 } from "@/map/category";
 import { buildingFillFilter } from "./filters";
+import { LABEL_STEPS } from "@/map/labels";
 
 export type LayerGroup = "campus" | "annotation" | "route";
 
@@ -37,7 +38,12 @@ export const CATEGORY_COLORS: Record<Category, string> = Object.fromEntries(
   CATEGORIES.map((c) => [c, colors[`cat_${c}` as keyof typeof colors]]),
 ) as Record<Category, string>;
 
-/** 按 category 属性取色的 MapLibre 表达式，未命中归 other。 */
+/** 分类 → 描边令牌色。填色交代类别、描边负责把楼的轮廓钉出来。 */
+export const CATEGORY_LINES: Record<Category, string> = Object.fromEntries(
+  CATEGORIES.map((c) => [c, colors[`cat_${c}_line` as keyof typeof colors]]),
+) as Record<Category, string>;
+
+/** 按 category 属性取填色的 MapLibre 表达式，未命中归 other。 */
 const categoryColorExpr = [
   "match",
   ["get", "category"],
@@ -45,22 +51,30 @@ const categoryColorExpr = [
   CATEGORY_COLORS.other,
 ] as unknown as string;
 
+/** 按 category 属性取描边色的表达式 */
+const categoryLineExpr = [
+  "match",
+  ["get", "category"],
+  ...CATEGORIES.flatMap((c) => [c, CATEGORY_LINES[c]]),
+  CATEGORY_LINES.other,
+] as unknown as string;
+
 /**
- * POI 点色。不新增令牌，复用建筑分类色板：
- * 充电桩用主色（要找的东西）、快递/商店用食堂橙、校车用公共青、
- * 打印用学院紫、停车用教职工灰。图例和点色共用这一份。
+ * POI 点色：自带一套中饱和小圆，和建筑填色分开。
+ * 建筑是背景板（低饱和大面积），生活点是「要找的东西」（中饱和 + 白环 + 小面积），
+ * 之前的毛病是建筑淡得糊成一片、一个充电桩用主蓝反而最扎眼——这里把两者的层级反过来。
  */
 export const POI_COLORS: Record<PoiCategory, string> = {
-  parking: colors.cat_staff,
-  charging: colors.primary,
-  parcel: colors.cat_canteen,
-  canteen: colors.cat_canteen,
-  entrance: colors.cat_other,
-  bus: colors.cat_public,
-  gate: colors.cat_teaching,
-  shop: colors.cat_canteen,
-  print: colors.cat_college,
-  other: colors.cat_staff,
+  canteen: colors.poi_canteen,
+  shop: colors.poi_shop,
+  parcel: colors.poi_parcel,
+  print: colors.poi_print,
+  charging: colors.poi_charging,
+  bus: colors.poi_bus,
+  parking: colors.poi_parking,
+  gate: colors.poi_gate,
+  entrance: colors.poi_entrance,
+  other: colors.poi_other,
 };
 
 const poiColorExpr = [
@@ -71,10 +85,11 @@ const poiColorExpr = [
 ] as unknown as string;
 
 /**
- * 楼名三层：同一份建筑数据，按 labelTier 分成三个 symbol 图层，
- * 分别在 14 / 16 / 18 级开始显示。名字密度靠 campus/labels.yaml 控制。
+ * 楼名四层：同一份建筑数据，按 labelTier 分成四个 symbol 图层，
+ * 分别在 13 / 15 / 17 / 19 级开始显示（阶梯见 src/map/labels.ts 的 LABEL_STEPS，
+ * 类别怎么分档在 campus/labels.yaml）。名字密度靠这两处控制。
  */
-const LABEL_TIERS = [14, 16, 18] as const;
+const LABEL_TIERS = LABEL_STEPS;
 
 const LABEL_LAYERS: LayerSpecification[] = LABEL_TIERS.map((minzoom, tier) => ({
   id: tier === 0 ? "buildings-label" : `buildings-label-${tier}`,
@@ -89,6 +104,8 @@ const LABEL_LAYERS: LayerSpecification[] = LABEL_TIERS.map((minzoom, tier) => ({
     "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 18, 14] as never,
     "text-max-width": 8,
     "text-allow-overlap": false,
+    // 同一档里谁先占位：priority 小的先摆（构建期按类别、有没有名字、有没有标注、体量算出来）
+    "symbol-sort-key": ["get", "priority"] as never,
   },
   paint: {
     "text-color": colors.text,
@@ -135,13 +152,14 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "line",
         source: "buildings",
         paint: {
-          "line-color": colors.text,
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.3, 16, 0.55],
-          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 17, 1.4],
+          // 描边不只是勾线：浅色填充靠这条线把楼的轮廓钉出来，白楼才不会糊在底图上
+          "line-color": categoryLineExpr as never,
+          "line-opacity": 0.95,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 16, 1, 18, 1.4],
         },
       },
-      // 楼名分三层画：labelTier 由 campus/labels.yaml 决定，14 / 16 / 18 级依次出现。
-      // 一个 symbol 图层没法按 zoom 做数据驱动过滤，所以同一份数据叠三层。
+      // 楼名分四层画：labelTier 由 campus/labels.yaml 决定，13 / 15 / 17 / 19 级依次出现。
+      // 一个 symbol 图层没法按 zoom 做数据驱动过滤，所以同一份数据叠四层。
       ...LABEL_LAYERS,
     ],
   },
@@ -198,11 +216,11 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           ["!", ["has", "dupOfBuilding"]],
         ] as never,
         paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 3, 17, 5.5, 19, 8],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 2.6, 17, 4.6, 19, 6.6],
           "circle-color": poiColorExpr as never,
           "circle-stroke-color": colors.primary_fg,
-          "circle-stroke-width": 1.5,
-          "circle-opacity": 0.95,
+          "circle-stroke-width": 2,
+          "circle-opacity": 0.92,
         },
       },
       {
@@ -223,11 +241,106 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           "text-offset": [0, 1.2],
           "text-anchor": "top",
           "text-allow-overlap": false,
+          // 生活点之间也排个先后：找车/充电/快递这类高频需求先占位，校门与其它垫底
+          "symbol-sort-key": [
+            "match",
+            ["get", "category"],
+            "charging", 7000,
+            "parcel", 7100,
+            "canteen", 7200,
+            "shop", 7300,
+            "bus", 7400,
+            "print", 7500,
+            "parking", 7600,
+            "entrance", 7800,
+            8000,
+          ] as never,
         },
         paint: {
           "text-color": colors.text,
           "text-halo-color": colors.primary_fg,
           "text-halo-width": 1.6,
+        },
+      },
+    ],
+  },
+  {
+    id: "events",
+    label: "活动与热帖",
+    group: "campus",
+    defaultVisible: true,
+    dataUrl: "/api/events",
+    layers: [
+      {
+        id: "events-halo",
+        type: "circle",
+        source: "events",
+        paint: {
+          // 正在发生的给一圈淡光晕：强色只在小面积上出现，不铺满屏
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 9, 17, 16],
+          "circle-color": [
+            "match",
+            ["get", "status"],
+            "live", colors.act_live,
+            "soon", colors.act_soon,
+            colors.act_done,
+          ] as never,
+          "circle-opacity": [
+            "match",
+            ["get", "status"],
+            "live", 0.22,
+            "soon", 0.14,
+            0.06,
+          ] as never,
+        },
+      },
+      {
+        id: "events-circle",
+        type: "circle",
+        source: "events",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 4.5, 17, 7.5, 19, 9],
+          "circle-color": [
+            "match",
+            ["get", "status"],
+            "live", colors.act_live,
+            "soon", colors.act_soon,
+            "later", colors.primary,
+            colors.act_done,
+          ] as never,
+          "circle-stroke-color": colors.primary_fg,
+          "circle-stroke-width": 2,
+          "circle-opacity": 0.95,
+        },
+      },
+      {
+        id: "events-label",
+        type: "symbol",
+        source: "events",
+        minzoom: 15,
+        layout: {
+          "text-field": ["get", "title"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": 11,
+          "text-offset": [0, 1.4],
+          "text-anchor": "top",
+          "text-max-width": 7,
+          "text-allow-overlap": false,
+          // 正在发生的先占位，然后是快开始的
+          "symbol-sort-key": [
+            "match",
+            ["get", "status"],
+            "live", 1000,
+            "soon", 2000,
+            "later", 3000,
+            "unknown", 4000,
+            5000,
+          ] as never,
+        },
+        paint: {
+          "text-color": colors.text,
+          "text-halo-color": colors.primary_fg,
+          "text-halo-width": 1.8,
         },
       },
     ],
@@ -251,6 +364,7 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           "text-size": ["interpolate", ["linear"], ["zoom"], 14, 11, 18, 15] as never,
           "text-max-width": 8,
           "text-allow-overlap": false,
+          "symbol-sort-key": ["get", "priority"] as never,
         },
         paint: {
           "text-color": colors.text,

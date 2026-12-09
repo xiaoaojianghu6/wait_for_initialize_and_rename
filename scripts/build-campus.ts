@@ -15,7 +15,13 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { load } from "js-yaml";
 import { CATEGORIES, categorize, poiFromTags, type Category } from "../src/map/category";
-import { parseLabelsConfig, tierForBuilding } from "../src/map/labels";
+import {
+  LABEL_MIN_ZOOM,
+  parseLabelsConfig,
+  tierForBuilding,
+  priorityFor,
+  ringAreaM2,
+} from "../src/map/labels";
 import { deleteScope } from "../src/map/dev/edits";
 import { POI_LABELS } from "../src/map/category";
 import polygonClipping from "polygon-clipping";
@@ -843,6 +849,10 @@ async function main() {
     note?: string;
     /** 移动点位：[经度, 纬度]。只有点能移动，建筑是面不做移动 */
     move?: [number, number];
+    /** set 用：人工调重要度（越小越先摆），不传就用算出来的 */
+    priority?: number;
+    /** set 用：撤掉人工调的占位顺序，回到自动算的 */
+    clearPriority?: boolean;
     /** group 用：把这几栋楼归到哪个已有群组（大片建筑共用一个名字），clear=true 表示退出群组 */
     group?: string;
     clear?: boolean;
@@ -856,6 +866,8 @@ async function main() {
     labelTier?: number;
     /** 同一片建筑共用一个名字时，只有其中一栋负责把名字画出来 */
     labelOwner?: boolean;
+    /** 同档里谁先占位的排序键，越小越先摆（见 src/map/labels.ts 的 priorityFor） */
+    priority?: number;
     /** 入了群组：地图上只显示群组的名字，搜索仍然按这栋楼自己的名字 */
     labelName?: string;
     groupName?: string;
@@ -1095,9 +1107,33 @@ async function main() {
   const labelsCfg = parseLabelsConfig(
     existsSync(labelsFile) ? load(readFileSync(labelsFile, "utf8")) : null,
   );
+  const autoPriority = new Map<string, number>();
   for (const b of buildings) {
     const bp = b.properties as unknown as BuildingProps;
     bp.labelTier = tierForBuilding(bp.name, bp.category, labelsCfg);
+    const ring = (b.geometry as unknown as { coordinates: number[][][] }).coordinates[0] ?? [];
+    autoPriority.set(bp.id, 0); // 先占位，下面算完就填上真实值
+    bp.priority = priorityFor({
+      name: bp.name,
+      category: bp.category,
+      hasTags: Boolean(bp.tags && Object.keys(bp.tags).length),
+      areaM2: ringAreaM2(ring as [number, number][]),
+    });
+    autoPriority.set(bp.id, bp.priority);
+  }
+
+  // 人工调过的重要度：edits.yaml 里的 set 带 priority 时覆盖算出来的值
+  for (const e of edits) {
+    if (e.action !== "set" || (typeof e.priority !== "number" && !e.clearPriority)) continue;
+    const tid = typeof e.target?.id === "string" ? e.target.id : undefined;
+    const tnm = typeof e.target?.name === "string" ? e.target.name : undefined;
+    for (const b of buildings) {
+      const bp = b.properties as unknown as BuildingProps;
+      if (tid ? bp.id === tid : tnm ? bp.name === tnm : false) {
+        // clearPriority：把人工调过的顺序撤掉，回到按类别/体量算出来的值
+        bp.priority = e.clearPriority ? (autoPriority.get(bp.id) ?? bp.priority) : (e.priority as number);
+      }
+    }
   }
 
   // ---- 同名楼只画一次名字 ----
@@ -1145,7 +1181,7 @@ async function main() {
     });
     for (const v of list) {
       const bp = v.b.properties as unknown as BuildingProps;
-      bp.labelTier = 99; // 99 不落在 14/16/18 任何一层，等于不画字
+      bp.labelTier = 99; // 99 不落在任何一个缩放档里，等于不画字
       groupedHidden++;
     }
   }
@@ -1181,7 +1217,8 @@ async function main() {
       type: "FeatureCollection",
       features: groupLabels.map((g) => ({
         type: "Feature",
-        properties: { name: g.name },
+        // 群组名是按用户要求起的区域名，比一般楼名更该先占位
+        properties: { name: g.name, priority: 6000 },
         geometry: { type: "Point", coordinates: [g.lng, g.lat] },
       })),
     }),
@@ -1262,12 +1299,13 @@ async function main() {
   }
   const tierCount = new Map<number, number>();
   for (const b of buildings) {
-    const t = (b.properties as unknown as BuildingProps).labelTier ?? 2;
+    const t = (b.properties as unknown as BuildingProps).labelTier ?? 3;
     tierCount.set(t, (tierCount.get(t) ?? 0) + 1);
   }
-  console.log(
-    `楼名层级：14 级 ${tierCount.get(0) ?? 0} 栋，16 级 ${tierCount.get(1) ?? 0} 栋，18 级 ${tierCount.get(2) ?? 0} 栋，同名不重复画 ${tierCount.get(99) ?? 0} 栋`,
-  );
+  const tierLine = (Object.keys(LABEL_MIN_ZOOM) as unknown as (keyof typeof LABEL_MIN_ZOOM)[])
+    .map((k) => `${LABEL_MIN_ZOOM[k]} 级 ${tierCount.get(Number(k)) ?? 0} 栋`)
+    .join("，");
+  console.log(`楼名层级：${tierLine}，同名/同组不重复画 ${tierCount.get(99) ?? 0} 栋`);
   console.log(`\n写入 campus/graph.json、places.json、buildings.json`);
 }
 

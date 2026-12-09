@@ -49,13 +49,16 @@ product/       PRD；可选的流程图与原型图
 
 ## 如何部署
 
-环境要求：Node 22+、pnpm。无需任何 API key，数据构建全程离线（仓库自带 OSM 快照）。
+环境要求：Node 22+、pnpm。地图与匹配功能都不需要 key，数据构建全程离线（仓库自带 OSM 快照）。
+只有「活动与热帖」需要冰岩开放平台的 key（`BINGYAN_API_KEY` 写进 `.env.local`，不提交）；
+没有 key 也能跑，活动面板会显示「先跑 pnpm events:sync」。
 
 ```bash
 pnpm i          # 装依赖
 pnpm seed       # 离线构建校园数据（建筑/路网/地点/POI），核对关键数字
 pnpm demo       # 起开发服务器（默认 3000，被占自动往后找），打印四条演示深链
 pnpm annotations:export  # 把地图上标的点导出成 yaml，确认后合并进 campus/pois.yaml
+pnpm events:sync         # 拉冰岩热帖与羽球活动（需要 key），落到地点与时间写 campus/events.json
 ```
 
 访问 `http://localhost:3000`。手机同 Wi-Fi 用 `pnpm dev --hostname 0.0.0.0 --port 3000`
@@ -75,6 +78,8 @@ pnpm dev --port 3000   # 打开 http://localhost:3000/match
 已知限制：
 - 底图瓦片与字体来自 openfreemap.org（远程），断网时底图画不出，校内建筑/路网/POI 仍可用
 - 自建 POI 多数无精确坐标，挂锚点建筑落点，note 标「位置近似，待实地核实」
+- 活动面板的数据靠公开帖子文本匹配地点，60 条热帖目前只落地点 7 条；羽球接口
+  （唯一带场地与起止时间的源）当前上游 503，通了自动变成活动的主力数据
 - 室内教室级导航未做（学校平面图锁在 ArcGIS token 后）；东九楼 A/B/C/D 只有别名无栋级轮廓
 - 标注匿名自报，未接统一认证；运行时标注存 `campus/annotations.json`（不进 git）
 - 喻家湖那块（附中正上方）靠开发者模式标线裁的，裁切线在 `campus/cuts.json`，改线要重跑 `pnpm campus:build`
