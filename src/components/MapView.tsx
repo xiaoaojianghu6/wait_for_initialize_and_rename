@@ -214,6 +214,10 @@ export default function MapView() {
   const [evFilter, setEvFilter] = useState<EvFilter>("all");
   // 地点留言的热度与正在编辑的那条
   const [heat, setHeat] = useState<PlaceHeat[]>([]);
+  // 人和层已有的身份：留言/标注都以这个身份发，不再让人手填名字
+  const [identity, setIdentity] = useState<{ id: string; name: string } | null>(null);
+  // 当前地点下的留言正文（不是只给个条数——卡片要把人家说的话列出来）
+  const [placeNotes, setPlaceNotes] = useState<Note[]>([]);
   const [noteSel, setNoteSel] = useState<PlaceHeat | null>(null);
   const [noteText, setNoteText] = useState("");
   const [noteAuthor, setNoteAuthor] = useState("");
@@ -354,44 +358,10 @@ export default function MapView() {
           source: "notes",
           paint: {
             "circle-radius": ["interpolate", ["linear"], ["get", "voices"], 1, 14, 6, 34],
-            "circle-color": [
-              "case",
-              ["get", "hot"], colors.hot_flame,
-              colors.primary,
-            ] as never,
-            "circle-opacity": [
-              "case",
-              ["get", "hot"], 0.28,
-              0.16,
-            ] as never,
+            // 中性色：留言有就用一圈淡底提示，不靠颜色抢注意力
+            "circle-color": colors.primary,
+            "circle-opacity": 0.12,
             "circle-blur": 0.6,
-          },
-        });
-        m.addLayer({
-          id: "notes-label",
-          type: "symbol",
-          source: "notes",
-          layout: {
-            "text-field": [
-              "case",
-              ["get", "hot"],
-              ["concat", "热 ", ["to-string", ["get", "voices"]], " 人说"],
-              ["concat", ["to-string", ["get", "count"]], " 条"],
-            ] as never,
-            "text-font": ["Noto Sans Regular"],
-            "text-size": 10,
-            "text-offset": [0, 1.6],
-            "text-anchor": "top",
-            "text-allow-overlap": false,
-          },
-          paint: {
-            "text-color": [
-              "case",
-              ["get", "hot"], colors.hot_flame,
-              colors.text,
-            ] as never,
-            "text-halo-color": colors.primary_fg,
-            "text-halo-width": 1.6,
           },
         });
 
@@ -459,7 +429,7 @@ export default function MapView() {
                           "bus-line", "bus-stop", "bus-stop-label",
                           "pois-circle", "pois-label", "groups-label",
                           "events-halo", "events-circle", "events-label",
-                          "notes-heat", "notes-label",
+                          "notes-heat",
                           "annotations-circle", "annotations-label"]) {
           if (m.getLayer(id)) m.moveLayer(id);
         }
@@ -712,9 +682,14 @@ export default function MapView() {
         });
         return;
       }
+      // 点到空白处：不管在哪个模式，先把弹出的东西收掉（点外面＝退出）
       setCard(null);
+      setEvSel(null);
+      setNoteSel(null);
+      setDraft(null);
+      // 只有导航模式才把空白点当终点；查看/用户/开发者模式不许在地图上落红点
+      if (uiMode !== "nav") return;
       const pt: Pt = { lng, lat, label: "地图上选的点" };
-      // 终点是核心：点地图默认设终点，起点已有位置
       setEnd(pt);
     };
     const onMove = (ev: maplibregl.MapMouseEvent) => {
@@ -726,7 +701,7 @@ export default function MapView() {
       m.off("click", onClick);
       m.off("mousemove", onMove);
     };
-  }, [boundary, annotating, devMode, devTab]);
+  }, [boundary, annotating, devMode, devTab, uiMode, events, heat]);
 
   // ---- 开发者模式：更新裁切线预览 ----
   useEffect(() => {
@@ -1354,9 +1329,10 @@ export default function MapView() {
     };
     markers.current.start?.remove();
     markers.current.end?.remove();
-    markers.current.start = start ? mk(start, colors.primary) : undefined;
-    markers.current.end = end ? mk(end, colors.danger) : undefined;
-  }, [start, end, mapReady]);
+    const nav = uiMode === "nav";
+    markers.current.start = nav && start ? mk(start, colors.primary) : undefined;
+    markers.current.end = nav && end ? mk(end, colors.danger) : undefined;
+  }, [start, end, mapReady, uiMode]);
 
   // ---- 画路线 ----
   useEffect(() => {
@@ -1411,7 +1387,7 @@ export default function MapView() {
     const WAYS_FOOT = "ways-foot";
     const WAYS_RIDE = "ways-ride";
     const BUS_LAYERS = ["bus-line", "bus-stop", "bus-stop-label"];
-    const BUS_HIDEOUT = ["pois-circle", "pois-label", "events-halo", "events-circle", "events-label", "notes-heat", "notes-label"];
+    const BUS_HIDEOUT = ["pois-circle", "pois-label", "events-halo", "events-circle", "events-label", "notes-heat"];
     for (const spec of allLayers()) {
       for (const layer of spec.layers) {
         if (!m.getLayer(layer.id)) continue;
@@ -1425,6 +1401,40 @@ export default function MapView() {
     }
   }, [visible, travel, mapReady]);
 
+  // 人和层的身份：同一份 localStorage（readViewer 会顺手生成一个），
+  // 再拿 /api/profiles 换出信息卡里的名字——地图这边不再另立一套身份。
+  useEffect(() => {
+    (async () => {
+      try {
+        const { readViewer, call } = await import("@/app/match/client");
+        const viewer = readViewer();
+        const data = await call<{ me: { id: string; name: string } | null }>("/api/profiles", viewer);
+        if (data.me?.name) setIdentity({ id: data.me.id, name: data.me.name });
+      } catch {
+        setIdentity(null);
+      }
+    })();
+  }, []);
+
+  // 打开某个地点的留言面板时，把正文拉下来
+  useEffect(() => {
+    if (!noteSel) {
+      setPlaceNotes([]);
+      return;
+    }
+    let alive = true;
+    fetch(`/api/notes?placeId=${noteSel.placeId}`)
+      .then((r) => r.json())
+      .then((data: { notes?: Note[] }) => {
+        if (alive) setPlaceNotes(data.notes ?? []);
+      })
+      .catch(() => {
+        if (alive) setPlaceNotes([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [noteSel]);
   // 支持 ?form=1 直接进建筑表单：他自己点来点去烦，发个链接就能开
   useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get("form");
@@ -2036,40 +2046,51 @@ export default function MapView() {
         </div>
       )}
 
-      {/* 开发者模式：一个面板，里面分裁剪 / 地点 / 显示三页 */}
+      {/* 开发者模式的功能选择：跟「步行/骑车/校车」同一层级的一排大按钮，
+          不再塞进面板里的几个小标签 */}
+      {uiMode === "dev" && (
+        <div className="absolute inset-x-0 bottom-[8.5rem] z-20 max-h-[20dvh] overflow-y-auto rounded-t-xl bg-surface px-md pb-md pt-md shadow-lg">
+          <div className="mx-auto flex max-w-[40rem] gap-xs rounded-lg bg-text/5 p-xs">
+            {([
+              ["cut", `裁剪${devWhere?.saved ? ` ${devWhere.saved}` : ""}`],
+              ["place", `地点${devEdits.length ? ` ${devEdits.length}` : ""}`],
+              ["building", "建筑"],
+              ["label", "显示"],
+              ["form", "表单"],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => {
+                  if (key === "form") {
+                    setDevForm(true);
+                    return;
+                  }
+                  setDevTab(key);
+                }}
+                className={`flex-1 rounded-md py-md text-base ${
+                  key === "form"
+                    ? "text-text/60"
+                    : devTab === key
+                      ? "bg-text text-primary-fg shadow-sm"
+                      : "text-text/60"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 开发者模式面板：只剩当前这一页的内容 */}
       {devMode && (
-        <div className={`absolute bottom-52 right-16 z-30 w-[23rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
+        <div className={`absolute bottom-[15rem] right-16 z-30 w-[26rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <div className="flex items-baseline justify-between px-sm pb-xs">
             <p className="text-xs text-text/50">
               开发者模式{devQueue.length ? ` · 待保存 ${devQueue.length}` : ""}
               {devWhere && ` · 写进 ${devWhere.root}/campus/`}
             </p>
           </div>
-          <div className="flex gap-xs px-sm pb-sm">
-            {[
-              ["cut", `裁剪${devWhere?.saved ? ` ${devWhere.saved}` : ""}`],
-              ["place", `地点${devEdits.length ? ` ${devEdits.length}` : ""}`],
-              ["building", "建筑"],
-              ["label", "显示"],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setDevTab(key as "cut" | "place" | "building" | "label")}
-                className={`rounded-md px-sm py-xs text-xs ${
-                  devTab === key ? "bg-primary text-primary-fg" : "ring-1 ring-text/15 text-text/70"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-            <button
-              onClick={() => setDevForm(true)}
-              className="ml-auto rounded-md px-sm py-xs text-xs ring-1 ring-text/15 text-text/70"
-            >
-              表单
-            </button>
-          </div>
-
           {devTab === "cut" && (
             <>
               <p className="px-sm text-sm leading-relaxed">
@@ -2955,7 +2976,7 @@ export default function MapView() {
                 type="checkbox"
                 checked={visible[spec.id] !== false}
                 onChange={(ev) => setVisible((v) => ({ ...v, [spec.id]: ev.target.checked }))}
-                className="h-4 w-4 accent-primary"
+                className="h-4 w-4 shrink-0 accent-primary"
               />
               <span className="text-sm text-text">{spec.label}</span>
             </label>
@@ -3106,84 +3127,118 @@ export default function MapView() {
       {noteSel && (
         <div className={`absolute inset-x-md top-32 z-40 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10 ${CARD_SCROLL}`}>
           <div className="flex items-start gap-sm">
-            <span className="mt-1 h-3 w-3 shrink-0 rounded-full"
-              style={{ background: noteSel.hot ? colors.hot_flame : colors.primary }} />
+            <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ background: colors.primary }} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-text">{noteSel.placeName}</p>
-              <p className="text-xs text-text/50">
-                {noteSel.count} 条留言 · {noteSel.voices} 个人说过
-                {noteSel.hot ? " · 热门" : ""}
-              </p>
-              {noteSel.tags.length > 0 && (
-                <p className="mt-xs flex flex-wrap gap-xs">
-                  {noteSel.tags.map((t) => (
-                    <span key={t} className="rounded-full bg-text/5 px-sm py-[2px] text-[11px] text-text/60">{t}</span>
-                  ))}
-                </p>
-              )}
-              <p className="mt-xs text-xs text-text/70">最近：「{noteSel.latest}」</p>
+              <p className="text-xs text-text/50">这里的留言</p>
             </div>
             <button onClick={() => setNoteSel(null)} aria-label="关闭" className="text-text/40">×</button>
           </div>
-          <div className="mt-md flex gap-sm">
-            <input
-              value={noteAuthor}
-              onChange={(e) => setNoteAuthor(e.target.value)}
-              placeholder="你的名字（可不填）"
-              className="w-28 shrink-0 rounded-md border border-text/15 px-sm py-xs text-xs"
-            />
-            <input
-              value={noteText}
-              onChange={(e) => setNoteText(e.target.value)}
-              placeholder="贴一句：这里怎么样"
-              maxLength={80}
-              className="min-w-0 flex-1 rounded-md border border-text/15 px-sm py-xs text-xs"
-            />
-            <button
-              onClick={async () => {
-                if (!noteText.trim()) {
-                  setNoteMsg("写一句再说");
-                  return;
-                }
-                const r = await fetch("/api/notes", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    placeId: noteSel.placeId,
-                    placeName: noteSel.placeName,
-                    lng: noteSel.lng,
-                    lat: noteSel.lat,
-                    text: noteText,
-                    author: noteAuthor,
-                  }),
-                });
-                if (!r.ok) {
-                  setNoteMsg("没贴上，再试一次");
-                  return;
-                }
-                const data = (await r.json()) as { heat?: PlaceHeat[] };
-                setHeat(data.heat ?? []);
-                const mine = (data.heat ?? []).find((h) => h.placeId === noteSel.placeId);
-                if (mine) setNoteSel(mine);
-                setNoteText("");
-                setNoteMsg("贴上了");
-              }}
-              className="shrink-0 rounded-md bg-primary px-md py-xs text-xs text-primary-fg"
-            >
-              贴一句
-            </button>
+
+          {/* 正文列表：谁说了一句什么，直接摆出来 */}
+          <div className="mt-md max-h-64 space-y-sm overflow-y-auto">
+            {placeNotes.length === 0 && (
+              <p className="text-sm text-text/40">还没有人在这儿说过话。</p>
+            )}
+            {placeNotes
+              .slice()
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+              .map((n) => (
+                <div key={n.id} className="rounded-md bg-text/[0.03] px-sm py-xs">
+                  <p className="text-sm text-text">{n.text}</p>
+                  <p className="mt-xs text-[11px] text-text/40">
+                    {n.author}
+                    {" · "}
+                    {new Date(n.createdAt).toLocaleString("zh-CN", {
+                      month: "numeric",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
+              ))}
+          </div>
+
+          <div className="mt-md">
+            {identity ? (
+              <p className="mb-xs text-xs text-text/50">
+                以 <span className="text-text">{identity.name}</span> 的身份发布
+              </p>
+            ) : (
+              <p className="mb-xs text-xs text-text/50">
+                还没有信息卡——先去「匹配」建一张，地图这边会直接用那张卡的身份。
+              </p>
+            )}
+            <div className="flex gap-sm">
+              <input
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="贴一句：这里怎么样"
+                maxLength={80}
+                className="min-w-0 flex-1 rounded-md border border-text/15 px-sm py-xs text-xs"
+              />
+              <button
+                disabled={!identity}
+                onClick={async () => {
+                  if (!noteText.trim()) {
+                    setNoteMsg("写一句再说");
+                    return;
+                  }
+                  if (!identity) {
+                    setNoteMsg("先去「匹配」建信息卡");
+                    return;
+                  }
+                  const r = await fetch("/api/notes", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      placeId: noteSel.placeId,
+                      placeName: noteSel.placeName,
+                      lng: noteSel.lng,
+                      lat: noteSel.lat,
+                      text: noteText,
+                      author: identity.name,
+                      authorId: identity.id,
+                    }),
+                  });
+                  if (!r.ok) {
+                    setNoteMsg("没贴上，再试一次");
+                    return;
+                  }
+                  const data = (await r.json()) as { heat?: PlaceHeat[] };
+                  setHeat(data.heat ?? []);
+                  const mine = (data.heat ?? []).find((h) => h.placeId === noteSel.placeId);
+                  if (mine) setNoteSel(mine);
+                  setNoteText("");
+                  setNoteMsg("贴上了");
+                }}
+                className="shrink-0 rounded-md bg-primary px-md py-xs text-xs text-primary-fg disabled:opacity-40"
+              >
+                贴一句
+              </button>
+            </div>
           </div>
           {noteMsg && <p className="mt-xs text-[11px] text-text/40">{noteMsg}</p>}
         </div>
       )}
 
       {card && (() => {
-        const placeEvents = card.id === undefined
-          ? []
-          : events.filter((e) => e.place && String(e.place.id) === String(card.id));
-        const placeHeat = card.id === undefined
-          ? undefined
-          : heat.find((h) => String(h.placeId) === String(card.id));
+        // 楼卡片的 id 是 OSM 的 way/xxx，留言与活动用的是地点表里的数字 id，
+        // 所以先按 id 对，再按同名对，最后按「同一小片地方」（经纬度 40 米内）对。
+        const near = (p: { lng: number; lat: number }) =>
+          Math.abs(p.lng - card.lng) < 0.00045 && Math.abs(p.lat - card.lat) < 0.00045;
+        const placeEvents = events.filter(
+          (e) =>
+            e.place &&
+            (String(e.place.id) === String(card.id) ||
+              e.place.name === card.name ||
+              near(e.place)),
+        );
+        const placeHeat =
+          heat.find((h) => String(h.placeId) === String(card.id)) ??
+          heat.find((h) => h.placeName === card.name) ??
+          heat.find(near);
         const tabs: { key: "info" | "events" | "notes"; label: string }[] = [
           { key: "info", label: "信息" },
           { key: "events", label: `活动 ${placeEvents.length}` },
@@ -3246,21 +3301,16 @@ export default function MapView() {
           )}
           {cardTab === "notes" && (
             <div className="mt-md">
-              {placeHeat ? (
-                <>
-                  <p className="text-sm text-text/70">
-                    {placeHeat.count} 条留言 · {placeHeat.voices} 个人说过
-                    {placeHeat.hot ? " · 热门" : ""}
-                  </p>
-                  {placeHeat.tags.length > 0 && (
-                    <p className="mt-xs text-xs text-text/50">标签：{placeHeat.tags.join("、")}</p>
-                  )}
-                  {placeHeat.latest && (
-                    <p className="mt-xs text-sm text-text/70">最近：{placeHeat.latest}</p>
-                  )}
-                </>
-              ) : (
+              {(placeHeat?.latest ? [placeHeat.latest] : []).length === 0 && (
                 <p className="text-sm text-text/40">还没人在这儿留过话。</p>
+              )}
+              {placeHeat?.latest && (
+                <div className="rounded-md bg-text/[0.03] px-sm py-xs">
+                  <p className="text-sm text-text">{placeHeat.latest}</p>
+                  <p className="mt-xs text-[11px] text-text/40">
+                    {placeHeat.count} 条，最近一条
+                  </p>
+                </div>
               )}
               <button
                 onClick={() => {
@@ -3393,6 +3443,11 @@ export default function MapView() {
               onClick={() => {
                 setUiMode(key);
                 setDevMode(key === "dev");
+                // 换模式就是换页面：上一级的卡片/弹层一律退掉
+                setCard(null);
+                setEvSel(null);
+                setNoteSel(null);
+                setDraft(null);
                 if (key !== "view") setShowEvents(false);
                 if (key !== "user") {
                   setShowCar(false);

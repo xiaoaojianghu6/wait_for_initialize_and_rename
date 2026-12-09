@@ -18,6 +18,8 @@ export type Note = {
   tag?: string;
   /** 谁写的：匿名自报，跟标注同一套 */
   author: string;
+  /** 人和层的身份 id：同一个人改名也算同一票 */
+  authorId?: string;
   createdAt: string;
 };
 
@@ -67,7 +69,7 @@ export function aggregateHeat(notes: Note[]): PlaceHeat[] {
 
   const out: PlaceHeat[] = [];
   for (const [placeId, list] of byPlace) {
-    const voices = new Set(list.map((n) => n.author || "匿名")).size;
+    const voices = new Set(list.map((n) => n.authorId || n.author || "匿名")).size;
     const tagCount = new Map<string, number>();
     for (const n of list) {
       if (!n.tag) continue;

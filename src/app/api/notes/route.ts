@@ -43,6 +43,7 @@ export async function POST(req: Request) {
     text: clean.text,
     tag: clean.tag,
     author: (body.author ?? "").trim().slice(0, 20) || "匿名",
+    authorId: (body.authorId ?? "").trim().slice(0, 60) || undefined,
     createdAt: new Date().toISOString(),
   };
   addNote(note);
