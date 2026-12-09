@@ -35,6 +35,8 @@ export const colors = {
   act_live: "rgb(224, 49, 49)",
   act_soon: "rgb(240, 140, 0)",
   act_done: "rgb(173, 181, 189)",
+  act_past: "rgb(124, 92, 214)",
+  act_none: "rgb(11, 114, 133)",
   hot_ink: "rgb(26, 26, 26)",
   hot_flame: "rgb(255, 146, 43)",
 } as const;

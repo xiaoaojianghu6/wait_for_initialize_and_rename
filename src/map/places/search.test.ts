@@ -48,14 +48,14 @@ test("给了起点坐标，同档同名长里按距离近的先排", () => {
   assert.equal(hits[0].id, anchor.id, "同名长里离起点最近的食堂应排第一");
 });
 
-test("自建 POI 全部带来源，充电/快递/校车/打印四类都有", () => {
+test("自建 POI 全部带来源，充电/快递/打印、超市四类都有", () => {
   const places = loadPlaces();
   const curated = places.filter((p) => p.source && p.source !== "osm");
   assert.ok(curated.length >= 60, `自建 POI 应不少于 60 条，实际 ${curated.length}`);
   for (const p of curated) {
     assert.ok(p.source && p.source.length > 0, `${p.name} 缺来源`);
   }
-  for (const cat of ["charging", "parcel", "bus", "print"]) {
+  for (const cat of ["charging", "parcel", "print", "shop"]) {
     assert.ok(curated.some((p) => p.category === cat), `缺 ${cat} 类自建 POI`);
   }
 });

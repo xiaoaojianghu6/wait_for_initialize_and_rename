@@ -192,9 +192,10 @@ async function main() {
   for (const p of posts) {
     const text = `${p.title}\n${p.content}`;
     const r = locate(text, p.publish_time, gaz, 0.7);
-    // 只有像「要发生的事」的帖子才落地点：新闻稿里也会出现「工会」「消防」这类词，
-    // 匹配得上不等于在那里办活动。
+    // 演示阶段宁可多落几条：只要词表能对上地点就上图，像活动的帖子再加一点把握度。
+    // （早先只允许「像活动」的帖子落地点，结果 60 条只剩 7 条，地图上几乎没东西。）
     const eventLike = EVENT_HINT.test(text);
+    const conf = eventLike ? r.confidence : Math.min(r.confidence, 0.55);
     events.push({
       id: `hot:${p.id}`,
       source: "hot",
@@ -202,7 +203,7 @@ async function main() {
       excerpt: p.content.replace(/\s+/g, " ").slice(0, 160),
       publisher: p.publisher?.nickname,
       publishTime: p.publish_time,
-      place: eventLike && r.place
+      place: r.place
         ? { id: r.place.placeId, name: r.place.name, lng: r.place.lng, lat: r.place.lat }
         : null,
       room: r.room,
@@ -211,7 +212,7 @@ async function main() {
       start: r.time.start,
       end: r.time.end,
       timeText: r.time.text,
-      confidence: r.confidence,
+      confidence: conf,
       media: p.media?.filter((m) => m.type !== "video").slice(0, 1),
       likes: p.like_count ?? 0,
       comments: p.comment_count ?? 0,

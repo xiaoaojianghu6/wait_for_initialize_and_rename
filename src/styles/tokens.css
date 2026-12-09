@@ -35,6 +35,8 @@
   --token-color-act-live: 224 49 49;
   --token-color-act-soon: 240 140 0;
   --token-color-act-done: 173 181 189;
+  --token-color-act-past: 124 92 214;
+  --token-color-act-none: 11 114 133;
   --token-color-hot-ink: 26 26 26;
   --token-color-hot-flame: 255 146 43;
   --token-radius-sm: 4px;
