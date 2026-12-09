@@ -2,18 +2,18 @@
 
 /**
  * 首屏：只有一张信息卡和三个入口（编辑、发布、信息结果）。
- * 信息卡是给人看的呈现样式：背景墙、头像、一句话介绍、分项介绍，编辑表单在独立的子页里。
+ * 信息卡是给人看的呈现样式：背景墙、头像、自我介绍。名字放在白底上，
+ * 只有头像压住背景墙，文字不和图片抢位置。编辑表单在独立的子页里。
  */
 
-import { aboutEntries, type Profile } from "@/matching/profile";
-import { AboutList } from "./cards";
+import { storyParagraphs, type Profile } from "@/matching/profile";
 import { Avatar, Icon, card, label, tag, typeScale } from "./ui";
 
 export const NEW_IDENTITY = "__new__";
 
 export function ProfileCard({ me, onEdit }: { me: Profile; onEdit: () => void }) {
   const meta = [me.grade, me.major].filter(Boolean).join(" · ");
-  const hasAbout = aboutEntries(me).length > 0;
+  const paragraphs = storyParagraphs(me);
   return (
     <section className="overflow-hidden rounded-lg border border-text/10 bg-card">
       {me.cover ? (
@@ -21,17 +21,18 @@ export function ProfileCard({ me, onEdit }: { me: Profile; onEdit: () => void })
       ) : (
         <div className="h-28 bg-primary/10" />
       )}
+
       <div className="px-md pb-md">
-        <div className="-mt-10 flex items-end gap-sm">
+        {/* 只有头像压住背景墙；名字、标签、介绍都在白底上，配色再深也不会看不清 */}
+        <div className="-mt-10">
           <Avatar id={me.id} name={me.name} src={me.avatar} size="xl" ring="ring-4 ring-card" />
-          <div className="min-w-0 pb-xs">
-            <h2 className={`truncate ${typeScale.title}`}>{me.name}</h2>
-            <p className={`mt-xs truncate ${typeScale.meta}`}>{meta || "还没填年级和专业"}</p>
-          </div>
         </div>
 
+        <h2 className={`mt-sm truncate ${typeScale.title}`}>{me.name}</h2>
+        <p className={`mt-xs truncate ${typeScale.meta}`}>{meta || "还没填年级和专业"}</p>
+
         {me.tags.length > 0 && (
-          <div className="mt-md flex flex-wrap gap-xs">
+          <div className="mt-sm flex flex-wrap gap-xs">
             {me.tags.map((name) => (
               <span key={name} className={tag}>
                 {name}
@@ -40,15 +41,20 @@ export function ProfileCard({ me, onEdit }: { me: Profile; onEdit: () => void })
           </div>
         )}
 
-        <p className={`mt-sm ${typeScale.body}`}>
-          {me.intro || "还没写自我介绍。写两句，别人更容易找到你。"}
-        </p>
-
-        {hasAbout && (
-          <div className="mt-md border-t border-text/10 pt-md">
-            <AboutList profile={me} />
-          </div>
-        )}
+        <div className="mt-md">
+          {paragraphs.length > 0 ? (
+            paragraphs.map((text, index) => (
+              <p
+                key={index}
+                className={`whitespace-pre-line ${typeScale.body} text-text/80 ${index > 0 ? "mt-sm" : ""}`}
+              >
+                {text}
+              </p>
+            ))
+          ) : (
+            <p className={typeScale.meta}>还没写自我介绍。写两句，别人更容易找到你。</p>
+          )}
+        </div>
 
         <div className="mt-md flex items-center gap-xs border-t border-text/10 pt-sm">
           <Icon name="lock" className="h-4 w-4 text-text/40" />

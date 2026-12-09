@@ -56,7 +56,7 @@ test("种子是确定的：同一个时间生成两次完全一样", () => {
 
 test("快照：丢雨伞的匹配结果", async () => {
   assert.deepEqual(await rowsFor("it-umbrella-lost"), [
-    { id: "it-umbrella-found", v: "match", s: 25, why: ["R_AREA:8", "R_OVERLAP:6", "R_SEMANTIC:11"] },
+    { id: "it-umbrella-found", v: "match", s: 26, why: ["R_AREA:8", "R_OVERLAP:6", "R_SEMANTIC:12"] },
     { id: "it-express-pick", v: "H_KIND", s: 0, why: [] },
     { id: "it-express-want", v: "H_SIDE", s: 0, why: [] },
     { id: "it-milk-tea-expired", v: "H_EXPIRED", s: 0, why: [] },
@@ -70,14 +70,14 @@ test("快照：组队看电影的结果", async () => {
     {
       id: "it-movie-join",
       v: "match",
-      s: 30,
-      why: ["R_AREA:8", "R_CHOICE_COMMITMENT:6", "R_OVERLAP:6", "R_SEMANTIC:10"],
+      s: 31,
+      why: ["R_AREA:8", "R_CHOICE_COMMITMENT:6", "R_OVERLAP:6", "R_SEMANTIC:11"],
     },
     {
       id: "it-movie-join-kai",
       v: "match",
-      s: 16,
-      why: ["R_AREA:-8", "R_CHOICE_COMMITMENT:6", "R_OVERLAP:6", "R_SEMANTIC:12"],
+      s: 15,
+      why: ["R_AREA:-8", "R_CHOICE_COMMITMENT:6", "R_OVERLAP:6", "R_SEMANTIC:11"],
     },
     { id: "it-badminton-host", v: "H_SIDE", s: 0, why: [] },
     { id: "it-badminton-join", v: "H_STATE", s: 0, why: [] },
@@ -91,7 +91,7 @@ test("快照：组队看电影的结果", async () => {
 
 test("快照：找羽毛球场的匹配结果", async () => {
   assert.deepEqual(await rowsFor("it-court-want"), [
-    { id: "it-court-release", v: "match", s: 35, why: ["R_AREA:8", "R_CHOICE_CAPACITY:6", "R_OVERLAP:6", "R_SEMANTIC:15"] },
+    { id: "it-court-release", v: "match", s: 29, why: ["R_AREA:8", "R_CHOICE_CAPACITY:6", "R_OVERLAP:6", "R_SEMANTIC:9"] },
     { id: "it-classroom-release", v: "H_KIND", s: 0, why: [] },
     { id: "it-court-want-yan", v: "H_SIDE", s: 0, why: [] },
   ]);

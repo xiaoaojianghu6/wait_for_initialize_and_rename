@@ -14,7 +14,7 @@
  */
 
 import { isExpired, overlapMinutes, STATE_LABEL, type Item } from "./item";
-import { aboutText, type Profile } from "./profile";
+import { storyText, type Profile } from "./profile";
 import { getScene } from "./scenes";
 import { AREA_LABEL } from "./zones";
 
@@ -69,7 +69,7 @@ export function slotsLeft(item: Item, acceptedCount: number): number | null {
 
 /** 参与语义匹配的文本：条目的自由文本 + 发布人的全部自我介绍（一句话 + 分项） */
 export function matchText(item: Item, profile: Profile): string {
-  return [...Object.values(item.freeform), aboutText(profile)].filter(Boolean).join(" ").trim();
+  return [...Object.values(item.freeform), storyText(profile)].filter(Boolean).join(" ").trim();
 }
 
 function blocked(candidateId: string, block: Block): MatchResult {
