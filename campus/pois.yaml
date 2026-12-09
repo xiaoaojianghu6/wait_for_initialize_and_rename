@@ -1,0 +1,275 @@
+# 自建 POI 库：充电桩 / 快递点 / 校车站点 / 打印店
+#
+# OSM 里这四类基本是空白（校园内 charging_station / parcel_locker / bus_stop 均为 0），
+# 这里补的是公开资料检索来的条目。规则：
+#   - 每条必须带 source（URL + 日期），没有来源的不收。
+#   - 公开资料大多没给坐标：用 anchor 挂到 OSM 已有建筑上，落点是近似位置，
+#     note 里写清楚「位置近似，待实地核实」。有网页公开坐标（WGS-84）的直接写 coords。
+#   - 不用高德（服务协议禁止存储返回数据）。坐标只来自 Google Maps 网页公开数据。
+#   - category 取值见 src/map/category.ts 的 POI_CATEGORIES。
+#
+# 检索底稿：本地-不上传/调研/poi-四类检索-20261208.md（逐条来源与可信度分级）。
+# 主要来源缩写：
+#   S1 = 后勤学生座谈会通报 https://hq.hust.edu.cn/info/1007/5813.htm （2026-11-12）
+#        充电棚整改细节另见转载 https://www.sohu.com/a/1102878353_121124317 （2026-11-17）
+#   W1 = 微信「华科大生活圈」Schoolwalk https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ （2023）
+#   B1 = 百度百科「沁苑学生公寓」 https://baike.baidu.com/item/华中科技大学沁苑学生公寓/4610676 （参考2023-10-10）
+#   H1 = 后勤《校园循环车运行路线》 https://hq.hust.edu.cn/info/1061/1356.htm （页面无日期）
+#   S2 = 问卷星充电桩调查第12题选项（360快照，2026-11-06，原始wjx地址未取到，中低可信）
+
+pois:
+  # ---- 充电桩 / 充电棚（8 条）----
+  - name: 南二舍电动车充电棚
+    category: charging
+    anchor: { name: 南二舍 }
+    aliases: [南二舍充电棚, 南二舍充电桩]
+    note: 游泳馆后方、南二舍附近；2026-10 已加装庭院灯。位置近似，待实地核实。
+    source: "S1 https://hq.hust.edu.cn/info/1007/5813.htm (2026-11-12); https://www.sohu.com/a/1102878353_121124317 (2026-11-17)"
+  - name: 游泳馆西北充电桩车棚
+    category: charging
+    anchor: { name: 游泳馆 }
+    offset: [-15, 15]
+    note: 游泳馆西北侧车棚，同期加装照明。位置近似，待实地核实。
+    source: "S1 https://hq.hust.edu.cn/info/1007/5813.htm (2026-11-12); https://www.sohu.com/a/1102878353_121124317 (2026-11-17)"
+  - name: 南三舍充电桩
+    category: charging
+    anchor: { name: 南二舍 }
+    offset: [20, -10]
+    note: 南三舍旁。南三舍在 OSM 无轮廓，暂挂南二舍附近，位置近似，待实地核实。
+    source: "S1 https://hq.hust.edu.cn/info/1007/5813.htm (2026-11-12); https://www.sohu.com/a/1102878353_121124317 (2026-11-17)"
+  - name: 西区停车棚充电点
+    category: charging
+    anchor: { name: 紫菘公寓13栋 }
+    note: 西区（紫菘方向）停车棚内；通报称废旧车占端口、每学期至少清理一次。位置近似，待实地核实。
+    source: "S1 https://hq.hust.edu.cn/info/1007/5813.htm (2026-11-12); https://www.sohu.com/a/1102878353_121124317 (2026-11-17)"
+  - name: 韵苑宿舍楼下充电桩群
+    category: charging
+    anchor: { name: 韵苑学生食堂 }
+    aliases: [韵苑充电桩]
+    note: 韵苑宿舍区楼下/楼后车棚，学生众包确认「宿舍楼下就有一堆充电桩」。片区级位置，待实地核实。
+    source: "https://colleges.chat/universities/hua-zhong-ke-ji-da-xue (问答A34612，无日期); S2 快照2026-11-06"
+  - name: 紫菘宿舍楼下充电桩群
+    category: charging
+    anchor: { name: 紫菘学生活动空间 }
+    aliases: [紫菘充电桩]
+    note: 紫菘公寓区楼下车棚，学生众包。片区级位置，待实地核实。
+    source: "https://colleges.chat/universities/hua-zhong-ke-ji-da-xue (A34612，无日期)"
+  - name: 紫菘1、2栋旁充电点
+    category: charging
+    anchor: { name: 紫菘公寓2栋 }
+    note: 问卷选项列出，中低可信（仅360快照跳转链接），需实地核实。
+    source: "S2 问卷星《关于华科电动车充电桩使用状况及相关问题的调查》第12题，360快照2026-11-06"
+  - name: 西三舍充电点
+    category: charging
+    anchor: { name: 西三舍 }
+    note: 问卷选项列出，中低可信，需实地核实。
+    source: "S2 问卷星调查第12题，360快照2026-11-06"
+
+  # ---- 快递点 / 快递柜（16 条）----
+  - name: 中通快递（韵苑1栋）
+    category: parcel
+    anchor: { name: 韵苑一栋 }
+    note: 韵苑1栋一楼。2023年资料，站点可能搬迁，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 菜鸟驿站（韵苑2栋）
+    category: parcel
+    anchor: { name: 韵苑二栋 }
+    note: 韵苑2栋一楼；另一目录记「东九楼斜对面绅宝驾校西50米」，两说并存待核。营业07:30-22:00。
+    source: "W1 (2023); http://laibinjy.cn/poi/info/3275374 (无日期)"
+  - name: 顺丰速运（韵苑2栋）
+    category: parcel
+    anchor: { name: 韵苑二栋 }
+    note: 韵苑2栋一楼。2023年资料，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 菜鸟驿站（韵苑3栋）
+    category: parcel
+    anchor: { name: 韵苑三栋 }
+    note: 韵苑3栋一楼。2023年资料，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 京东快递（韵苑3栋）
+    category: parcel
+    anchor: { name: 韵苑三栋 }
+    note: 韵苑3栋一楼。2023年资料，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 菜鸟驿站（韵苑11栋对面）
+    category: parcel
+    anchor: { name: 韵苑十二栋 }
+    note: 紫荆路/韵苑11栋对面，营业07:30-22:00。韵苑11栋在OSM无轮廓，暂挂12栋，待实地核实。
+    source: "http://laibinjy.cn/poi/info/3275330 (无日期)"
+  - name: 菜鸟驿站（沁苑）
+    category: parcel
+    anchor: { name: 东九舍 }
+    note: 东四学生食堂背后（原东四食堂二楼），近沁苑东九舍。东四食堂在OSM无轮廓，暂挂东九舍，待实地核实。
+    source: "W1 (2023); B1 百度百科沁苑学生公寓 (参考2023-10-10)"
+  - name: 顺丰快递点（沁苑）
+    category: parcel
+    anchor: { name: 东七舍 }
+    note: 原记东八舍旁；东八舍已拆，暂挂东七舍，位置近似，待实地核实。
+    source: "W1 (2023); B1 (参考2023-10-10)"
+  - name: 菜鸟驿站（紫菘13/15栋）
+    category: parcel
+    anchor: { name: 紫菘公寓13栋 }
+    note: 紫菘十三栋/十五栋。15栋在OSM无轮廓，挂13栋，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 韵达/顺丰（紫菘印务旁）
+    category: parcel
+    anchor: { name: 紫菘公寓13栋 }
+    note: 紫菘印务旁；印务具体位置未明，片区级落点，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 圆通快递（西十二楼临街）
+    category: parcel
+    anchor: { name: 西十二楼 }
+    note: 西十二楼临街一侧。2023年资料，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 紫菘快递服务站
+    category: parcel
+    anchor: { name: 紫菘学生活动空间 }
+    note: 紫菘公寓区内，仅到区一级，楼栋未明。待实地核实。
+    source: "https://colleges.chat/universities/hua-zhong-ke-ji-da-xue (A23387，无日期)"
+  - name: 快递置物架（南一舍）
+    category: parcel
+    anchor: { name: 南一舍 }
+    note: 全校35处置物架之一（贴「快递存放处」标识，非人工站点）。汇总通报仅列示例楼栋。
+    source: "S1 https://hq.hust.edu.cn/info/1007/5813.htm (2026-11-12); https://www.sohu.com/a/1102878353_121124317"
+  - name: 快递置物架（紫菘13栋）
+    category: parcel
+    anchor: { name: 紫菘公寓13栋 }
+    note: 全校35处置物架之一，汇总通报示例楼栋。
+    source: "S1 https://hq.hust.edu.cn/info/1007/5813.htm (2026-11-12); https://www.sohu.com/a/1102878353_121124317"
+  - name: 快递置物架（韵苑17栋）
+    category: parcel
+    anchor: { name: 韵苑十七栋 }
+    note: 全校35处置物架之一，汇总通报示例楼栋。
+    source: "S1 https://hq.hust.edu.cn/info/1007/5813.htm (2026-11-12); https://www.sohu.com/a/1102878353_121124317"
+  - name: 快递置物架（博士公寓）
+    category: parcel
+    anchor: { name: 博士后公寓1号 }
+    note: 通报称博士公寓4栋楼设置物架；OSM仅有博士后公寓轮廓，暂挂1号，待实地核实。
+    source: "S1 https://hq.hust.edu.cn/info/1007/5813.htm (2026-11-12); https://www.sohu.com/a/1102878353_121124317"
+
+  # ---- 校车站点（26 条入库；新国光/菘邻里/新博士生公寓/院士楼/学术八号楼 5 站地标未确认，不收）----
+  - name: 华中科技大学文印中心
+    category: print
+    coords: [114.413024, 30.513581]
+    aliases: [文印中心]
+    note: 网页公开坐标（WGS-84），店名与现状需实地核对。
+    source: "https://www.google.com/maps/place?q=place_id:ChIJefKkSbqkLjQRlYOMaZnYkII (网页数据2026-11-04)"
+  - name: 华中科技大学东六文印室
+    category: print
+    coords: [114.417811, 30.510844]
+    aliases: [东六文印室]
+    note: 东六片区，网页公开坐标（WGS-84），未给楼栋详址。
+    source: "https://www.google.com/maps/place?q=place_id:ChIJnY8NUaWkLjQRmaSC0jAYXn4 (网页数据2026-10-15)"
+  - name: 华工克隆电脑打印社
+    category: print
+    coords: [114.415832, 30.516353]
+    aliases: [克隆打印社]
+    note: 网页公开坐标（WGS-84），电话+86 27 8754 8535。
+    source: "https://www.google.com/maps/place?q=place_id:ChIJORt_n7ykLjQRwxOKVuLzGPo (网页数据2026-11-04)"
+  - name: 紫菘印务
+    category: print
+    anchor: { name: 紫菘公寓13栋 }
+    note: 紫菘公寓区内（韵达/顺丰站点在其旁）。楼栋未明，片区级落点，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 沁苑打印店（格子铺）
+    category: print
+    anchor: { name: 东九舍 }
+    note: 原东四食堂二楼，2017年春沁苑格子铺统一迁入。东四食堂在OSM无轮廓，暂挂东九舍，待实地核实。
+    source: "B1 百度百科沁苑学生公寓 (事件2017；参考2023-10-10)"
+  - name: 成绩单自助打印终端（东九楼A区）
+    category: print
+    anchor: { name: 东九教学楼 }
+    note: 教务处专用，5元/份、一卡通登录。
+    source: "https://hongyanjin.com/post/12866.html (转教务处通知，2024-06-11)"
+  - name: 成绩单自助打印终端（东九楼D区）
+    category: print
+    anchor: { name: 东九教学楼 }
+    offset: [25, 0]
+    note: 教务处专用，5元/份、一卡通登录。
+    source: "https://hongyanjin.com/post/12866.html (2024-06-11)"
+  - name: 成绩单自助打印终端（东十二楼）
+    category: print
+    anchor: { name: 东校区图书馆 }
+    offset: [-30, 20]
+    note: 东十二教学楼在OSM无轮廓，暂挂东校区图书馆旁，待实地核实。
+    source: "https://hongyanjin.com/post/12866.html (2024-06-11)"
+  - name: 成绩单自助打印终端（西十二楼）
+    category: print
+    anchor: { name: 西十二楼 }
+    note: 教务处专用，5元/份、一卡通登录。
+    source: "https://hongyanjin.com/post/12866.html (2024-06-11)"
+  - name: 成绩单自助打印终端（师生服务大厅）
+    category: print
+    anchor: { name: 师生服务中心 }
+    note: 24小时。另一版本通知列「校园卡服务中心」，两说并列保留。
+    source: "https://hongyanjin.com/post/12866.html (2024-06-11)"
+  - name: 成绩单自助打印终端（校园卡服务中心）
+    category: print
+    anchor: { name: 主校区图书馆老馆 }
+    offset: [-15, 0]
+    note: 主校区图书馆老馆西侧。与师生服务大厅版本略有出入，并列保留。
+    source: "https://hongyanjin.com/post/12866.html (2024-06-11)"
+  - name: 图书馆打印机
+    category: print
+    anchor: { name: 主校区图书馆 }
+    note: 主校区图书馆内。2023年资料，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+  - name: 西十二楼打印机
+    category: print
+    anchor: { name: 西十二楼 }
+    offset: [-20, 0]
+    note: 西十二楼内。2023年资料，待实地核实。
+    source: "W1 https://mp.weixin.qq.com/s/wSDUmg8j2BobaYroWaOmGQ (2023)"
+
+  # ---- 喻园教育超市（7 条）----
+  # 一手来源：总务后勤处《服务指南》https://hq.hust.edu.cn/syfw/fwzn.htm
+  #   同文另一版 https://hq.hust.edu.cn/info/1103/1522.htm （2022-06-16），逐店有地址、营业时间、电话。
+  # 店名体系只存在于后勤页面；Google Maps 上「百惠园超市」「韵苑超市」「华科喻园小区超市」
+  # 「喻园教工服务中心」等近似点经核对都错位（偏 700m / 出东区边界 800m / 纬度低 1.2km / 无店名佐证），未采用。
+  # 后勤《商业服务简介》称全校 9 家超市，比这里的 7 个店名多 2 家，差额待补。
+  - name: 喻园教育超市·韵苑店
+    category: shop
+    coords: [114.42651, 30.51674]
+    aliases: [教育超市韵苑店, 韵苑超市, 韵苑教育超市]
+    note: 官方地址「东校区韵苑学生公寓入口处」，7:30–22:30，电话 027-87792184。坐标取 OSM 韵苑学生服务中心，偏差约 50 米。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·喻园店
+    category: shop
+    coords: [114.4163, 30.5204]
+    aliases: [教育超市喻园店, 喻园教育超市]
+    note: 官方地址「喻园小区第一号楼 1-9 门面、第二号楼 1 号门面（绝望坡）」，7:30–22:00，电话 027-87559388。OSM 无喻园小区楼栋轮廓，坐标取自公开网页数据。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·粮油店
+    category: shop
+    coords: [114.40858, 30.51878]
+    aliases: [教育超市粮油店, 集贸市场粮油店]
+    note: 官方地址「集贸市场内」（北门在校医院南面），7:30–20:30，电话 027-87540443。OSM 无集贸市场轮廓，坐标为地块位置，待实地核实。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·东学店
+    category: shop
+    coords: [114.4136, 30.5131]
+    aliases: [教育超市东学店, 东学超市]
+    note: 官方地址「紫荆路与东三路交会处」，7:30–22:30，电话 027-87540909。坐标为按东三食堂与路口推算（100 米内），可信度低，待实地核实。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·西学店
+    category: shop
+    anchor: { name: 西学生超市 }
+    aliases: [教育超市西学店, 西学超市]
+    note: 官方地址「南一路与紫菘路交会处」，7:30–22:30，电话 027-87542237。OSM 已有「西学生超市」点位，互为印证。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·高层店
+    category: shop
+    anchor: { name: 高层小区1栋 }
+    offset: [0, -20]
+    aliases: [教育超市高层店, 高层超市]
+    note: 官方地址「高层小区与喻园路交会处」，7:30–22:00，电话 027-87557470。坐标取高层小区 1 栋南侧路口。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  - name: 喻园教育超市·百惠店
+    category: shop
+    anchor: { name: 紫菘公寓1栋 }
+    aliases: [教育超市百惠店, 百惠店超市]
+    note: 官方地址「紫菘学生公寓入口处」，7:30–22:30，电话 027-87556327。坐标取紫菘公寓 1 栋附近；与「百惠园」是否同一处待实地核实。
+    source: "A1 https://hq.hust.edu.cn/syfw/fwzn.htm; https://hq.hust.edu.cn/info/1103/1522.htm (2022-06-16)"
+  # ---- 校车站点补遗（4 条）----
+  # 线路站序来自 H1；这四站的「站名 = 哪栋楼」用公开资料推定，写在 note 里。
+  # 院士楼仍无可靠坐标（众包说法与站序有约 1.2km 绕行矛盾），暂不落点。

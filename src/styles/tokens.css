@@ -1,0 +1,49 @@
+/* 由 design/tokens/base.tokens.yaml 生成，勿手改。改令牌后跑 pnpm tokens:gen */
+/* 前缀用 --token-，避开 Tailwind 主题的 --color-* 命名空间 */
+:root {
+  --token-color-primary: 47 111 237;
+  --token-color-primary-fg: 255 255 255;
+  --token-color-danger: 217 45 32;
+  --token-color-surface: 247 248 250;
+  --token-color-text: 26 26 26;
+  --token-color-cat-dorm: 248 231 178;
+  --token-color-cat-dorm-line: 167 136 56;
+  --token-color-cat-teaching: 193 228 255;
+  --token-color-cat-teaching-line: 71 136 205;
+  --token-color-cat-college: 226 212 255;
+  --token-color-cat-college-line: 139 111 186;
+  --token-color-cat-sports: 208 243 208;
+  --token-color-cat-sports-line: 94 154 97;
+  --token-color-cat-canteen: 255 212 178;
+  --token-color-cat-canteen-line: 195 111 60;
+  --token-color-cat-public: 191 238 235;
+  --token-color-cat-public-line: 69 151 148;
+  --token-color-cat-staff: 230 227 222;
+  --token-color-cat-staff-line: 138 133 125;
+  --token-color-cat-other: 255 255 255;
+  --token-color-cat-other-line: 167 173 182;
+  --token-color-poi-canteen: 217 72 15;
+  --token-color-poi-shop: 28 100 217;
+  --token-color-poi-parcel: 141 110 79;
+  --token-color-poi-print: 73 80 87;
+  --token-color-poi-charging: 103 65 217;
+  --token-color-poi-bus: 11 114 133;
+  --token-color-poi-parking: 43 138 62;
+  --token-color-poi-gate: 167 173 182;
+  --token-color-poi-entrance: 167 173 182;
+  --token-color-poi-other: 107 114 128;
+  --token-color-act-live: 224 49 49;
+  --token-color-act-soon: 240 140 0;
+  --token-color-act-done: 173 181 189;
+  --token-color-act-past: 124 92 214;
+  --token-color-act-none: 11 114 133;
+  --token-color-hot-ink: 26 26 26;
+  --token-color-hot-flame: 255 146 43;
+  --token-radius-sm: 4px;
+  --token-radius-md: 8px;
+  --token-radius-lg: 16px;
+  --token-space-xs: 4px;
+  --token-space-sm: 8px;
+  --token-space-md: 16px;
+  --token-space-lg: 24px;
+}
