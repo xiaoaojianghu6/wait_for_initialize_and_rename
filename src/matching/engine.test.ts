@@ -36,8 +36,7 @@ function profile(over: Partial<Profile> = {}): Profile {
     grade: "大三",
     gender: "不填",
     major: "计算机",
-    intro: "爱打羽毛球",
-    about: {},
+    story: "爱打羽毛球",
     tags: ["羽毛球"],
     avatar: null,
     cover: null,
@@ -146,7 +145,7 @@ test("不匹配自己", async () => {
 
 test("匹配成功时每条理由都有代码、说明和分值，总分等于分值之和", async () => {
   const base = cand({ id: "a", side: "supply" });
-  const other = cand({ id: "b", side: "demand" }, { intro: "丢了一把伞" });
+  const other = cand({ id: "b", side: "demand" }, { story: "丢了一把伞" });
   const [r] = await run(base, [other]);
   assert.equal(r.verdict, "match");
   assert.equal(r.blockedBy, null);
@@ -230,7 +229,7 @@ test("时间重合分在 0 到 6 之间，每 10 分钟 1 分", async () => {
 
 test("语义分 = 相似度 × 60，相似度夹到 0 到 1", async () => {
   const base = cand({ id: "a", side: "supply" });
-  const other = cand({ id: "b", side: "demand" }, { intro: "丢了一把伞" });
+  const other = cand({ id: "b", side: "demand" }, { story: "丢了一把伞" });
   const semantic = async (value: number) => {
     const [r] = await run(base, [other], withSim(value));
     return r.reasons.find((x) => x.code === "R_SEMANTIC")!;
@@ -245,7 +244,7 @@ test("语义分 = 相似度 × 60，相似度夹到 0 到 1", async () => {
 });
 
 test("有一方没写自由文本和自我介绍，语义分不加不扣", async () => {
-  const base = cand({ id: "a", side: "supply", freeform: {} }, { intro: "" });
+  const base = cand({ id: "a", side: "supply", freeform: {} }, { story: "" });
   const other = cand({ id: "b", side: "demand" });
   const [r] = await run(base, [other], withSim(0.9));
   const reason = r.reasons.find((x) => x.code === "R_SEMANTIC")!;
@@ -265,7 +264,7 @@ test("详细地点不参与打分：只差地点的两条候选同分", async ()
 test("文本相似主导排序：语义分高的排前面", async () => {
   const base = cand(
     { id: "a", side: "supply", area: "east" },
-    { intro: "爱打羽毛球" },
+    { story: "爱打羽毛球" },
   );
   // 文本相近但跨区
   const similar = cand(
@@ -275,7 +274,7 @@ test("文本相似主导排序：语义分高的排前面", async () => {
       area: "west",
       freeform: { description: "东九楼丢了一把黑色雨伞" },
     },
-    { intro: "羽毛球" },
+    { story: "羽毛球" },
   );
   // 同区但文本不相干
   const unrelated = cand(
@@ -285,7 +284,7 @@ test("文本相似主导排序：语义分高的排前面", async () => {
       area: "east",
       freeform: { description: "求代取韵苑的快递" },
     },
-    { intro: "喜欢安静" },
+    { story: "喜欢安静" },
   );
   const results = await run(base, [unrelated, similar]);
   const score = (id: string) => pick(results, id).score;

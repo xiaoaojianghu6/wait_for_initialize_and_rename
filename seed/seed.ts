@@ -35,11 +35,10 @@ function profile(
   name: string,
   grade: string,
   major: string,
-  intro: string,
+  story: string,
   tags: string[],
   contact: string,
   createdAt: string,
-  about: Profile["about"] = {},
   images: { avatar: string; cover: string } | null = null,
 ): Profile {
   return {
@@ -48,8 +47,7 @@ function profile(
     grade,
     gender: "不填",
     major,
-    intro,
-    about,
+    story,
     tags,
     avatar: images?.avatar ?? null,
     cover: images?.cover ?? null,
@@ -67,111 +65,54 @@ export function buildSeed(now: Date, options: SeedOptions = {}): Seed {
   const created = at(now, -48);
   const placeIdOf = options.placeIdOf ?? (() => null);
 
-  // 每人写的项不一样：有人写实验室和硬件，有人只写爱好。头像和背景墙风格也各挑各的。
+  // 每个人的自我介绍都是自己写的：写几段、写什么不一样。头像和背景墙风格也各挑各的。
   const profiles: Profile[] = [
     profile(
       "p-xiaoman", "小满", "大三", "计算机",
-      "周内在东九楼自习，周末不是在影院就是在球场。",
+      "武汉人，大一从数学系转到计算机，多读了一年也认了。\n\n现在在做校园二手书的小程序，导师基本放养，进度全靠自己和队友催。平时写 React 和 TypeScript，画图用 Figma，最近在啃 Rust，属于能看懂但写不利索。\n\n周末不是在影院就是在球场，偏爱动画和悬疑片，羽毛球打得一般但很上头。想找能一起看午夜场的人，或者互相监督自习的也行。",
       ["电影", "自习", "羽毛球"], "微信 xiaoman_demo", created,
-      {
-        background: "武汉人，大一转专业到计算机，在数学系待过一年",
-        lab: "在做校园二手书的小程序，导师放养，全靠自己和队友",
-        software: "React、TypeScript、Figma，最近在啃 Rust",
-        hobbies: "电影（偏爱动画和悬疑）、羽毛球、看展",
-        lookingFor: "想找能一起看午夜场、或者互相监督自习的人",
-      },
       { avatar: "/avatars/a1.jpg", cover: "/covers/c1.jpg" },
     ),
     profile(
       "p-momo", "默默", "大三", "建筑",
-      "画图到凌晨的建筑狗，捡到东西会发失物招领。",
+      "江苏人，美术生考进来的，熬夜是常态。\n\n毕设前期在做老街区改造，模型做到一半，Rhino 和 SU 换着用，渲染丢给 D5。手里有台富士 XT30、一台 A3 打印机，还有一堆切割垫和模型材料，缺什么可以来问。\n\n平时撸猫、拍胶片、逛老街、听独立音乐，凌晨画完图会去便利店买关东煮。想找能一起去拍老街的人。",
       ["电影", "音乐", "摄影"], "微信 momo_demo", created,
-      {
-        background: "江苏人，美术生考进来，熬夜熬出来的",
-        lab: "在做老街区改造的毕设前期，模型做到一半",
-        hardware: "富士 XT30、A3 打印机、切割垫和一堆模型材料",
-        software: "Rhino、SU、CAD、PS，渲染用 D5",
-        hobbies: "撸猫、胶片摄影、逛老街、听独立音乐",
-        lookingFor: "想找能借我猫粮的，或者一起去拍老街的人",
-      },
       { avatar: "/avatars/a2.jpg", cover: "/covers/c2.jpg" },
     ),
     profile(
       "p-ahuo", "阿火", "大二", "机械",
-      "不是在球场，就是在去球场的路上。",
+      "湖北人，本来走体育特长生，最后没走成，靠文化课考进来的。\n\n生活基本两点一线，不是在球场就是在去球场的路上。手里有两把羽毛球拍、一个斯伯丁篮球，护膝常年备着。\n\n羽毛球想找固定搭子，每周三晚上体育馆，说好了别放我鸽子。",
       ["羽毛球", "篮球", "跑步"], "微信 ahuo_demo", created,
-      {
-        background: "湖北人，体育特长生没走成，靠文化课进来的",
-        hardware: "两把羽毛球拍、一个斯伯丁篮球、护膝若干",
-        hobbies: "羽毛球、篮球、跑步，偶尔打两把游戏",
-        lookingFor: "找固定搭子，每周三晚上体育馆，别鸽",
-      },
       { avatar: "/avatars/a3.jpg", cover: "/covers/c3.jpg" },
     ),
     profile(
       "p-zhou", "老周", "大四", "电气",
-      "毕业季，场地和球拍都能借，人也快走了。",
+      "湖南人，大四，保研本校，毕设做电力电子。\n\n实验室在东五楼，最近天天写论文，被审稿意见追着改。手边有球拍、充电宝、电动车（能载人）、电烙铁和示波器，常用的工具是 MATLAB、Simulink 和 Python，论文用 LaTeX 排。\n\n毕业前想多打几场球，也想认识些不同专业的人。煮火锅我比较在行。",
       ["羽毛球", "乒乓球"], "微信 laozhou_demo", created,
-      {
-        background: "湖南人，大四，保研本校，毕设做电力电子",
-        lab: "实验室在东五楼，最近在写论文，天天被审稿意见追",
-        hardware: "球拍、充电宝、电动车（可以载人）、电烙铁和示波器",
-        software: "MATLAB、Simulink、Python，论文用 LaTeX 排版",
-        hobbies: "羽毛球、乒乓球、骑行、煮火锅",
-        lookingFor: "毕业前想多打几场球，也想认识不同专业的人",
-      },
       { avatar: "/avatars/a4.jpg", cover: "/covers/c4.jpg" },
     ),
     profile(
       "p-lin", "林溪", "研究生", "电子",
-      "实验室在东五楼，喜欢安静自习，也想找人一起做项目。",
+      "河南人，本科也在武汉，研究生做柔性电子。\n\n平时在实验室做可穿戴传感器，导师比较 push，周末基本也在。手边有 3D 打印机、示波器和几块开发板，软件用 Python、MATLAB、Altium 和 KLayout。\n\n喜欢安静，能连着在图书馆坐一天。想找一起泡图书馆的，或者一起做硬件比赛的人。偶尔拼乐高。",
       ["自习", "科研", "竞赛"], "微信 linxi_demo", created,
-      {
-        background: "河南人，本科在武汉，研究生方向是柔性电子",
-        lab: "在做可穿戴传感器，导师很 push，周末也在实验室",
-        hardware: "3D 打印机、示波器、几块开发板",
-        software: "Python、MATLAB、Altium、KLayout",
-        hobbies: "自习、跑步、偶尔拼乐高",
-        lookingFor: "想找能一起泡图书馆的，或者一起参加比赛做硬件的",
-      },
       { avatar: "/avatars/a5.jpg", cover: "/covers/c5.jpg" },
     ),
     profile(
       "p-kai", "阿凯", "大二", "软件",
-      "竞赛组队常客，找人一起做项目。",
+      "广东人，大一就开始接外包，所以比同届多了点项目经验。\n\n现在在做校园二手交易平台，周末常去黑客松。一台游戏本、外接显示器、机械键盘，代码写完就打两把游戏。\n\n家里有只柯基，周末会带它出去遛。找队友的话，会前端和设计的优先，能熬夜更好。",
       ["竞赛", "科研", "桌游"], "微信 akai_demo", created,
-      {
-        background: "广东人，大一就在接外包，攒了点经验",
-        lab: "在做校园二手交易平台，周末黑客松常客",
-        hardware: "一台游戏本、外接显示器、机械键盘",
-        software: "Vue、Node、MySQL，部署用 Docker",
-        hobbies: "写代码、打游戏、遛家里的柯基",
-        lookingFor: "找会前端和设计的队友，能熬夜更好",
-      },
       { avatar: "/avatars/a6.jpg", cover: "/covers/c6.jpg" },
     ),
     profile(
       "p-tang", "糖糖", "大一", "外国语",
-      "桌游社负责人，喜欢约饭和桌游。",
+      "四川人，刚上大一，想认识更多人。\n\n桌游社的负责人，手里有一堆桌游和拼图，缺牌搭子随时喊我。会一点 PS 和剪映，剪社团招新视频够用。\n\n喜欢约饭、追番，也爱张罗局。零基础也能一起玩，不用怕不会规则。",
       ["约饭", "桌游", "社团"], "QQ tangtang_demo", created,
-      {
-        background: "四川人，刚大一，想认识更多人",
-        hobbies: "桌游、约饭、追番、拼图",
-        software: "会一点 PS 和剪映",
-        lookingFor: "想找能一起吃饭、一起玩桌游的新朋友，零基础也行",
-      },
       { avatar: "/avatars/a7.jpg", cover: "/covers/c7.jpg" },
     ),
     profile(
       "p-yan", "小妍", "研究生", "医科",
-      "夜跑和志愿活动常客。",
+      "山东人，医学院五年制，现在在附属医院轮转。\n\n做的是肿瘤免疫方向，实验和夜班交替，作息有点乱。忙起来一天只吃两顿，闲下来会去海边走走。\n\n夜跑是固定习惯，也常去做志愿。想找一起夜跑的，或者周末一起去做志愿的人。",
       ["跑步", "志愿活动"], "微信 xiaoyan_demo", created,
-      {
-        background: "山东人，医学院五年制，现在在附属医院轮转",
-        lab: "做的是肿瘤免疫方向，实验和夜班交替",
-        hobbies: "夜跑、志愿活动、看海、听播客",
-        lookingFor: "想找一起夜跑的，或者周末去做志愿的",
-      },
       { avatar: "/avatars/a8.jpg", cover: "/covers/c8.jpg" },
     ),
   ];
