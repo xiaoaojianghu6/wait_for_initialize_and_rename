@@ -5,6 +5,8 @@
  * 并且只在对接成功后互相公开。自我介绍参与语义匹配，其余字段只展示。
  */
 
+import type { Abilities } from "./strategy-types";
+
 export type Profile = {
   id: string;
   name: string;
@@ -17,6 +19,8 @@ export type Profile = {
   /** 联系方式。只有本人和对接到的人能看 */
   contact: string;
   createdAt: string;
+  /** 可选：仅岗位/项目等有需要时补充；专业不用于推导能力。 */
+  abilities?: Abilities;
 };
 
 /** 对外的信息卡：去掉联系方式 */

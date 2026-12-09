@@ -10,9 +10,12 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Item } from "@/matching/item";
 import type { SceneConfig } from "@/matching/scenes";
+import { templateFor, STRATEGY_LABEL } from "@/matching/scenes/templates";
+import type { MatchingSpec } from "@/matching/strategy-types";
 import { AREA_HINT, AREA_KEYS, AREA_LABEL, type AreaKey } from "@/matching/zones";
 import { call, clock, messageOf, toLocalInput } from "./client";
 import { Chip, Icon, StepBar, TopBar, hint, input, primaryBtn } from "./ui";
+import { MatchingFields } from "./structured-fields";
 
 type StepKey = "kind" | "when" | "where" | "text";
 
@@ -73,8 +76,10 @@ export function PublishWizard({
   const [peopleMax, setPeopleMax] = useState("4");
   const [randomOptIn, setRandomOptIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [matching, setMatching] = useState<Partial<MatchingSpec>>({});
 
   const scene = scenes.find((entry) => entry.key === sceneKey) ?? null;
+  const template = templateFor(sceneKey ?? "", choices.kind ?? "");
   const index = STEPS.findIndex((entry) => entry.key === step);
   const last = index === STEPS.length - 1;
 
@@ -103,10 +108,20 @@ export function PublishWizard({
     setChoices({});
     setFreeform({});
     setRandomOptIn(false);
+    setMatching({});
   }
 
   function toggleChoice(field: string, value: string) {
     setChoices((now) => ({ ...now, [field]: now[field] === value ? "" : value }));
+    if (field === "kind") {
+      const next = choices.kind === value ? null : templateFor(sceneKey ?? "", value);
+      setMatching(next ? {
+        version: 2, scenarioId: next.id, strategy: next.strategy, fitMode: next.fitMode,
+        interestIds: next.interestIds ?? [], quantity: next.strategy === "supply_demand" ? 1 : undefined,
+        timeRule: sceneKey === "venue" ? "cover" : "overlap",
+      } : {});
+      setRandomOptIn(false);
+    }
   }
 
   function pickSlot(key: string, start: Date, end: Date) {
@@ -123,8 +138,19 @@ export function PublishWizard({
         return Boolean(whenStart && whenEnd && new Date(whenEnd) > new Date(whenStart));
       case "where":
         return area !== null;
-      default:
+      default: {
+        if (!matching.willingness) return false;
+        if (template?.id === "borrow" && !matching.resourceId?.trim()) return false;
+        const modes = [matching.fitMode, ...(matching.additionalFitModes ?? [])];
+        if (side === "supply" && template?.strategy === "organization_role_fit") {
+          if (modes.includes("interest_fit") && !matching.interestIds?.length) return false;
+          if (modes.some(m => m === "role_fit" || m === "capability_complementarity") && !matching.roles?.length) return false;
+          if (modes.includes("capability_complementarity") && (!matching.goal?.trim() || !matching.roles?.some(r => r.requiredSkills.length))) return false;
+        }
+        if (matching.levelRule && matching.levelRule !== "any" && !matching.requiredLevel) return false;
+        if (scene?.peopleMax && side === "supply" && (!Number.isInteger(Number(peopleMax)) || Number(peopleMax) < 1 || Number(peopleMax) > 20)) return false;
         return true;
+      }
     }
   })();
 
@@ -150,7 +176,8 @@ export function PublishWizard({
           choices,
           freeform,
           payload: scene.peopleMax && side === "supply" ? { peopleMax: Number(peopleMax) } : {},
-          randomOptIn: scene.key === "group" ? randomOptIn : false,
+          randomOptIn: template?.strategy === "shared_intent" ? randomOptIn : false,
+          matching,
         }),
       });
       onPublished(item);
@@ -243,6 +270,7 @@ export function PublishWizard({
                       </div>
                     </div>
                   ))}
+                {template && <p className="mt-md text-xs text-text/60">匹配方式：{STRATEGY_LABEL[template.strategy]}。下一步只填写这类需求用得上的信息。</p>}
               </div>
             )}
           </div>
@@ -286,7 +314,7 @@ export function PublishWizard({
             ) : (
               <p className="mt-md text-sm text-text/70">{whenText}</p>
             )}
-            <p className="mt-sm text-xs text-text/50">时间段重叠的人才会被找到。</p>
+            <p className="mt-sm text-xs text-text/50">先选可参与或可提供的时段；需要完整时段或最短时长时，可在最后一步补充。</p>
           </div>
         )}
 
@@ -304,7 +332,7 @@ export function PublishWizard({
 
             <div className="mt-lg">
               <p className="text-sm font-medium">具体地点（可不填）</p>
-              <p className="mt-xs text-xs text-text/50">只在撮合成功后用来告诉对方你们隔多远。</p>
+              <p className="mt-xs text-xs text-text/50">地点沿用校园地点库。区域用于匹配，具体地点用于展示和确认后的步行时间。</p>
               {place ? (
                 <div className="mt-sm flex items-center gap-sm rounded-md border border-text/10 bg-card px-sm py-sm">
                   <Icon name="pin" className="h-4 w-4 text-text/50" />
@@ -384,8 +412,8 @@ export function PublishWizard({
 
             {scene.peopleMax && side === "supply" && (
               <label className="mt-md block">
-                <span className="text-sm font-medium">人数上限</span>
-                <p className="mt-xs text-xs text-text/50">收满之后这条自动下架。</p>
+                <span className="text-sm font-medium">招募名额（不含发布人）</span>
+                <p className="mt-xs text-xs text-text/50">待确认申请不占名额；确认后占位，收满停止招募，退出后释放名额。</p>
                 <input
                   type="number"
                   min={1}
@@ -397,7 +425,9 @@ export function PublishWizard({
               </label>
             )}
 
-            {scene.key === "group" && (
+            <MatchingFields value={matching} onChange={setMatching} side={side} scene={scene.key} />
+
+            {template?.strategy === "shared_intent" && (
               <label className="mt-md flex items-start gap-sm rounded-md border border-text/10 bg-card p-sm">
                 <input
                   type="checkbox"
@@ -406,7 +436,7 @@ export function PublishWizard({
                   onChange={(event) => setRandomOptIn(event.target.checked)}
                 />
                 <span className="text-xs leading-relaxed text-text/70">
-                  愿意随机组队：双方都勾了这一项，系统会直接配对并互相公开联系方式，没有确认环节。
+                  加入快捷推荐：可由系统挑选一位合适候选并发起申请，仍需对方确认，不会自动公开联系方式。
                 </span>
               </label>
             )}
@@ -415,6 +445,7 @@ export function PublishWizard({
       </div>
 
       <div className="px-md pt-lg">
+        {last && !ready && <p className="mb-sm text-xs text-text/60">请补齐本场景的必填项：本次意愿，以及标为必填的物品、兴趣或角色要求。</p>}
         <button
           type="button"
           className={primaryBtn}

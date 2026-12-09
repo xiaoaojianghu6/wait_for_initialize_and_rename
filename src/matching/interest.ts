@@ -6,7 +6,9 @@
  * 联系方式在 state 变成 accepted 之后才互相公开。
  */
 
-export type InterestState = "pending" | "accepted" | "declined";
+import type { RelationshipKind } from "./strategy-types";
+
+export type InterestState = "pending" | "accepted" | "declined" | "cancelled" | "left";
 
 export type InterestVia = "manual" | "random";
 
@@ -19,16 +21,23 @@ export type Interest = {
   fromProfileId: string;
   toProfileId: string;
   state: InterestState;
-  /** random 表示双方都勾了随机组队，系统直接配对，没有确认环节 */
+  /** random 是兼容旧端点的快捷推荐；V0.2 仍需接收方确认。 */
   via: InterestVia;
   createdAt: string;
   decidedAt: string | null;
+  /** 旧记录缺失时按供应条目的场景适配。 */
+  relationship?: RelationshipKind;
+  matchedRoleId?: string;
+  /** 此次接受占用的资源数量；旧记录按 1 读取。 */
+  quantity?: number;
 };
 
 export const INTEREST_STATE_LABEL: Record<InterestState, string> = {
   pending: "已申请，等待对方确认",
   accepted: "撮合成功",
   declined: "对方婉拒",
+  cancelled: "申请已取消",
+  left: "已退出",
 };
 
 export function newInterestId(): string {

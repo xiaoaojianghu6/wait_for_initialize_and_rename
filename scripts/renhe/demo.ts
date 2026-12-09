@@ -13,19 +13,15 @@ import { STATE_LABEL, type Item } from "../../src/matching/item";
 import { loadPlaces } from "../../src/map/places/search";
 import type { Profile, PublicProfile } from "../../src/matching/profile";
 import { LEXICAL } from "../../src/matching/semantic";
-import * as store from "../../src/matching/store";
-import {
-  createInterest,
-  decideInterest,
-  inboxFor,
-  matchFor,
-  randomPair,
-  type Result,
-} from "../../src/matching/service";
+import type { Result } from "../../src/matching/service";
 import { hasContact, type InterestView, type MatchRow } from "../../src/matching/views";
 
 const dir = mkdtempSync(join(tmpdir(), "renhe-demo-"));
 process.env.RENHE_DATA_DIR = dir;
+// store 在模块初始化时读取目录，必须先设置环境变量再动态导入。
+const store = await import("../../src/matching/store");
+const { createInterest, decideInterest, inboxFor, matchFor, randomPair } =
+  await import("../../src/matching/service");
 
 const now = new Date();
 let placeIdOf: (name: string) => number | null = () => null;
@@ -76,7 +72,7 @@ function showInterest(label: string, view: InterestView) {
   const to = store.getProfile(view.toProfile.id)!;
   say(
     `${label}：${from.name}「${view.fromItem.choices.kind}」→ ${to.name}「${view.toItem.choices.kind}」` +
-      `，${view.state}${view.via === "random" ? "（随机组队）" : ""}`,
+      `，${view.state}${view.via === "random" ? "（快捷推荐）" : ""}`,
   );
   say(`    ${from.name} 的联系方式：${contactOf(view.fromProfile)}；${to.name} 的联系方式：${contactOf(view.toProfile)}`);
 }
@@ -124,11 +120,18 @@ try {
     `两个地点之间步行：${accepted.walkMinutes == null ? "（没算出来）" : `${accepted.walkMinutes} 分钟`}`,
   );
 
-  title("4. 随机组队：小满发起「看电影」，双方都勾了随机组队");
+  title("4. 快捷推荐：小满发起「看电影」，推荐后仍由对方确认");
   const movie = must(await matchFor("p-xiaoman", "it-movie-host", now, LEXICAL), "匹配");
   say(`「看电影」还剩 ${movie.slotsLeft} 个名额`);
-  const paired = must(await randomPair("p-xiaoman", "it-movie-host", now, LEXICAL), "随机组队");
-  showInterest("配对结果", paired);
+  const acceptedBeforeRecommendation = store.acceptedCount("it-movie-host");
+  const paired = must(await randomPair("p-xiaoman", "it-movie-host", now, LEXICAL), "快捷推荐");
+  showInterest("推荐申请", paired);
+  // 小满与默默可能已经通过雨伞对接获准看联系方式；此处验证没有自动接受或占位。
+  if (paired.state !== "pending" || store.acceptedCount("it-movie-host") !== acceptedBeforeRecommendation) {
+    throw new Error("快捷推荐必须等待对方确认，不得自动接受或占用名额");
+  }
+  const movieAccepted = must(decideInterest(paired.toProfile.id, paired.id, "accepted", now), "电影参与者确认");
+  showInterest("对方确认后", movieAccepted);
   const host = store.getItem("it-movie-host")!;
   say(`「看电影」状态：${STATE_LABEL[host.state]}，已用 ${store.acceptedCount(host.id)} 个名额`);
 

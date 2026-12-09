@@ -1,6 +1,6 @@
 # 只登记当前活跃的决策包。租约不写在这里。
 schema_version: "1.1"
-updated_at: "2026-12-08T18:35:00+08:00"
+updated_at: "2026-12-09T09:49:45+08:00"
 timezone: Asia/Shanghai
 
 active_packets:
@@ -8,6 +8,7 @@ active_packets:
   - gdc-20261208-001
   - gdc-20261208-002
   - gdc-20261208-003
+  - gdc-20261209-001
 
 recently_superseded:
   - gdc-20261208-004

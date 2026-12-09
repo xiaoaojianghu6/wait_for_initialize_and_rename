@@ -11,8 +11,9 @@ export async function POST(
 
   const { id } = await context.params;
   const body = await readJson(request);
-  const target = body.state === "handed_off" ? "handed_off" : body.state === "open" ? "open" : null;
-  if (!target) return badRequest("状态只能是 open 或 handed_off");
+  const target = body.state === "handed_off" ? "handed_off" : body.state === "open" ? "open" :
+    body.state === "cancelled" ? "cancelled" : null;
+  if (!target) return badRequest("状态只能是 open、handed_off 或 cancelled");
 
   return send(changeItemState(viewer, id, target, new Date()));
 }

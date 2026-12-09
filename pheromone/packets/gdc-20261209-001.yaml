@@ -1,0 +1,74 @@
+packet_id: "gdc-20261209-001"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-09T09:49:45+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "V1sFriday"
+  agent_tool: "codex"
+supersedes: null
+goal: "在个人独立工作目录增量交付 Renhe V0.2 三策略与可靠的申请确认流程，保留旧数据和地图接口。"
+decision:
+  what: "保留三类入口与四步发布，引入集中场景模板、稳定分层标签和三策略执行层。组织策略区分兴趣、岗位、能力互补。硬条件先过滤，文本仅作2或5分辅助。人数接受/撤销/退出使用单主机锁内的原子JSON快照，旧三JSON首次写入时迁移。旧random端点仅创建pending，不再自动接受。关系类别由机会性质决定，不随匹配子模式变化。"
+  why: "用户明确要求供需、共同意愿与组织适配分别判断，不能由文本相似或专业代替能力、意愿与资源条件。增量复用现有界面、服务入口、地点接口和可选语义通道，不引入数据库依赖、LLM或全局多人组合。"
+assumptions:
+  - id: "A1"
+    claim: "本分支未改地图、导航、地图数据、共享core/store或设计令牌。"
+    status: "believed"
+  - id: "A2"
+    claim: "旧数据可读，但旧文本主导评分和自动接受行为已按新要求改变。"
+    status: "believed"
+  - id: "A3"
+    claim: "演示身份仍可伪造，不能据本轮权限与脱敏测试声称已具备真实账号安全。"
+    status: "believed"
+evidence:
+  files:
+    - path: "src/matching/engine.ts"
+      role: "exists"
+    - path: "src/matching/scenes/templates.ts"
+      role: "exists"
+    - path: "src/matching/spec.ts"
+      role: "exists"
+    - path: "src/matching/store.ts"
+      role: "exists"
+    - path: "src/matching/review-v02.test.ts"
+      role: "exists"
+    - path: "src/app/match/matching-summary.tsx"
+      role: "exists"
+    - path: "docs/renhe/MATCHING_ENGINE_V0.2.md"
+      role: "exists"
+    - path: "docs/renhe/MATCHING_TEST_REPORT.md"
+      role: "exists"
+    - path: "docs/renhe/MATCHING_CODE_REVIEW.md"
+      role: "exists"
+  commits: []
+  prs: []
+progress:
+  done:
+    - "三策略与组织三子模式、标签别名、自定义与资料校验"
+    - "双方状态、同人去重、容量/数量/角色占位、人工确认、取消、退出"
+    - "旧三JSON兼容与原子快照、演示隔离"
+    - "全量158测试与类型检查通过；最终构建及页面复验见测试报告"
+  not_done:
+    - "真实身份认证、能力核验、效果评测、周期日程和全局团队组合"
+    - "合并集成与远程发布：用户未授权提交/合并/推送"
+known_mismatches:
+  - "旧gdc-20261208-003中的不展示理由/数据模型不动，是当时UI任务约束；本次用户新要求允许真实条件解释并增量扩展模型，仍不展示数字总分。旧界面骨架继续复用。"
+  - "旧租约仍标William；本任务仅在feat/renhe-matching-v02独立worktree形成未提交差异，不覆盖原工作区、不修改或抢占其租约。集成前需协调。"
+risks:
+  - "JSON锁仅同主机本地文件系统；异常退出残留锁需核实后人工清理。"
+  - "x-profile-id仍为演示级，禁止将虚构数据演示误作真实联系方式安全方案。"
+  - "旧已超员或重复关系不自动删除，需备份后人工核对。"
+next_agent:
+  must_read:
+    - "docs/renhe/HANDOFF.md"
+    - "docs/renhe/MATCHING_CODE_REVIEW.md"
+    - "pheromone/leases.yaml"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "对基线edee1fb检查git diff，确认src/map、campus、地图API和全局样式没有改动。"
+    - assumption_id: "A2"
+      how: "运行pnpm test核对legacy读取、人工确认、不同关系和真实多进程最后名额回归。"
+    - assumption_id: "A3"
+      how: "核对api/_renhe.ts仍读取x-profile-id；任何真实部署需先替换可信认证。"
+notes_for_humans: "本包只记录Renhe增量决策，与旧界面骨架包并行。分支未提交，原工作区和3000服务保持原版本；独立预览及测试见交接文档。"

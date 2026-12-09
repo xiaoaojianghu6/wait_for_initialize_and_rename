@@ -5,7 +5,7 @@
  * 发布是四步向导；结果页只呈现人和条目，不给用户看分数、被过滤掉的候选和打分过程。
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { effectiveState, type Item } from "@/matching/item";
 import type { Profile, PublicProfile } from "@/matching/profile";
 import type { SceneConfig } from "@/matching/scenes";
@@ -22,6 +22,7 @@ type Screen = "home" | "edit" | "publish" | "results";
 const EMPTY_INBOX: InboxView = { incoming: [], outgoing: [] };
 
 export default function MatchPage() {
+  const currentViewer = useRef<string | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
@@ -54,13 +55,14 @@ export default function MatchPage() {
           call<{ items: Item[]; scenes: SceneConfig[] }>("/api/items", id),
           call<InboxView>("/api/interests", id),
         ]);
+        if (currentViewer.current !== id) return;
         setMe(profileData.me);
         setProfiles(profileData.profiles);
         setScenes(itemData.scenes);
         setItems(itemData.items);
         setInbox(inboxData);
       } catch (error) {
-        fail(messageOf(error));
+        if (currentViewer.current === id) fail(messageOf(error));
       }
     },
     [fail],
@@ -69,6 +71,7 @@ export default function MatchPage() {
   // 挂载时确定身份并拉全量数据
   useEffect(() => {
     const id = readViewer();
+    currentViewer.current = id;
     setViewer(id);
     void refresh(id);
   }, [refresh]);
@@ -77,12 +80,11 @@ export default function MatchPage() {
   useEffect(() => {
     if (!viewer) return;
     const timer = window.setInterval(() => {
-      void call<InboxView>("/api/interests", viewer)
-        .then(setInbox)
-        .catch(() => undefined);
+      void refresh(viewer);
+      setReloadKey(n => n + 1);
     }, 10_000);
     return () => window.clearInterval(timer);
-  }, [viewer]);
+  }, [viewer, refresh]);
 
   const mine = useMemo(
     () => (viewer ? items.filter((item) => item.owner === viewer) : []),
@@ -129,6 +131,7 @@ export default function MatchPage() {
   function switchIdentity(id: string) {
     const next = id === NEW_IDENTITY ? newViewerId() : id;
     writeViewer(next);
+    currentViewer.current = next;
     setViewer(next);
     setActiveId(null);
     setView(null);
@@ -171,7 +174,7 @@ export default function MatchPage() {
       });
       await refresh(viewer);
       setReloadKey((n) => n + 1);
-    }, "已经直接配上，联系方式互相公开。");
+    }, "已为你推荐并发起申请，等待对方确认。");
   }
 
   function decide(id: string, decision: "accepted" | "declined") {
@@ -186,7 +189,16 @@ export default function MatchPage() {
     }, decision === "accepted" ? "已同意，双方联系方式已互相公开。" : "已婉拒。");
   }
 
-  function changeState(id: string, state: "open" | "handed_off") {
+  function withdraw(id: string) {
+    if (!viewer) return;
+    void run(async () => {
+      await call(`/api/interests/${encodeURIComponent(id)}/withdraw`, viewer, { method: "POST" });
+      await refresh(viewer);
+      setReloadKey(n => n + 1);
+    }, "已撤销申请或退出关系，相关占位已释放。");
+  }
+
+  function changeState(id: string, state: "open" | "handed_off" | "cancelled") {
     if (!viewer) return;
     void run(async () => {
       await call(`/api/items/${encodeURIComponent(id)}/state`, viewer, {
@@ -195,7 +207,7 @@ export default function MatchPage() {
       });
       await refresh(viewer);
       setReloadKey((n) => n + 1);
-    }, state === "handed_off" ? "已标记为交接完成。" : "已重新开放。");
+    }, state === "cancelled" ? "已取消本条及关联申请、参与。" : state === "handed_off" ? "已标记为交接完成。" : "已重新开放。");
   }
 
   if (!viewer) {
@@ -210,6 +222,7 @@ export default function MatchPage() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-[28rem] bg-surface pb-24">
+      <p className="border-b border-text/10 px-md py-xs text-xs text-text/60">演示环境：身份未经认证，请使用虚构资料和联系方式。</p>
       {screen === "home" && (
         <>
           <header className="sticky top-0 z-10 flex items-center justify-between bg-surface px-md py-sm">
@@ -253,6 +266,8 @@ export default function MatchPage() {
           scenes={scenes}
           onCancel={() => setScreen("home")}
           onPublished={(item) => {
+            // 先让新条目进入列表，避免默认选择 effect 用旧 mine 覆盖新 activeId。
+            setItems(current => [item, ...current.filter(entry => entry.id !== item.id)]);
             setActiveId(item.id);
             setScreen("results");
             void refresh(viewer);
@@ -276,6 +291,7 @@ export default function MatchPage() {
           onApply={apply}
           onRandom={random}
           onDecide={decide}
+          onWithdraw={withdraw}
           onState={changeState}
           onPublish={() => setScreen("publish")}
           onBack={() => setScreen("home")}

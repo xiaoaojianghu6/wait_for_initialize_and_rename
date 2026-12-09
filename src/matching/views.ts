@@ -8,23 +8,23 @@
  * 服务端只在「本人」或「已撮合成功」时给带 contact 的 Profile。
  */
 
-import type { Block, Reason } from "./engine";
+import type { MatchResult } from "./engine";
 import type { InterestState, InterestVia } from "./interest";
 import type { Item } from "./item";
 import type { Profile, PublicProfile } from "./profile";
+import type { RelationshipKind } from "./strategy-types";
 
 export type ItemView = Item;
 
-export type MatchRow = {
+export type MatchRow = MatchResult & {
   candidate: ItemView;
   /** 联系方式只在已撮合成功时给出 */
   profile: Profile | PublicProfile;
-  verdict: "match" | "blocked";
-  score: number;
-  reasons: Reason[];
-  blockedBy: Block | null;
   /** 对方供应侧还剩几个名额，没有上限为 null */
   slotsLeft: number | null;
+  confirmedCount: number;
+  targetPeople: number | null;
+  quantityLeft: number | null;
 };
 
 export type MatchView = {
@@ -34,6 +34,9 @@ export type MatchView = {
   semanticLabel: string;
   slotsLeft: number | null;
   results: MatchRow[];
+  confirmedCount: number;
+  targetPeople: number | null;
+  quantityLeft: number | null;
 };
 
 export type InterestView = {
@@ -42,6 +45,9 @@ export type InterestView = {
   via: InterestVia;
   createdAt: string;
   decidedAt: string | null;
+  relationship: RelationshipKind;
+  matchedRoleId?: string;
+  quantity: number;
   fromItem: ItemView;
   toItem: ItemView;
   fromProfile: Profile | PublicProfile;
@@ -51,6 +57,8 @@ export type InterestView = {
 };
 
 export type InboxView = {
+  /** 数据缺失/不兼容的关联记录数；保留原始记录，不静默删除。 */
+  unavailableCount?: number;
   /** 别人申请我的，待我确认 */
   incoming: InterestView[];
   /** 我申请别人的 */

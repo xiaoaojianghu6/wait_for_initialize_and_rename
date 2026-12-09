@@ -19,7 +19,7 @@ function itemInputOf(body: Record<string, unknown>): Partial<ItemInput> {
   const payload = body.payload as { peopleMax?: unknown } | undefined;
   return {
     scene: str(body.scene) as SceneKey | undefined,
-    side: body.side === "demand" ? "demand" : "supply",
+    side: body.side as ItemInput["side"],
     whenStart: str(body.whenStart),
     whenEnd: str(body.whenEnd),
     // 区域原样透传：填了不存在的区域要让 validateItem 报出来，而不是悄悄当成没填
@@ -30,6 +30,7 @@ function itemInputOf(body: Record<string, unknown>): Partial<ItemInput> {
     freeform: body.freeform as Record<string, string> | undefined,
     payload: typeof payload?.peopleMax === "number" ? { peopleMax: payload.peopleMax } : {},
     randomOptIn: body.randomOptIn === true,
+    matching: body.matching as ItemInput["matching"],
   };
 }
 
