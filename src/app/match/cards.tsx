@@ -14,7 +14,7 @@ import { STATE_LABEL, type Item, type ItemState } from "@/matching/item";
 import { storyText, type Profile, type PublicProfile } from "@/matching/profile";
 import type { SceneConfig } from "@/matching/scenes";
 import { AREA_LABEL } from "@/matching/zones";
-import { windowOf } from "./client";
+import { whenText } from "./client";
 import { Avatar, Icon, tag, typeScale } from "./ui";
 
 type AnyProfile = Profile | PublicProfile;
@@ -141,7 +141,7 @@ export function ItemBody({
         </p>
         <p className="flex items-center gap-xs">
           <Icon name="clock" className="h-4 w-4 text-text/40" />
-          <span>{windowOf(item)}</span>
+          <span>{whenText(item)}</span>
         </p>
       </div>
 

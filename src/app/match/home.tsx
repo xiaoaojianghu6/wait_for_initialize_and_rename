@@ -7,6 +7,7 @@
  */
 
 import { storyParagraphs, type Profile } from "@/matching/profile";
+import { PeopleStrip, type PeopleSuggestion } from "./people";
 import { Avatar, Icon, card, label, tag, typeScale } from "./ui";
 
 export const NEW_IDENTITY = "__new__";
@@ -99,15 +100,19 @@ function BlankCard({ onEdit }: { onEdit: () => void }) {
 export function HomeScreen({
   me,
   pending,
+  suggestions,
   onEdit,
   onPublish,
   onResults,
+  onPeople,
 }: {
   me: Profile | null;
   pending: number;
+  suggestions: PeopleSuggestion[];
   onEdit: () => void;
   onPublish: () => void;
   onResults: () => void;
+  onPeople: () => void;
 }) {
   return (
     <div className="px-md pt-md">
@@ -139,6 +144,8 @@ export function HomeScreen({
           )}
         </button>
       </div>
+
+      {me && <PeopleStrip suggestions={suggestions} onOpen={onPeople} />}
     </div>
   );
 }

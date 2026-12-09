@@ -49,6 +49,7 @@ leases:
       - "src/app/api/match/**"
       - "src/app/api/profiles/**"
       - "src/app/api/interests/**"
+      - "src/app/api/people/**"
       - "seed/**"
       - "scripts/renhe/**"
       - "scripts/setup-semantic.mjs"
@@ -57,13 +58,13 @@ leases:
       - "docs/STATUS.md"
       - "product/README.md"
     until: "2026-12-13T23:59:00+08:00"
-    packet_id: "gdc-20261209-007"
+    packet_id: "gdc-20261209-008"
   - id: renhe-tabbar
     holder: william
     paths:
       - "src/components/TabBar.tsx"
     until: "2026-12-13T23:59:00+08:00"
-    packet_id: "gdc-20261209-007"
+    packet_id: "gdc-20261209-008"
   - id: renhe-assets
     holder: william
     paths:
@@ -72,4 +73,4 @@ leases:
       - "public/fonts/**"
       - "public/IMAGE-CREDITS.md"
     until: "2026-12-13T23:59:00+08:00"
-    packet_id: "gdc-20261209-007"
+    packet_id: "gdc-20261209-008"

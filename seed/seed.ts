@@ -1,19 +1,22 @@
 /**
- * 演示用的种子数据：8 张信息卡、17 条条目、2 条对接记录。
+ * 演示用的种子数据：8 张信息卡、21 条条目、2 条对接记录、1 条认识关系。
  *
- * 时间都按「现在 + N 小时」生成，所以哪天跑都不会整批过期。
+ * 时间都按「现在 + N 小时」生成，所以哪天跑都不会整批过期；
+ * 有的条目是「时间都行」，用来演示不卡时间的那条路。
  * 人物和联系方式都是虚构的，只用来演示闭环。
  */
 
 import type { Interest } from "../src/matching/interest";
-import type { Item } from "../src/matching/item";
+import { whenAny, whenSlots, type Item, type TimeSlot } from "../src/matching/item";
 import type { Profile } from "../src/matching/profile";
+import type { Relation } from "../src/matching/relation";
 import type { AreaKey } from "../src/matching/zones";
 
 export type Seed = {
   profiles: Profile[];
   items: Item[];
   interests: Interest[];
+  relations: Relation[];
 };
 
 export type SeedOptions = {
@@ -28,6 +31,19 @@ const HALF_HOUR = 1800_000;
 function at(now: Date, hours: number): string {
   const ms = now.getTime() + hours * HOUR;
   return new Date(Math.ceil(ms / HALF_HOUR) * HALF_HOUR).toISOString();
+}
+
+/** 草稿里的时间：from/to 都空就是「时间都行」 */
+function whenOf(
+  now: Date,
+  from: number | null,
+  to: number | null,
+  also?: Array<{ from: number; to: number }>,
+) {
+  if (from == null || to == null) return whenAny();
+  const slots: TimeSlot[] = [{ start: at(now, from), end: at(now, to) }];
+  for (const extra of also ?? []) slots.push({ start: at(now, extra.from), end: at(now, extra.to) });
+  return whenSlots(slots);
 }
 
 function profile(
@@ -56,9 +72,11 @@ function profile(
   };
 }
 
-type ItemDraft = Omit<Item, "whenStart" | "whenEnd" | "placeId" | "state" | "createdAt"> & {
-  from: number;
-  to: number;
+/** from/to 都是 null 表示「时间都行」；也支持再挂几块时间段 */
+type ItemDraft = Omit<Item, "when" | "placeId" | "state" | "createdAt"> & {
+  from: number | null;
+  to: number | null;
+  also?: Array<{ from: number; to: number }>;
 };
 
 export function buildSeed(now: Date, options: SeedOptions = {}): Seed {
@@ -155,7 +173,7 @@ export function buildSeed(now: Date, options: SeedOptions = {}): Seed {
     },
     {
       id: "it-racket-lend", owner: "p-zhou", scene: "pair", side: "supply", area: "south",
-      placeName: "光谷体育馆", from: 5, to: 10,
+      placeName: "光谷体育馆", from: null, to: null,
       choices: { kind: "借东西" },
       freeform: { description: "体育馆有备用球拍，可以借给来打球的人。", requirements: "用完当晚还" },
       payload: {}, randomOptIn: false,
@@ -279,10 +297,9 @@ export function buildSeed(now: Date, options: SeedOptions = {}): Seed {
     },
   ];
 
-  const items: Item[] = drafts.map(({ from, to, ...rest }) => ({
+  const items: Item[] = drafts.map(({ from, to, also, ...rest }) => ({
     ...rest,
-    whenStart: at(now, from),
-    whenEnd: at(now, to),
+    when: whenOf(now, from, to, also),
     placeId: placeIdOf(rest.placeName),
     state: "open",
     createdAt: created,
@@ -318,5 +335,16 @@ export function buildSeed(now: Date, options: SeedOptions = {}): Seed {
     if (item.id === "it-badminton-join") item.state = "matched";
   }
 
-  return { profiles, items, interests };
+  // 演示「已认识」：小满已经见过默默，不再推荐给他
+  const relations: Relation[] = [
+    {
+      id: "p-xiaoman:p-momo",
+      viewerId: "p-xiaoman",
+      targetId: "p-momo",
+      state: "known",
+      createdAt: at(now, -20),
+    },
+  ];
+
+  return { profiles, items, interests, relations };
 }

@@ -1,5 +1,5 @@
 /**
- * 存储：条目、信息卡、对接申请各一个 JSON 文件，放在 data/。
+ * 存储：条目、信息卡、对接申请、认识关系各一个 JSON 文件，放在 data/。
  *
  * data/ 进 .gitignore：里面有联系方式，不能进仓库。种子在 seed/，
  * `pnpm seed` 把它写进 data/。
@@ -13,12 +13,14 @@ import { JsonStore } from "@/core/store";
 import type { Interest, InterestState } from "./interest";
 import type { Item } from "./item";
 import type { Profile } from "./profile";
+import type { Relation, RelationState } from "./relation";
 
 const dir = process.env.RENHE_DATA_DIR ?? join(process.cwd(), "data");
 
 const items = new JsonStore<Item[]>(join(dir, "items.json"), []);
 const profiles = new JsonStore<Profile[]>(join(dir, "profiles.json"), []);
 const interests = new JsonStore<Interest[]>(join(dir, "interests.json"), []);
+const relations = new JsonStore<Relation[]>(join(dir, "relations.json"), []);
 
 export function listItems(scene?: string): Item[] {
   const all = items.read();
@@ -117,13 +119,51 @@ export function hasOpenInterest(itemA: string, itemB: string): boolean {
     );
 }
 
-/** 把三个文件整体换掉（pnpm seed 用） */
+/* ---------- 认识关系：已经认识 / 不想认识 ---------- */
+
+export function listRelations(viewerId?: string): Relation[] {
+  const all = relations.read();
+  return viewerId ? all.filter((r) => r.viewerId === viewerId) : all;
+}
+
+/** 改成 known / dismissed；state 传 null 表示撤销，恢复推荐 */
+export function setRelation(
+  viewerId: string,
+  targetId: string,
+  state: RelationState | null,
+  now: Date,
+): Relation | null {
+  const all = relations.read();
+  const at = all.findIndex((r) => r.viewerId === viewerId && r.targetId === targetId);
+  if (state === null) {
+    if (at >= 0) {
+      all.splice(at, 1);
+      relations.write(all);
+    }
+    return null;
+  }
+  const next: Relation = {
+    id: `${viewerId}:${targetId}`,
+    viewerId,
+    targetId,
+    state,
+    createdAt: at >= 0 ? all[at].createdAt : now.toISOString(),
+  };
+  if (at >= 0) all[at] = next;
+  else all.push(next);
+  relations.write(all);
+  return next;
+}
+
+/** 把四个文件整体换掉（pnpm seed 用） */
 export function replaceAll(data: {
   items: Item[];
   profiles: Profile[];
   interests: Interest[];
+  relations?: Relation[];
 }): void {
   items.write(data.items);
   profiles.write(data.profiles);
   interests.write(data.interests);
+  relations.write(data.relations ?? []);
 }

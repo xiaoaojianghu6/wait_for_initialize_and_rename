@@ -3,7 +3,7 @@
  * 身份是演示级的：浏览器本地生成一个 id 存 localStorage，每次请求带上。
  */
 
-import type { Item } from "@/matching/item";
+import { slotsOf, type Item, type TimeSlot } from "@/matching/item";
 
 export const VIEWER_KEY = "renhe-profile-id";
 
@@ -58,8 +58,40 @@ export const clock = new Intl.DateTimeFormat("zh-CN", {
   hour12: false,
 });
 
-export function windowOf(item: Item): string {
-  return `${clock.format(new Date(item.whenStart))} 到 ${clock.format(new Date(item.whenEnd))}`;
+/** 一条条目的时间说法：都行，或者把时间段一条条列出来 */
+export function whenText(item: Item): string {
+  const slots = slotsOf(item);
+  if (slots.length === 0) return "时间都行";
+  return slots.map(spanText).join("、");
+}
+
+function spanText(slot: TimeSlot): string {
+  const start = new Date(slot.start);
+  const end = new Date(slot.end);
+  const sameDay = start.toDateString() === end.toDateString();
+  if (sameDay) {
+    return `${clock.format(start)} 到 ${clock.format(end).replace(/^.*?\s/, "")}`;
+  }
+  return `${clock.format(start)} 到 ${clock.format(end)}`;
+}
+
+/** 挑时间段时的短标签：今天下午 / 明天晚上 / 自定义时间 */
+export function slotLabel(slot: TimeSlot): string {
+  const start = new Date(slot.start);
+  const end = new Date(slot.end);
+  const today = new Date();
+  const tomorrow = new Date(today.getTime() + 24 * 3600_000);
+  const day =
+    start.toDateString() === today.toDateString()
+      ? "今天"
+      : start.toDateString() === tomorrow.toDateString()
+        ? "明天"
+        : `${start.getMonth() + 1} 月 ${start.getDate()} 日`;
+  const hour = start.getHours();
+  const part = hour < 12 ? "上午" : hour < 18 ? "下午" : "晚上";
+  const endHour = end.getHours();
+  if (endHour - hour <= 4) return `${day}${part}`;
+  return `${day} ${start.getHours()}:00-${end.getHours()}:00`;
 }
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);

@@ -20,7 +20,7 @@ const iso = (hours: number) => new Date(NOW.getTime() + hours * 3600_000).toISOS
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 function reset() {
-  store.replaceAll({ profiles: [], items: [], interests: [] });
+  store.replaceAll({ profiles: [], items: [], interests: [], relations: [] });
 }
 
 function card(id: string, name: string, over: Record<string, unknown> = {}) {
@@ -38,8 +38,7 @@ function post(owner: string, over: Record<string, unknown> = {}) {
     {
       scene: "pair",
       side: "supply",
-      whenStart: iso(2),
-      whenEnd: iso(6),
+      when: { kind: "slots", slots: [{ start: iso(2), end: iso(6) }] },
       area: "east",
       placeName: "东九教学楼",
       choices: { kind: "失物招领" },
@@ -78,16 +77,30 @@ test("信息卡校验：姓名和联系方式必填，标签须在词表里", ()
   assert.equal(again.createdAt, p.createdAt);
 });
 
-test("发条目：选项须在词表里，类型必填，组队供应侧要填人数上限", () => {
+test("发条目：受控选项须在词表里，种类可以自己写，组队供应侧要填人数上限", () => {
   reset();
   card("p1", "甲");
-  assert.match(refused(post("p1", { choices: { kind: "捡到宝" } })), /词表/);
+  assert.match(refused(post("p1", { choices: { kind: "x".repeat(21) } })), /词表/);
+  assert.ok(post("p1", { choices: { kind: "退课换课" } }).ok, "自己写的种类应该能发");
   assert.match(refused(post("p1", { choices: { nope: "失物招领" } })), /选项字段/);
   assert.match(refused(post("p1", { choices: {} })), /先选类型/);
   assert.match(refused(post("p1", { scene: "group", choices: { kind: "看电影" } })), /人数上限/);
   assert.match(refused(post("p1", { freeform: { nope: "x" } })), /文本字段/);
-  assert.match(refused(post("p1", { whenEnd: iso(1) })), /结束时间/);
+  assert.match(
+    refused(post("p1", { when: { kind: "slots", slots: [{ start: iso(2), end: iso(1) }] } })),
+    /结束时间/,
+  );
+  // 时间段留空等于「时间都行」，不该报错
+  assert.deepEqual(must(post("p1", { when: { kind: "slots", slots: [] } })).when, { kind: "any" });
   assert.match(refused(post("p1", { area: "north" })), /区域/);
+  // 「不确定」是允许的：选了就不在这项上挑
+  assert.ok(
+    post("p1", {
+      scene: "group",
+      choices: { kind: "看电影", commitment: "不确定" },
+      payload: { peopleMax: 3 },
+    }).ok,
+  );
   const item = must(post("p1"));
   assert.equal(item.state, "open");
   assert.equal(item.owner, "p1");
@@ -367,7 +380,7 @@ test("过期：过期条目匹配全部被拦，也不能再拿去申请", async
   reset();
   card("p1", "甲");
   card("p2", "乙");
-  const stale = must(post("p1", { whenStart: iso(-6), whenEnd: iso(-1) }));
+  const stale = must(post("p1", { when: { kind: "slots", slots: [{ start: iso(-6), end: iso(-1) }] } }));
   const theirs = must(post("p2", { side: "demand" }));
 
   const view = must(await service.matchFor("p1", stale.id, NOW, LEXICAL));

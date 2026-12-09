@@ -25,7 +25,11 @@ export type SceneConfig = {
   supplyLabel: string;
   /** 需求侧按钮上的说法 */
   demandLabel: string;
-  /** 选项词表。kind 是种类，种类不同直接硬拦 */
+  /**
+   * 选项词表。kind 是种类，种类不同直接硬拦。
+   * 每个字段都可以出现「不确定」（表示不挑）；kind 另外允许自己填，
+   * 填的词只跟完全一样的种类匹配。
+   */
   vocab: Record<string, string[]>;
   fieldLabels: Record<string, string>;
   /** 除种类以外参与规则打分的选项字段，按顺序最多取两项 */
@@ -68,7 +72,7 @@ const GROUP: SceneConfig = {
   demandLabel: "我想参加",
   vocab: {
     kind: ["看电影", "约饭", "运动", "社团招新", "竞赛组队", "志愿活动", "自习", "其他活动"],
-    commitment: ["一次", "每周一次", "短期", "长期"],
+    commitment: ["一次", "每周一次", "短期", "长期", "不确定"],
   },
   fieldLabels: { kind: "类型", commitment: "投入强度" },
   compareFields: ["commitment"],
@@ -91,8 +95,8 @@ const VENUE: SceneConfig = {
   supplyLabel: "我有场地",
   demandLabel: "我要场地",
   vocab: {
-    kind: ["羽毛球", "篮球", "乒乓球", "教室", "会议室", "自习座位"],
-    capacity: ["1-2人", "3-4人", "5-6人", "7-10人", "10人以上"],
+    kind: ["羽毛球", "篮球", "乒乓球", "教室", "会议室", "自习座位", "其他"],
+    capacity: ["1-2人", "3-4人", "5-6人", "7-10人", "10人以上", "不确定"],
   },
   fieldLabels: { kind: "类型", capacity: "容量" },
   compareFields: ["capacity"],
