@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     major: str(body.major),
     intro: str(body.intro),
     contact: str(body.contact),
+    abilities: body.abilities as Profile["abilities"],
     tags: Array.isArray(body.tags)
       ? body.tags.filter((tag): tag is string => typeof tag === "string")
       : undefined,

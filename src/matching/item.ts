@@ -11,18 +11,20 @@
  */
 
 import { isArea, type AreaKey } from "./zones";
+import type { MatchingSpec } from "./strategy-types";
 
 export type SceneKey = "pair" | "group" | "venue";
 
 export type Side = "supply" | "demand";
 
-export type ItemState = "open" | "matched" | "handed_off" | "expired";
+export type ItemState = "open" | "matched" | "handed_off" | "expired" | "cancelled";
 
 export const STATE_LABEL: Record<ItemState, string> = {
   open: "进行中",
   matched: "已撮合",
   handed_off: "已交接",
   expired: "已过期",
+  cancelled: "已取消",
 };
 
 export const SCENE_KEYS: SceneKey[] = ["pair", "group", "venue"];
@@ -56,6 +58,8 @@ export type Item = {
   /** 发布人的信息卡 id */
   owner: string;
   createdAt: string;
+  /** 缺失表示旧版数据，由策略适配器读取，不从简介推断能力。 */
+  matching?: MatchingSpec;
 };
 
 export type ItemInput = Omit<Item, "id" | "state" | "createdAt">;
@@ -86,7 +90,8 @@ export function validateItem(input: Partial<Item>): string | null {
 }
 
 export function isExpired(item: Item, now: Date): boolean {
-  return new Date(item.whenEnd).getTime() <= now.getTime();
+  const end = new Date(item.whenEnd).getTime();
+  return !Number.isFinite(end) || end <= now.getTime();
 }
 
 /** 时间窗是否有效（未过期且未结束） */

@@ -43,7 +43,7 @@ export function ProfileCard({ me, onEdit }: { me: Profile; onEdit: () => void })
         <div className="mt-md flex items-center gap-xs border-t border-text/10 pt-sm">
           <Icon name="lock" className="h-4 w-4 text-text/40" />
           <p className="min-w-0 flex-1 truncate text-xs text-text/60">
-            {me.contact} · 只在撮合成功后公开
+            {me.contact} · 演示联系方式
           </p>
           <button
             type="button"

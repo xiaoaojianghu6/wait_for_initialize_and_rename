@@ -9,6 +9,7 @@
  */
 
 import type { SceneKey } from "../item";
+import { SCENARIO_TEMPLATES } from "./templates";
 
 export type FreeformField = {
   key: string;
@@ -64,7 +65,7 @@ const GROUP: SceneConfig = {
   supplyLabel: "我拉人",
   demandLabel: "我想参加",
   vocab: {
-    kind: ["看电影", "约饭", "运动", "社团招新", "竞赛组队", "志愿活动", "自习", "其他活动"],
+    kind: SCENARIO_TEMPLATES.filter(t => t.scene === "group").map(t => t.kind),
     commitment: ["一次", "每周一次", "短期", "长期"],
   },
   fieldLabels: { kind: "类型", commitment: "投入强度" },
@@ -106,7 +107,7 @@ const VENUE: SceneConfig = {
 export const SCENES: Record<SceneKey, SceneConfig> = { pair: PAIR, group: GROUP, venue: VENUE };
 
 export function getScene(key: string): SceneConfig | null {
-  return (SCENES as Record<string, SceneConfig | undefined>)[key] ?? null;
+  return Object.hasOwn(SCENES, key) ? (SCENES as Record<string, SceneConfig>)[key] : null;
 }
 
 export function listScenes(): SceneConfig[] {

@@ -3,14 +3,15 @@
 /**
  * 信息结果：两段——「可能合适的人」和「申请」。
  *
- * 只呈现人和条目本身：不给用户看匹配分数、不列被过滤掉的候选、不展示打分过程。
- * 分数和理由仍然由接口返回，留给排查和测试；界面按产品要求不显示。
+ * 呈现条目及计算得到的真实推荐依据，不把内部排序分数当作成功概率。
  */
 
 import { useState } from "react";
 import { INTEREST_STATE_LABEL } from "@/matching/interest";
 import { STATE_LABEL, effectiveState, isLive, type Item } from "@/matching/item";
 import type { SceneConfig } from "@/matching/scenes";
+import type { RelationshipKind } from "@/matching/strategy-types";
+import { tagLabel, SKILL_LEVEL_LABEL } from "@/matching/taxonomy";
 import {
   hasContact,
   type InboxView,
@@ -20,6 +21,7 @@ import {
 } from "@/matching/views";
 import { AREA_LABEL } from "@/matching/zones";
 import { windowOf } from "./client";
+import { MatchingSummary } from "./matching-summary";
 import { Avatar, Empty, Icon, TopBar, card, ghostBtn, hint, note, primaryBtn } from "./ui";
 
 type Segment = "people" | "requests";
@@ -35,18 +37,9 @@ function pairInterest(inbox: InboxView, a: string, b: string): InterestView | nu
   return hits[0] ?? null;
 }
 
-function commonPoints(row: MatchRow, mine: Item, scene: SceneConfig | null): string[] {
-  const out: string[] = [];
-  const area = row.reasons.find((reason) => reason.code === "R_AREA" && reason.delta > 0);
-  if (area) out.push(area.label);
-  const overlap = row.reasons.find((reason) => reason.code === "R_OVERLAP" && reason.delta > 0);
-  if (overlap) out.push("时间对得上");
-  for (const field of scene?.compareFields ?? []) {
-    const value = mine.choices[field];
-    if (value && row.candidate.choices[field] === value) out.push(`${scene?.fieldLabels[field] ?? field}都是${value}`);
-  }
-  return out.slice(0, 3);
-}
+const RELATION_LABEL: Record<RelationshipKind, string> = {
+  exchange: "供需对接", participation: "活动参与", membership: "组织成员关系", team_membership: "项目团队关系",
+};
 
 const sideLabel = (item: Item, scene: SceneConfig | null) =>
   item.side === "supply" ? (scene?.supplyLabel ?? "我有") : (scene?.demandLabel ?? "我要");
@@ -70,7 +63,7 @@ function ItemPicker({
   view: MatchView | null;
   busy: boolean;
   onSelect: (id: string) => void;
-  onState: (id: string, state: "open" | "handed_off") => void;
+  onState: (id: string, state: "open" | "handed_off" | "cancelled") => void;
 }) {
   const now = new Date();
   const active = items.find((item) => item.id === activeId) ?? null;
@@ -113,9 +106,10 @@ function ItemPicker({
           <p className={`mt-xs ${hint}`}>
             {STATE_LABEL[state]}
             {view && view.item.id === active.id && view.slotsLeft !== null
-              ? ` · 还剩 ${view.slotsLeft} 个名额`
+              ? ` · 招募 ${active.payload.peopleMax} 人（不含发布人），已确认 ${view.confirmedCount}，剩余 ${view.slotsLeft}`
               : ""}
           </p>
+          {view && view.item.id === active.id && view.quantityLeft !== null && <p className={`mt-xs ${hint}`}>剩余资源数量：{view.quantityLeft}</p>}
           <div className="mt-xs flex gap-md">
             {(state === "open" || state === "matched") && (
               <button
@@ -127,7 +121,7 @@ function ItemPicker({
                 标记已交接
               </button>
             )}
-            {(state === "matched" || state === "handed_off") && (
+            {(state === "matched" || state === "handed_off") && view?.slotsLeft !== 0 && view?.confirmedCount === 0 && (
               <button
                 type="button"
                 className="text-xs text-primary disabled:opacity-40"
@@ -137,6 +131,7 @@ function ItemPicker({
                 重新开放
               </button>
             )}
+            {(state === "open" || state === "matched") && <button type="button" className="text-xs text-danger disabled:opacity-40" disabled={busy} onClick={() => onState(active.id, "cancelled")}>取消本条及关联参与</button>}
           </div>
         </div>
       )}
@@ -167,9 +162,10 @@ function PersonCard({
 }) {
   const { candidate, profile } = row;
   const link = pairInterest(inbox, mine.id, candidate.id);
-  const ongoing = link && link.state !== "declined" ? link : null;
+  const ongoing = link && (link.state === "pending" || link.state === "accepted") ? link : null;
   const bothRandom = mine.scene === "group" && mine.randomOptIn && candidate.randomOptIn;
-  const points = commonPoints(row, mine, scene);
+  const explanations = row.reasons.filter(reason => reason.source !== "semantic" &&
+    (reason.delta > 0 || ["R_ROLE","R_REQUIRED_SKILLS","R_CAPACITY"].includes(reason.code)));
 
   return (
     <article className={`${card} p-md`}>
@@ -186,16 +182,23 @@ function PersonCard({
         </span>
       </div>
 
-      {points.length > 0 && (
-        <p className="mt-sm text-xs text-primary">共同点：{points.join(" · ")}</p>
-      )}
+      <section className="mt-sm rounded-md bg-primary/5 p-sm">
+        <h3 className="text-xs font-medium text-primary">为什么推荐</h3>
+        <ul className="mt-xs grid gap-xs text-xs text-text/70">{explanations.map(reason => <li key={reason.code}>{reason.detail}</li>)}</ul>
+        {row.matchedRoleId && <p className="mt-xs text-xs text-primary">本次拟对接角色：{tagLabel(row.matchedRoleId)}</p>}
+        {row.matchedTags?.length > 0 && <p className="mt-xs text-xs text-text/70">相关条件：{row.matchedTags.map(tagLabel).join(" · ")}</p>}
+        {row.recommendationStatus === "needs_confirmation" && <p className="mt-xs text-xs text-text/60">部分资料尚缺，需进一步确认。</p>}
+        {row.optionalMismatches?.length > 0 && <ul className="mt-xs grid gap-xs text-xs text-text/60">{row.optionalMismatches.map((message, i) => <li key={i}>{message}</li>)}</ul>}
+      </section>
 
       <p className="mt-sm text-sm">{sideLabel(candidate, scene)}</p>
       <p className={`mt-xs ${hint}`}>
         {areaLabel(candidate)} · {windowOf(candidate)}
       </p>
       {candidate.placeName && <p className={`mt-xs ${hint}`}>{candidate.placeName}</p>}
+      <MatchingSummary item={candidate} />
       {row.slotsLeft !== null && <p className={`mt-xs ${hint}`}>还剩 {row.slotsLeft} 个名额</p>}
+      {row.quantityLeft !== null && <p className={`mt-xs ${hint}`}>剩余资源数量：{row.quantityLeft}</p>}
 
       {Object.entries(candidate.freeform)
         .filter(([, value]) => value)
@@ -218,6 +221,7 @@ function PersonCard({
         </div>
       )}
       {profile.intro && <p className="mt-sm text-xs leading-relaxed text-text/70">{profile.intro}</p>}
+      {profile.abilities?.skills?.length ? <p className="mt-sm text-xs text-text/60">自报能力：{profile.abilities.skills.map(skill => `${tagLabel(skill.id)}（${SKILL_LEVEL_LABEL[skill.level]}）`).join("、")}，未经平台核验。</p> : null}
 
       <p className="mt-sm flex items-center gap-xs text-xs text-text/50">
         <Icon name="lock" className="h-3.5 w-3.5" />
@@ -233,13 +237,13 @@ function PersonCard({
           {ongoing.fromItem.id === mine.id
             ? INTEREST_STATE_LABEL[ongoing.state]
             : "对方已经申请了，等你在「申请」里确认"}
-          {ongoing.via === "random" ? "（随机组队）" : ""}
+          {ongoing.via === "random" ? "（快捷推荐）" : ""}
         </p>
       ) : live ? (
         <div className="mt-sm grid gap-xs">
           {link && (
             <p className="text-xs text-text/60">
-              {link.fromItem.id === mine.id ? "对方上次婉拒了，可以再申请一次。" : "你上次婉拒过对方。"}
+              上一次申请已结束，可以重新申请。
             </p>
           )}
           <button
@@ -257,7 +261,7 @@ function PersonCard({
               disabled={busy}
               onClick={() => onRandom(mine.id)}
             >
-              直接组队（双方都同意随机）
+              帮我推荐一位并申请
             </button>
           )}
         </div>
@@ -273,11 +277,13 @@ function RequestRow({
   incoming,
   busy,
   onDecide,
+  onWithdraw,
 }: {
   interest: InterestView;
   incoming: boolean;
   busy: boolean;
   onDecide: (id: string, decision: "accepted" | "declined") => void;
+  onWithdraw: (id: string) => void;
 }) {
   const other = incoming ? interest.fromProfile : interest.toProfile;
   const theirs = incoming ? interest.fromItem : interest.toItem;
@@ -295,13 +301,15 @@ function RequestRow({
         </div>
         <span className="shrink-0 text-xs text-text/60">
           {INTEREST_STATE_LABEL[interest.state]}
-          {interest.via === "random" ? " · 随机组队" : ""}
+          {interest.via === "random" ? " · 快捷推荐" : ""}
         </span>
       </div>
 
       <p className={`mt-sm ${hint}`}>
         你的「{mine.choices.kind}」对 TA 的「{theirs.choices.kind}」 · {windowOf(theirs)}
       </p>
+      <MatchingSummary item={theirs} />
+      <p className="mt-xs text-xs text-text/60">{RELATION_LABEL[interest.relationship]}{interest.matchedRoleId ? ` · 角色：${tagLabel(interest.matchedRoleId)}` : ""}</p>
 
       {interest.state === "accepted" && (
         <div className="mt-sm grid gap-xs rounded-md bg-primary/5 px-sm py-sm text-xs">
@@ -336,6 +344,11 @@ function RequestRow({
           </button>
         </div>
       )}
+      {((!incoming && interest.state === "pending") || interest.state === "accepted") && (
+        <button type="button" className="mt-sm text-xs text-primary disabled:opacity-40" disabled={busy} onClick={() => onWithdraw(interest.id)}>
+          {interest.state === "pending" ? "撤销申请" : interest.relationship === "exchange" ? "取消此次对接" : "退出此次参与或成员关系"}
+        </button>
+      )}
     </li>
   );
 }
@@ -354,6 +367,7 @@ export function ResultsScreen({
   onApply,
   onRandom,
   onDecide,
+  onWithdraw,
   onState,
   onPublish,
   onBack,
@@ -369,7 +383,8 @@ export function ResultsScreen({
   onApply: (fromItemId: string, toItemId: string) => void;
   onRandom: (itemId: string) => void;
   onDecide: (id: string, decision: "accepted" | "declined") => void;
-  onState: (id: string, state: "open" | "handed_off") => void;
+  onWithdraw: (id: string) => void;
+  onState: (id: string, state: "open" | "handed_off" | "cancelled") => void;
   onPublish: () => void;
   onBack: () => void;
 }) {
@@ -434,7 +449,7 @@ export function ResultsScreen({
                   onState={onState}
                 />
 
-                {loading ? (
+                {loading && (!view || view.item.id !== activeId) ? (
                   <p className="py-lg text-center text-sm text-text/60">正在找人…</p>
                 ) : !view || view.item.id !== activeId ? (
                   <p className="py-lg text-center text-sm text-text/60">选一条自己的条目。</p>
@@ -442,6 +457,8 @@ export function ResultsScreen({
                   <div className="mt-md">
                     <Empty title="这条已经过期" detail="不会再匹配新的人。重新发一条吧。" />
                   </div>
+                ) : !live ? (
+                  <div className="mt-md"><Empty title="这条已停止匹配" detail="满员、结束或取消的条目不再推荐新的人。已确认的参与可在申请页查看。" /></div>
                 ) : people.length === 0 ? (
                   <div className="mt-md">
                     <Empty
@@ -473,7 +490,7 @@ export function ResultsScreen({
                 )}
 
                 <p className="mt-md text-center text-xs text-text/40">
-                  找人依据是你填的选项和文字的词面相似，不是语义理解。
+                  推荐优先检查场景、时间、名额与明确条件；文字只作辅助。能力资料为用户自报，申请仍需对方确认。
                 </p>
               </>
             )}
@@ -497,6 +514,7 @@ export function ResultsScreen({
                         incoming
                         busy={busy}
                         onDecide={onDecide}
+                        onWithdraw={onWithdraw}
                       />
                     ))}
                     {pending.length === 0 && <li className="text-sm text-text/60">暂时没有。</li>}
@@ -513,6 +531,7 @@ export function ResultsScreen({
                         incoming={false}
                         busy={busy}
                         onDecide={onDecide}
+                        onWithdraw={onWithdraw}
                       />
                     ))}
                     {inbox.outgoing.length === 0 && <li className="text-sm text-text/60">暂时没有。</li>}
@@ -530,6 +549,7 @@ export function ResultsScreen({
                           incoming
                           busy={busy}
                           onDecide={onDecide}
+                          onWithdraw={onWithdraw}
                         />
                       ))}
                     </ul>

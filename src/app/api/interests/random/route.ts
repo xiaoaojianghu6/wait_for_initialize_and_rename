@@ -4,7 +4,7 @@ import { badRequest, readJson, send, str, viewerOf } from "../../_renhe";
 
 /**
  * POST { itemId }：给我这条勾了随机组队的条目配队友。
- * 对方也勾了才配，直接撮合成功并互相公开联系方式，没有确认环节。
+ * 对方也勾了才推荐，仅创建 pending；仍需接收方确认，联系方式不会提前公开。
  */
 export async function POST(request: Request) {
   const viewer = viewerOf(request);

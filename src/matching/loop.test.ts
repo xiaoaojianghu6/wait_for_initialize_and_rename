@@ -226,7 +226,7 @@ test("人数上限：两个名额收满后条目已撮合，第三个人被拒�
   assert.match(refused(service.createInterest("c", jc.id, host.id, LATER)), /名额已满/);
 });
 
-test("随机组队：双方都勾了才配，直接撮合成功并占名额", async () => {
+test("快捷推荐：双方都勾了才推荐，pending等待人工确认后占名额", async () => {
   reset();
   card("p1", "甲", { intro: "喜欢看电影" });
   card("p2", "乙", { intro: "喜欢看电影" });
@@ -274,10 +274,12 @@ test("随机组队：双方都勾了才配，直接撮合成功并占名额", as
 
   // 需求侧也能发起配对；同一对不会重复配
   const paired = must(await service.randomPair("p2", theirs.id, NOW, LEXICAL));
-  assert.equal(paired.state, "accepted");
+  assert.equal(paired.state, "pending");
   assert.equal(paired.via, "random");
   assert.equal(paired.toItem.id, mine.id, "取分数最高的那个，不是分数低的");
-  assert.equal("contact" in paired.toProfile, true, "随机组队直接公开联系方式");
+  assert.equal("contact" in paired.toProfile, false, "快捷推荐不能提前公开联系方式");
+  assert.equal(store.acceptedCount(mine.id), 0, "待确认不占名额");
+  must(service.decideInterest("p1", paired.id, "accepted", LATER));
   assert.equal(store.acceptedCount(mine.id), 1, "发起方也算一个名额");
   assert.equal(store.getItem(mine.id)!.state, "open", "4 人上限用了 1 个，还在进行中");
   assert.equal(store.getItem(theirs.id)!.state, "matched");
@@ -285,6 +287,8 @@ test("随机组队：双方都勾了才配，直接撮合成功并占名额", as
 
   const next = must(await service.randomPair("p1", mine.id, NOW, LEXICAL));
   assert.equal(next.toItem.id, weak.id, "配过的不再配，轮到下一个");
+  assert.equal(next.state, "pending");
+  must(service.decideInterest("p3", next.id, "accepted", LATER));
   assert.equal(store.acceptedCount(mine.id), 2);
   assert.equal(store.getItem(mine.id)!.state, "open", "4 人上限用了 2 个，还在进行中");
 });
@@ -314,7 +318,7 @@ test("随机组队：没有合适的对象就说清原因，不硬凑", async ()
   );
   assert.match(refused(await service.randomPair("p1", mine.id, NOW, LEXICAL)), /没有合适的随机队友/);
 
-  // 勾了但文本毫不相干，分数低于门槛
+  // 勾了但违反明确的同区限制，不能因文本或兴趣相似而绕过。
   reset();
   card("p1", "甲", { intro: "" });
   card("p2", "乙", { intro: "" });
@@ -323,6 +327,7 @@ test("随机组队：没有合适的对象就说清原因，不硬凑", async ()
       scene: "group",
       area: "east",
       choices: { kind: "自习", commitment: "长期" },
+      matching: { version: 2, scenarioId: "study", strategy: "shared_intent", willingness: "interested", sameAreaOnly: true },
       freeform: { description: "每天早上七点图书馆占座" },
       payload: { peopleMax: 4 },
       randomOptIn: true,
@@ -354,11 +359,14 @@ test("状态流转：发布人可以标记已交接、重新开放；过期不�
   const handed = must(service.changeItemState("p1", mine.id, "handed_off", LATER));
   assert.equal(handed.state, "handed_off");
   assert.match(refused(service.changeItemState("p1", mine.id, "handed_off", LATER)), /已经是已交接/);
+  assert.match(refused(service.changeItemState("p1", mine.id, "open", LATER)), /占满名额/);
+  must(service.withdrawInterest("p1", applied.id, LATER));
   const reopened = must(service.changeItemState("p1", mine.id, "open", LATER));
   assert.equal(reopened.state, "open");
   assert.match(refused(service.changeItemState("p1", mine.id, "open", LATER)), /已经是进行中/);
 
-  // theirs 已撮合；时间过了之后不能重新开放
+  // 退出后对方条目恢复开放；先结束，再验证过期不可重开。
+  must(service.changeItemState("p2", theirs.id, "handed_off", LATER));
   const late = new Date(NOW.getTime() + 7 * 3600_000);
   assert.match(refused(service.changeItemState("p2", theirs.id, "open", late)), /时间已过/);
 });
