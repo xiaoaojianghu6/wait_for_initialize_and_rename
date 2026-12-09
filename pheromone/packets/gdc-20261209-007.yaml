@@ -1,0 +1,161 @@
+# 人和信息卡排版修正包：接替 006（分项内容、图片、字体全部沿用，本包只改信息卡的排版方式）。
+# 006 的「六个分项带小标题」在本包被改写：自我介绍改成一段自由排版的文字。
+packet_id: "gdc-20261209-007"
+schema_version: "1.1"
+status: "active"
+created_at: "2026-12-09T14:05:00+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "dsh"
+supersedes: "gdc-20261209-006"
+
+goal: "信息卡排版改两处：名字不再压在背景图上，深色封面也不会看不清；自我介绍改成一段自由排版的文字，去掉六个小标题分项，写几段、怎么分段由本人决定。"
+
+decision:
+  what: "首屏信息卡里只有头像压住背景墙（-mt-10，ring-4 白圈），名字、年级专业、兴趣标签、自我介绍全部落在白底上，名字与背景图底边至少隔一行。自我介绍收敛成一个字段 story（最多 800 字，保留换行，空行就是分段），界面用 whitespace-pre-line 原样呈现，不再拆成背景 / 在做什么 / 硬件 / 软件 / 爱好 / 想找六个带标签的项；编辑页只有一个文本框，提示「空行分段，界面不会替你加小标题」。候选卡里组队场景露自我介绍最多 4 行，失物招领和场地转让仍然不放。语义匹配文本改成条目自由文本加 story。八张种子卡改写成分段叙述，信息量不变（出身、在做什么、手里的家伙、玩什么、想找什么），但都用行文写，不出现小标题。"
+  why: "william 原话：每个名片上的名字和背景图片重叠了，导致比如黑色跟黑色重叠时，名字看不清；关于下面的自我介绍部分，不要去分那么多区域，不要有像「我想」「我要」「我现在在做什么」这种标题式的内容；主要就是按照自由排版就可以了，这样会有自由度，不要做成引导式或者带标题的文章。虽然带标题可能会更有引导性，但很多时候人自己进行分段、分行，是不是更有自由度嘛；没有必要去搞小标题，那很明显就不符合常规的设计。两个改动都按他的原话做：名字彻底离开图片区域，自我介绍收成一个自由文本框，界面只负责原样呈现分段。"
+
+assumptions:
+  - id: "A1"
+    claim: "自由排版的自我介绍比六个小标题更像真人写的，也更愿意写。"
+    status: "believed"
+  - id: "A2"
+    claim: "800 字上限配合空行分段，够写清背景又不会把首屏撑爆。"
+    status: "believed"
+  - id: "A3"
+    claim: "名字移到白底、只让头像压背景墙，任何封面图都不会影响文字可读性。"
+    status: "believed"
+  - id: "A4"
+    claim: "去掉分项后，候选卡上的信息量仍然够判断要不要对接。"
+    status: "believed"
+  - id: "A5"
+    claim: "旧数据（只有 intro / about，没有 story）读取时按空处理，不会报错。"
+    status: "believed"
+  - id: "A6"
+    claim: "界面仍不显示匹配分数、逐条理由和被拦候选。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "给文字加半透明蒙层或阴影来保证在封面上的可读性"
+    why_rejected: "william 要的是设计上解决，不是给文字加补丁；把名字移出图片区域最干净。"
+  - option: "保留六个分项，只是不显示小标题"
+    why_rejected: "分项字段本身就在暗示用户按模板写；改成一个自由文本框才是真自由。"
+  - option: "自我介绍里支持 Markdown 加粗和小标题"
+    why_rejected: "会把信息卡变成简历；纯文本加空行分段已经够表达。"
+  - option: "候选卡也放完整自我介绍"
+    why_rejected: "候选列表会被文字淹没，最多 4 行给个印象，点进去才看全文（后续做详情页时）。"
+  - option: "把名字放在封面右上角并加描边"
+    why_rejected: "封面深浅不一，描边在不同底色上都不稳；白底最稳。"
+
+evidence:
+  files:
+    - path: "src/matching/profile.ts"
+      role: "exists"
+      note: "Profile 去掉 intro / about，改成 story；storyText、storyParagraphs、校验上限 800"
+    - path: "src/matching/engine.ts"
+      role: "exists"
+      note: "语义匹配文本用 storyText(profile)"
+    - path: "src/matching/service.ts"
+      role: "exists"
+      note: "saveProfile 归一化 story（统一换行、trim）"
+    - path: "src/app/api/profiles/route.ts"
+      role: "exists"
+      note: "POST 收 story，去掉 about"
+    - path: "src/app/match/home.tsx"
+      role: "exists"
+      note: "名字与标签移到白底，只有头像压背景墙；自我介绍按空行分段呈现"
+    - path: "src/app/match/edit.tsx"
+      role: "exists"
+      note: "一个自我介绍文本框，提示空行分段、不加小标题"
+    - path: "src/app/match/cards.tsx"
+      role: "exists"
+      note: "Story 组件替代 AboutList；候选卡最多 4 行"
+    - path: "seed/seed.ts"
+      role: "exists"
+      note: "八张种子卡改写成分段叙述，不出现小标题"
+    - path: "src/matching/golden.test.ts"
+      role: "exists"
+      note: "三个快照按新文本更新（丢伞 26、看电影 31 / 15、球场 29），排序与拦截不变"
+    - path: "docs/STATUS.md"
+      role: "exists"
+      note: "匹配页说明改写自我介绍与名字位置"
+  commits: []
+  prs: []
+
+progress:
+  done:
+    - "数据模型去掉 intro / about，改成 story 单字段，上限 800 字，保留换行"
+    - "首屏信息卡重排：只有头像压背景墙，名字等文字落到白底"
+    - "编辑页合成一个文本框；候选卡改用 Story 组件，最多 4 行"
+    - "八张种子卡改写成分段叙述，信息量与之前一致"
+    - "golden 快照更新；pnpm typecheck 通过，pnpm test 144 项全过"
+    - "3001 上跑页面断言 23 项全过，控制台无报错"
+  not_done:
+    - "docs/STATUS.md 已经改了，看板与蓝图待补"
+    - "提交推送并合进 feat/mvp-map，让 3000 看到"
+
+known_mismatches:
+  - "006 的六个分项（背景 / 在做什么 / 硬件 / 软件 / 爱好 / 想找）不再存在；同样的信息现在写在故事里。"
+  - "语义分又一次变化：丢雨伞 12、看电影 11 / 11、球场 9。总分与排序仍不变。"
+  - "候选卡的自我介绍是 4 行截断，全文只在首屏自己的信息卡里；详情页还没做。"
+
+risks:
+  - "自由文本框没有引导，可能有人只写一行；种子数据写足了，真实用户要靠文案提示。"
+  - "story 上限 800 字，长故事在首屏会把 Match / Message 入口挤到折叠线以下。"
+  - "旧数据里的 intro / about 不再显示；本轮直接重新 seed，没有写迁移脚本。"
+  - "另一个窗口的 3000 服务要等本包合进 feat/mvp-map 并拉取后才看到。"
+
+next_agent:
+  must_read:
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/packets/gdc-20261209-007.yaml"
+    - "pheromone/leases.yaml"
+    - "src/app/match/home.tsx"
+    - "src/matching/profile.ts"
+    - "law/UPLOAD.md"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "自我介绍只剩一个自由字段 story。"
+      check:
+        kind: "contains"
+        path: "src/matching/profile.ts"
+        pattern: "story: string"
+    - assumption_id: "A2"
+      how: "界面里不再有分项列表组件。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "ABOUT_FIELDS|AboutList|aboutEntries"
+    - assumption_id: "A3"
+      how: "首屏不再用「头像和名字同排压在封面上」的旧排版。"
+      check:
+        kind: "absent"
+        path: "src/app/match/home.tsx"
+        pattern: "-mt-10 flex items-end gap-sm"
+    - assumption_id: "A4"
+      how: "编辑页明确写了空行分段、不加小标题。"
+      check:
+        kind: "contains"
+        path: "src/app/match/edit.tsx"
+        pattern: "空行分段"
+    - assumption_id: "A5"
+      how: "读取 story 时容忍缺失。"
+      check:
+        kind: "contains"
+        path: "src/matching/profile.ts"
+        pattern: "profile.story \\?\\?"
+    - assumption_id: "A6"
+      how: "界面代码不应引用分数、被拦字段和拦截字样。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "\\.score|blockedBy|被拦|拦截"
+    - assumption_id: "A6"
+      how: "界面里不出现六位十六进制色值。"
+      check:
+        kind: "absent"
+        path: "src/app/match"
+        pattern: "#[0-9a-fA-F]{6}"
+
+notes_for_humans: "人和信息卡排版修正包，接替 006。PR 目标分支 feat/mvp-map。端口：两个工作区合成一个服务，默认 3000；人和窗口自测用 3001。"

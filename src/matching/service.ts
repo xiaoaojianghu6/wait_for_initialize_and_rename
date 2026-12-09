@@ -16,7 +16,7 @@ import {
   type ItemInput,
   type ItemState,
 } from "./item";
-import { ABOUT_FIELDS, publicProfile, validateProfile, type AboutKey, type Profile, type PublicProfile } from "./profile";
+import { publicProfile, validateProfile, type Profile, type PublicProfile } from "./profile";
 import { getScene, type SceneConfig } from "./scenes";
 import type { SemanticProvider } from "./semantic";
 import * as store from "./store";
@@ -55,19 +55,13 @@ export function profileFor(viewerId: string, target: Profile): Profile | PublicP
 export function saveProfile(input: Partial<Profile>, now: Date): Result<Profile> {
   const id = input.id?.trim() || newId("p");
   const old = store.getProfile(id);
-  const about: Partial<Record<AboutKey, string>> = {};
-  for (const field of ABOUT_FIELDS) {
-    const value = (input.about ?? old?.about)?.[field.key]?.trim();
-    if (value) about[field.key] = value;
-  }
   const profile: Profile = {
     id,
     name: (input.name ?? old?.name ?? "").trim(),
     grade: input.grade ?? old?.grade ?? "",
     gender: input.gender ?? old?.gender ?? "",
     major: (input.major ?? old?.major ?? "").trim(),
-    intro: (input.intro ?? old?.intro ?? "").trim(),
-    about,
+    story: (input.story ?? old?.story ?? "").replace(/\r\n/g, "\n").trim(),
     tags: input.tags ?? old?.tags ?? [],
     avatar: input.avatar !== undefined ? input.avatar : (old?.avatar ?? null),
     cover: input.cover !== undefined ? input.cover : (old?.cover ?? null),
@@ -175,8 +169,7 @@ const GONE: Profile = {
   grade: "",
   gender: "",
   major: "",
-  intro: "",
-  about: {},
+  story: "",
   tags: [],
   avatar: null,
   cover: null,

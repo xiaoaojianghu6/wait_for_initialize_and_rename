@@ -25,7 +25,7 @@ function reset() {
 
 function card(id: string, name: string, over: Record<string, unknown> = {}) {
   const saved = service.saveProfile(
-    { id, name, grade: "大三", major: "计算机", intro: "", tags: [], contact: `微信 ${id}`, ...over },
+    { id, name, grade: "大三", major: "计算机", story: "", tags: [], contact: `微信 ${id}`, ...over },
     NOW,
   );
   assert.ok(saved.ok, `建信息卡失败：${!saved.ok && saved.error}`);
@@ -97,8 +97,8 @@ test("发条目：选项须在词表里，类型必填，组队供应侧要填�
 
 test("匹配：只能看自己的条目；结果带理由；没撮合成功看不到联系方式", async () => {
   reset();
-  card("p1", "甲", { intro: "爱打羽毛球" });
-  card("p2", "乙", { intro: "丢了一把伞" });
+  card("p1", "甲", { story: "爱打羽毛球" });
+  card("p2", "乙", { story: "丢了一把伞" });
   const mine = must(post("p1"));
   const theirs = must(post("p2", { side: "demand", freeform: { description: "在东九楼丢了一把黑色雨伞" } }));
   const other = must(post("p2", { side: "demand", choices: { kind: "代取快递" } }));
@@ -228,8 +228,8 @@ test("人数上限：两个名额收满后条目已撮合，第三个人被拒�
 
 test("随机组队：双方都勾了才配，直接撮合成功并占名额", async () => {
   reset();
-  card("p1", "甲", { intro: "喜欢看电影" });
-  card("p2", "乙", { intro: "喜欢看电影" });
+  card("p1", "甲", { story: "喜欢看电影" });
+  card("p2", "乙", { story: "喜欢看电影" });
   const mine = must(
     post("p1", {
       scene: "group",
@@ -259,7 +259,7 @@ test("随机组队：双方都勾了才配，直接撮合成功并占名额", as
   );
   const plain = must(post("p1", { scene: "group", choices: { kind: "约饭" }, payload: { peopleMax: 2 } }));
   // 同样勾了随机组队，但文本写得笼统，分数比 theirs 低
-  card("p3", "丙", { intro: "" });
+  card("p3", "丙", { story: "" });
   const weak = must(
     post("p3", {
       scene: "group",
@@ -291,8 +291,8 @@ test("随机组队：双方都勾了才配，直接撮合成功并占名额", as
 
 test("随机组队：没有合适的对象就说清原因，不硬凑", async () => {
   reset();
-  card("p1", "甲", { intro: "喜欢看电影" });
-  card("p2", "乙", { intro: "喜欢自习" });
+  card("p1", "甲", { story: "喜欢看电影" });
+  card("p2", "乙", { story: "喜欢自习" });
   const mine = must(
     post("p1", {
       scene: "group",
@@ -316,8 +316,8 @@ test("随机组队：没有合适的对象就说清原因，不硬凑", async ()
 
   // 勾了但文本毫不相干，分数低于门槛
   reset();
-  card("p1", "甲", { intro: "" });
-  card("p2", "乙", { intro: "" });
+  card("p1", "甲", { story: "" });
+  card("p2", "乙", { story: "" });
   const m2 = must(
     post("p1", {
       scene: "group",
