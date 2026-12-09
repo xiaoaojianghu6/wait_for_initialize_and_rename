@@ -35,7 +35,7 @@ export default function TabBar() {
             <Link
               key={t.href}
               href={t.href}
-              className={`flex flex-1 flex-col items-center justify-center gap-xs text-xs leading-4 tracking-[0.02em] transition-colors ${
+              className={`flex flex-1 flex-col items-center justify-center gap-xs font-label text-xs font-semibold uppercase leading-4 tracking-[0.08em] transition-colors ${
                 on ? "text-primary" : "text-text/50"
               }`}
             >
