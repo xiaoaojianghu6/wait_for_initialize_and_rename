@@ -27,6 +27,7 @@ import { cutRegion, type LngLat } from "@/map/dev/cut";
 import { LABEL_MIN_ZOOM, LABEL_STEPS, tierIndexForZoom, type LabelTier } from "@/map/labels";
 import { eventStatus, formatEventTime, statusRank, TIME_KIND_LABEL } from "@/map/events/status";
 import type { EventItem } from "@/map/events/types";
+import type { Note, PlaceHeat } from "@/map/notes/aggregate";
 import {
   loadMyCar,
   saveMyCar,
@@ -198,6 +199,12 @@ export default function MapView() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [showEvents, setShowEvents] = useState(false);
   const [evSel, setEvSel] = useState<EventItem | null>(null);
+  // 地点留言的热度与正在编辑的那条
+  const [heat, setHeat] = useState<PlaceHeat[]>([]);
+  const [noteSel, setNoteSel] = useState<PlaceHeat | null>(null);
+  const [noteText, setNoteText] = useState("");
+  const [noteAuthor, setNoteAuthor] = useState("");
+  const [noteMsg, setNoteMsg] = useState<string | null>(null);
   const [formSel, setFormSel] = useState<string | null>(null);
   const [formMsg, setFormMsg] = useState<string | null>(null);
   const [formUnnamed, setFormUnnamed] = useState(false);
@@ -323,6 +330,58 @@ export default function MapView() {
           }),
         );
 
+        // 地点留言的热度：人多的地方才有光圈，热门一个地点只有一圈
+        m.addSource("notes", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        m.addLayer({
+          id: "notes-heat",
+          type: "circle",
+          source: "notes",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["get", "voices"], 1, 14, 6, 34],
+            "circle-color": [
+              "case",
+              ["get", "hot"], colors.hot_flame,
+              colors.primary,
+            ] as never,
+            "circle-opacity": [
+              "case",
+              ["get", "hot"], 0.28,
+              0.16,
+            ] as never,
+            "circle-blur": 0.6,
+          },
+        });
+        m.addLayer({
+          id: "notes-label",
+          type: "symbol",
+          source: "notes",
+          layout: {
+            "text-field": [
+              "case",
+              ["get", "hot"],
+              ["concat", "热 ", ["to-string", ["get", "voices"]], " 人说"],
+              ["concat", ["to-string", ["get", "count"]], " 条"],
+            ] as never,
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 10,
+            "text-offset": [0, 1.6],
+            "text-anchor": "top",
+            "text-allow-overlap": false,
+          },
+          paint: {
+            "text-color": [
+              "case",
+              ["get", "hot"], colors.hot_flame,
+              colors.text,
+            ] as never,
+            "text-halo-color": colors.primary_fg,
+            "text-halo-width": 1.6,
+          },
+        });
+
         m.addSource("annotations", {
           type: "geojson",
           data: { type: "FeatureCollection", features: [] },
@@ -386,6 +445,7 @@ export default function MapView() {
                           "ways-ride", "ways-foot",
                           "pois-circle", "pois-label", "groups-label",
                           "events-halo", "events-circle", "events-label",
+                          "notes-heat", "notes-label",
                           "annotations-circle", "annotations-label"]) {
           if (m.getLayer(id)) m.moveLayer(id);
         }
@@ -589,6 +649,18 @@ export default function MapView() {
         setEvSel(found);
         setCard(null);
         return;
+      }
+      const heatHits = m.queryRenderedFeatures(ev.point, { layers: ["notes-heat"] });
+      if (heatHits.length) {
+        const id = Number(heatHits[0].properties?.placeId);
+        const hit = heat.find((h) => h.placeId === id);
+        if (hit) {
+          setNoteSel(hit);
+          setCard(null);
+          setEvSel(null);
+          setNoteMsg(null);
+          return;
+        }
       }
       if (annotating) {
         setDraft({ lng, lat });
@@ -958,6 +1030,8 @@ export default function MapView() {
       try {
         const data = (await fetch("/api/events").then((r) => r.json())) as { events?: EventItem[] };
         if (alive) setEvents(data.events ?? []);
+        const n = (await fetch("/api/notes").then((r) => r.json())) as { heat?: PlaceHeat[] };
+        if (alive) setHeat(n.heat ?? []);
       } catch {
         if (alive) setEvents([]);
       }
@@ -966,6 +1040,20 @@ export default function MapView() {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    const src = map.current?.getSource("notes") as maplibregl.GeoJSONSource | undefined;
+    if (!src) return;
+    src.setData({
+      type: "FeatureCollection",
+      features: heat.map((h) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: [h.lng, h.lat] },
+        properties: { placeId: h.placeId, voices: h.voices, count: h.count, hot: h.hot },
+      })),
+    });
+  }, [heat, mapReady]);
 
   useEffect(() => {
     if (!devForm) return;
@@ -2945,6 +3033,81 @@ export default function MapView() {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* 地点留言卡：热度按「不同的人」算，一个人刷十条不算热 */}
+      {noteSel && (
+        <div className={`absolute inset-x-md top-32 z-40 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10 ${CARD_SCROLL}`}>
+          <div className="flex items-start gap-sm">
+            <span className="mt-1 h-3 w-3 shrink-0 rounded-full"
+              style={{ background: noteSel.hot ? colors.hot_flame : colors.primary }} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-text">{noteSel.placeName}</p>
+              <p className="text-xs text-text/50">
+                {noteSel.count} 条留言 · {noteSel.voices} 个人说过
+                {noteSel.hot ? " · 热门" : ""}
+              </p>
+              {noteSel.tags.length > 0 && (
+                <p className="mt-xs flex flex-wrap gap-xs">
+                  {noteSel.tags.map((t) => (
+                    <span key={t} className="rounded-full bg-text/5 px-sm py-[2px] text-[11px] text-text/60">{t}</span>
+                  ))}
+                </p>
+              )}
+              <p className="mt-xs text-xs text-text/70">最近：「{noteSel.latest}」</p>
+            </div>
+            <button onClick={() => setNoteSel(null)} aria-label="关闭" className="text-text/40">×</button>
+          </div>
+          <div className="mt-md flex gap-sm">
+            <input
+              value={noteAuthor}
+              onChange={(e) => setNoteAuthor(e.target.value)}
+              placeholder="你的名字（可不填）"
+              className="w-28 shrink-0 rounded-md border border-text/15 px-sm py-xs text-xs"
+            />
+            <input
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              placeholder="贴一句：这里怎么样"
+              maxLength={80}
+              className="min-w-0 flex-1 rounded-md border border-text/15 px-sm py-xs text-xs"
+            />
+            <button
+              onClick={async () => {
+                if (!noteText.trim()) {
+                  setNoteMsg("写一句再说");
+                  return;
+                }
+                const r = await fetch("/api/notes", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    placeId: noteSel.placeId,
+                    placeName: noteSel.placeName,
+                    lng: noteSel.lng,
+                    lat: noteSel.lat,
+                    text: noteText,
+                    author: noteAuthor,
+                  }),
+                });
+                if (!r.ok) {
+                  setNoteMsg("没贴上，再试一次");
+                  return;
+                }
+                const data = (await r.json()) as { heat?: PlaceHeat[] };
+                setHeat(data.heat ?? []);
+                const mine = (data.heat ?? []).find((h) => h.placeId === noteSel.placeId);
+                if (mine) setNoteSel(mine);
+                setNoteText("");
+                setNoteMsg("贴上了");
+              }}
+              className="shrink-0 rounded-md bg-primary px-md py-xs text-xs text-primary-fg"
+            >
+              贴一句
+            </button>
+          </div>
+          {noteMsg && <p className="mt-xs text-[11px] text-text/40">{noteMsg}</p>}
         </div>
       )}
 
