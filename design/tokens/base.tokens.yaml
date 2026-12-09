@@ -22,8 +22,10 @@ color:
   cat_canteen_line: "#C36F3C"
   cat_public: "#BFEEEB"
   cat_public_line: "#459794"
-  cat_staff: "#F9D4D3"
-  cat_staff_line: "#B07D7A"
+  # 教职工住宅：最不该抢眼的一类。用中性灰，排在有名字的六类之后、
+  # 只比「其他」略深（只靠描边定型），别用红色——那是危险/活动的语汇。
+  cat_staff: "#E6E3DE"
+  cat_staff_line: "#8A857D"
   cat_other: "#FFFFFF"
   cat_other_line: "#A7ADB6"
   # 生活点：中饱和小圆 + 白环。比建筑显眼、比活动克制。
