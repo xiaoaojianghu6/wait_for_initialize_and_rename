@@ -197,6 +197,60 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
     ],
   },
   {
+    id: "bus",
+    label: "校车线路",
+    group: "campus",
+    // 默认不画：只有出行方式切到「校车」时才亮出来，平时地铁般的线条是噪音
+    defaultVisible: false,
+    dataUrl: "/api/bus",
+    layers: [
+      {
+        id: "bus-line",
+        type: "line",
+        source: "bus",
+        filter: ["==", ["geometry-type"], "LineString"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": ["coalesce", ["get", "color"], colors.primary] as never,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 2, 17, 4, 19, 6],
+          "line-opacity": 0.85,
+        },
+      },
+      {
+        id: "bus-stop",
+        type: "circle",
+        source: "bus",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 3, 17, 5, 19, 7],
+          "circle-color": colors.primary_fg,
+          "circle-stroke-color": colors.text,
+          "circle-stroke-width": 1.5,
+        },
+      },
+      {
+        id: "bus-stop-label",
+        type: "symbol",
+        source: "bus",
+        minzoom: 15,
+        filter: ["==", ["geometry-type"], "Point"],
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": 11,
+          "text-offset": [0, 1.2],
+          "text-anchor": "top",
+          "text-allow-overlap": false,
+        },
+        paint: {
+          "text-color": colors.text,
+          "text-halo-color": colors.surface,
+          "text-halo-width": 1.4,
+        },
+      },
+    ],
+  },
+  {
     id: "pois",
     label: "生活点（充电/快递/校车/打印）",
     group: "campus",

@@ -129,7 +129,9 @@ export default function MapView() {
   // 分类筛选：点图例里的某一类，只看这类建筑；再点取消
   const [catFilter, setCatFilter] = useState<Category | null>(null);
   // 点建筑弹出的信息卡
+  const [cardTab, setCardTab] = useState<"info" | "events" | "notes">("info");
   const [card, setCard] = useState<{
+    id?: string | number;
     name: string; category: string; lng: number; lat: number;
     tags?: Record<string, string>; note?: string; source?: string;
   } | null>(null);
@@ -140,6 +142,11 @@ export default function MapView() {
   // 鼠标经纬度读数（标注时对照坐标用）
   const [cursor, setCursor] = useState<{ lng: number; lat: number } | null>(null);
 
+  // 顶层四个模式：导航 / 查看 / 用户 / 开发者。每个模式自己占一块界面，
+  // 不再把各种功能全塞进弹窗里互相打架。
+  const [uiMode, setUiMode] = useState<"nav" | "view" | "user" | "dev">("nav");
+  // 三种出行方式对应三套路网：步行=全部，骑车=只留能骑的实线，校车=只留三条线路
+  const [travel, setTravel] = useState<"walk" | "ride" | "bus">("walk");
   // 开发者模式：在地图上点两个点画一条线，把线以上、两点之间的区域从校园数据里裁掉
   const [devMode, setDevMode] = useState(false);
   // 我的车：只存在这台设备上，用于「我停哪了」
@@ -153,6 +160,10 @@ export default function MapView() {
   const [devWhere, setDevWhere] = useState<{ root: string; saved: number } | null>(null);
   /** 框选：在地方页拖一个矩形，把里面的点一次选出来（批量隐藏/删除） */
   const [devBoxOn, setDevBoxOn] = useState(false);
+  // 框选的矩形用 HTML 画（像素坐标），跟 queryRenderedFeatures 用的像素包围盒
+  // 是同一个东西——之前用地图图层按经纬度画，斜视/任意缩放时会出现「框和选中的
+  // 区域不一样大」的错位。
+  const [boxRect, setBoxRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [devMulti, setDevMulti] = useState<{ id: string; name: string }[]>([]);
   /** 待保存队列：改完先攒着，最后一次提交、只重建一次 */
   const [devQueue, setDevQueue] = useState<
@@ -445,6 +456,7 @@ export default function MapView() {
         for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
                           "buildings-label", "buildings-label-1", "buildings-label-2", "buildings-label-3",
                           "ways-ride", "ways-foot",
+                          "bus-line", "bus-stop", "bus-stop-label",
                           "pois-circle", "pois-label", "groups-label",
                           "events-halo", "events-circle", "events-label",
                           "notes-heat", "notes-label",
@@ -673,7 +685,9 @@ export default function MapView() {
       if (poiHits.length) {
         const p = poiHits[0].properties as Record<string, unknown>;
         const [plng, plat] = (poiHits[0].geometry as { coordinates: [number, number] }).coordinates;
+        setCardTab("info");
         setCard({
+          id: p.id as string | number | undefined,
           name: (p.name as string) || "未命名地点",
           category: (p.category as string) || "other",
           lng: plng, lat: plat,
@@ -686,7 +700,9 @@ export default function MapView() {
       const hits = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
       if (hits.length) {
         const p = hits[0].properties as Record<string, unknown>;
+        setCardTab("info");
         setCard({
+          id: p.id as string | number | undefined,
           name: (p.name as string) || "未命名建筑",
           category: (p.category as string) || "other",
           lng, lat,
@@ -1209,26 +1225,14 @@ export default function MapView() {
     let start: maplibregl.Point | null = null;
 
     const draw = (a: maplibregl.Point, b: maplibregl.Point) => {
-      const src = m.getSource("dev-box") as maplibregl.GeoJSONSource | undefined;
-      if (!src) return;
-      const nw = m.unproject([Math.min(a.x, b.x), Math.min(a.y, b.y)]);
-      const se = m.unproject([Math.max(a.x, b.x), Math.max(a.y, b.y)]);
-      src.setData({
-        type: "Feature",
-        properties: {},
-        geometry: {
-          type: "Polygon",
-          coordinates: [
-            [
-              [nw.lng, nw.lat],
-              [se.lng, nw.lat],
-              [se.lng, se.lat],
-              [nw.lng, se.lat],
-              [nw.lng, nw.lat],
-            ],
-          ],
-        },
-      } as never);
+      const left = Math.min(a.x, b.x);
+      const top = Math.min(a.y, b.y);
+      setBoxRect({
+        left,
+        top,
+        width: Math.abs(a.x - b.x),
+        height: Math.abs(a.y - b.y),
+      });
     };
 
     const onDown = (e: maplibregl.MapMouseEvent) => {
@@ -1244,13 +1248,14 @@ export default function MapView() {
       const nw = m.unproject([Math.min(startPoint.x, e.point.x), Math.min(startPoint.y, e.point.y)]);
       const se = m.unproject([Math.max(startPoint.x, e.point.x), Math.max(startPoint.y, e.point.y)]);
       start = null;
-      const src = m.getSource("dev-box") as maplibregl.GeoJSONSource | undefined;
-      src?.setData({ type: "FeatureCollection", features: [] } as never);
+      setBoxRect(null);
       // 注意：queryRenderedFeatures 的包围盒吃的是「屏幕像素」，给经纬度会当成像素，
       // 框就跑到地图左上角外面去，永远框不到东西（这里踩过）。
+      // 四个方向各放宽 4 像素：点是小圆，贴着边缘画的框也该抓到它
+      const PAD = 4;
       const box: [[number, number], [number, number]] = [
-        [Math.min(startPoint.x, e.point.x), Math.min(startPoint.y, e.point.y)],
-        [Math.max(startPoint.x, e.point.x), Math.max(startPoint.y, e.point.y)],
+        [Math.min(startPoint.x, e.point.x) - PAD, Math.min(startPoint.y, e.point.y) - PAD],
+        [Math.max(startPoint.x, e.point.x) + PAD, Math.max(startPoint.y, e.point.y) + PAD],
       ];
       // 地点页只框「点」；建筑页只框「楼」——两个页各管一类，免得误删。
       const hits = m.queryRenderedFeatures(box, {
@@ -1397,21 +1402,28 @@ export default function MapView() {
     return () => clearTimeout(t);
   }, [query, start]);
 
-  // ---- 图层可见性 ----
+  // ---- 图层可见性（合并出行方式：一套路网只亮它该亮的那几层）----
+  // 步行=全部；骑车筛掉只能步行的虚线；校车只留三条线路，路网与点位全收。
   useEffect(() => {
     const m = map.current;
     if (!m || !m.isStyleLoaded()) return;
+    const bus = travel === "bus";
+    const WAYS_FOOT = "ways-foot";
+    const WAYS_RIDE = "ways-ride";
+    const BUS_LAYERS = ["bus-line", "bus-stop", "bus-stop-label"];
+    const BUS_HIDEOUT = ["pois-circle", "pois-label", "events-halo", "events-circle", "events-label", "notes-heat", "notes-label"];
     for (const spec of allLayers()) {
       for (const layer of spec.layers) {
         if (!m.getLayer(layer.id)) continue;
-        m.setLayoutProperty(
-          layer.id,
-          "visibility",
-          visible[spec.id] === false ? "none" : "visible",
-        );
+        let want = visible[spec.id] !== false;
+        if (layer.id === WAYS_RIDE) want = visible.ways !== false && !bus;
+        else if (layer.id === WAYS_FOOT) want = visible.ways !== false && !bus && travel === "walk";
+        else if (BUS_LAYERS.includes(layer.id)) want = bus;
+        if (bus && BUS_HIDEOUT.includes(layer.id)) want = false;
+        m.setLayoutProperty(layer.id, "visibility", want ? "visible" : "none");
       }
     }
-  }, [visible, mapReady]);
+  }, [visible, travel, mapReady]);
 
   // 支持 ?form=1 直接进建筑表单：他自己点来点去烦，发个链接就能开
   useEffect(() => {
@@ -1665,7 +1677,8 @@ export default function MapView() {
         <div ref={container} className="h-full w-full" />
       </div>
 
-      {/* 顶部：起终点两个入口 */}
+      {/* 顶部：起终点两个入口——只有导航模式才有，其它模式把纵向空间让出来 */}
+      {uiMode === "nav" && (
       <div className="absolute inset-x-md top-md z-20 flex flex-col gap-sm">
         <div className="flex items-center gap-sm rounded-lg bg-surface/95 px-sm shadow-sm ring-1 ring-text/10 backdrop-blur">
           <button
@@ -1742,52 +1755,89 @@ export default function MapView() {
           </div>
         )}
       </div>
+      )}
 
-      {/* 右侧工具 */}
+      {/* 右侧工具：按模式只留下这一级用得上的那几个，不再一屏挂七个 */}
       <div className="absolute bottom-52 right-md z-20 flex flex-col gap-sm">
-        <button
-          onClick={() => {
-            setShowEvents((v) => !v);
-            setShowCar(false);
-            setShowLayers(false);
-            setShowList(false);
-            setDevMode(false);
-            setAnnotating(false);
-          }}
-          aria-label="活动"
-          title="最近三天与将来要发生的事"
-          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
-            showEvents ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
-          }`}
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M4 6h16v14H4z" strokeLinejoin="round" />
-            <path d="M4 10h16M9 3v4M15 3v4" strokeLinecap="round" />
-            <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none" />
-            <circle cx="13" cy="14" r="1" fill="currentColor" stroke="none" />
-          </svg>
-        </button>
-        <button
-          onClick={() => {
-            setShowCar((v) => !v);
-            setCarMsg(null);
-            setShowLayers(false);
-            setShowList(false);
-            setDevMode(false);
-            setAnnotating(false);
-          }}
-          aria-label="我的车"
-          title="记下我的车停在哪"
-          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
-            showCar ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
-          }`}
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M5 16h14M6.5 16l1.2-4.2A2 2 0 0 1 9.6 10.3h4.8a2 2 0 0 1 1.9 1.5L17.5 16" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="7.5" cy="17.5" r="1.6" />
-            <circle cx="16.5" cy="17.5" r="1.6" />
-          </svg>
-        </button>
+        {uiMode === "view" && (
+          <button
+            onClick={() => {
+              setShowEvents((v) => !v);
+              setShowCar(false);
+              setShowLayers(false);
+              setShowList(false);
+              setDevMode(false);
+              setAnnotating(false);
+            }}
+            aria-label="活动"
+            title="最近三天与将来要发生的事"
+            className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+              showEvents ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+            }`}
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 6h16v14H4z" strokeLinejoin="round" />
+              <path d="M4 10h16M9 3v4M15 3v4" strokeLinecap="round" />
+              <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none" />
+              <circle cx="13" cy="14" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        )}
+        {uiMode === "user" && (
+          <>
+            <button
+              onClick={() => {
+                setShowCar((v) => !v);
+                setCarMsg(null);
+                setShowLayers(false);
+                setShowList(false);
+                setDevMode(false);
+                setAnnotating(false);
+              }}
+              aria-label="我的车"
+              title="记下我的车停在哪"
+              className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+                showCar ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+              }`}
+            >
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 16h14M6.5 16l1.2-4.2A2 2 0 0 1 9.6 10.3h4.8a2 2 0 0 1 1.9 1.5L17.5 16" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="7.5" cy="17.5" r="1.6" />
+                <circle cx="16.5" cy="17.5" r="1.6" />
+              </svg>
+            </button>
+            <button
+              onClick={() => {
+                setAnnotating((v) => !v);
+                setDraft(null);
+                setShowLayers(false);
+              }}
+              aria-label="添加标注"
+              className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+                annotating ? "bg-danger text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+              }`}
+            >
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" strokeLinejoin="round" />
+                <path d="M12 8v5M9.5 10.5h5" strokeLinecap="round" />
+              </svg>
+            </button>
+            <button
+              onClick={() => { setShowList((v) => !v); setShowLayers(false); }}
+              aria-label="标注列表"
+              className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+                showList ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+              }`}
+            >
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M8 6h13M8 12h13M8 18h13" strokeLinecap="round" />
+                <circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none" />
+                <circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none" />
+                <circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </>
+        )}
         <button
           onClick={() => setShowLayers((v) => !v)}
           aria-label="图层"
@@ -1800,56 +1850,28 @@ export default function MapView() {
             <path d="m3 13 9 5 9-5" strokeLinejoin="round" />
           </svg>
         </button>
-        <button
-          onClick={() => {
-            setAnnotating((v) => !v);
-            setDraft(null);
-            setShowLayers(false);
-          }}
-          aria-label="添加标注"
-          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
-            annotating ? "bg-danger text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
-          }`}
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" strokeLinejoin="round" />
-            <path d="M12 8v5M9.5 10.5h5" strokeLinecap="round" />
-          </svg>
-        </button>
-        <button
-          onClick={() => { setShowList((v) => !v); setShowLayers(false); }}
-          aria-label="标注列表"
-          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
-            showList ? "bg-primary text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
-          }`}
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M8 6h13M8 12h13M8 18h13" strokeLinecap="round" />
-            <circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none" />
-            <circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none" />
-            <circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none" />
-          </svg>
-        </button>
-        <button
-          onClick={() => {
-            setDevMode((v) => !v);
-            setDevPts([]);
-            setDevMsg(null);
-            setAnnotating(false);
-            setShowLayers(false);
-            setShowList(false);
-          }}
-          aria-label="开发者模式"
-          title="开发者模式：点两个点画裁切线，把线以上部分裁掉"
-          className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
-            devMode ? "bg-danger text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
-          }`}
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M4 4l7 7M14.5 3.5a4.2 4.2 0 0 0 5.9 5.9L21 8l-1.4-1.4" strokeLinecap="round" />
-            <path d="M4 20l6.5-6.5" strokeLinecap="round" />
-          </svg>
-        </button>
+        {uiMode === "dev" && (
+          <button
+            onClick={() => {
+              setDevMode((v) => !v);
+              setDevPts([]);
+              setDevMsg(null);
+              setAnnotating(false);
+              setShowLayers(false);
+              setShowList(false);
+            }}
+            aria-label="开发者模式"
+            title="开发者模式：点两个点画裁切线，把线以上部分裁掉"
+            className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm ring-1 ring-text/10 ${
+              devMode ? "bg-danger text-primary-fg" : "bg-surface/95 text-text backdrop-blur"
+            }`}
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 4l7 7M14.5 3.5a4.2 4.2 0 0 0 5.9 5.9L21 8l-1.4-1.4" strokeLinecap="round" />
+              <path d="M4 20l6.5-6.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {/* 活动与热帖：只读 /api/events（数据由 pnpm events:sync 生成）
@@ -3155,7 +3177,19 @@ export default function MapView() {
         </div>
       )}
 
-      {card && (
+      {card && (() => {
+        const placeEvents = card.id === undefined
+          ? []
+          : events.filter((e) => e.place && String(e.place.id) === String(card.id));
+        const placeHeat = card.id === undefined
+          ? undefined
+          : heat.find((h) => String(h.placeId) === String(card.id));
+        const tabs: { key: "info" | "events" | "notes"; label: string }[] = [
+          { key: "info", label: "信息" },
+          { key: "events", label: `活动 ${placeEvents.length}` },
+          { key: "notes", label: `留言 ${placeHeat?.count ?? 0}` },
+        ];
+        return (
         <div className={`absolute inset-x-md top-32 z-30 rounded-lg bg-surface p-md shadow-lg ring-1 ring-text/10 ${CARD_SCROLL}`}>
           <div className="flex items-start gap-sm">
             <span className="mt-xs h-3 w-3 shrink-0 rounded-sm ring-1 ring-text/20"
@@ -3176,6 +3210,83 @@ export default function MapView() {
             </div>
             <button onClick={() => setCard(null)} aria-label="关闭" className="text-text/40">×</button>
           </div>
+          <div className="mt-md flex gap-xs rounded-md bg-text/5 p-xs">
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setCardTab(t.key)}
+                className={`flex-1 rounded py-xs text-sm ${
+                  cardTab === t.key ? "bg-surface text-text shadow-sm" : "text-text/55"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {cardTab === "events" && (
+            <div className="mt-md space-y-xs">
+              {placeEvents.length === 0 && (
+                <p className="text-sm text-text/40">这地方最近没有抓到要办的活动。</p>
+              )}
+              {placeEvents.slice(0, 6).map((e) => (
+                <button
+                  key={e.id}
+                  onClick={() => { setEvSel(e); setCard(null); }}
+                  className="w-full rounded-md border border-text/10 px-sm py-xs text-left"
+                >
+                  <span className="block truncate text-sm text-text">
+                    {e.title?.trim() || e.excerpt.slice(0, 26)}
+                  </span>
+                  <span className="text-xs text-text/50">
+                    {formatEventTime(e) ?? TIME_KIND_LABEL[e.timeKind]}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {cardTab === "notes" && (
+            <div className="mt-md">
+              {placeHeat ? (
+                <>
+                  <p className="text-sm text-text/70">
+                    {placeHeat.count} 条留言 · {placeHeat.voices} 个人说过
+                    {placeHeat.hot ? " · 热门" : ""}
+                  </p>
+                  {placeHeat.tags.length > 0 && (
+                    <p className="mt-xs text-xs text-text/50">标签：{placeHeat.tags.join("、")}</p>
+                  )}
+                  {placeHeat.latest && (
+                    <p className="mt-xs text-sm text-text/70">最近：{placeHeat.latest}</p>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-text/40">还没人在这儿留过话。</p>
+              )}
+              <button
+                onClick={() => {
+                  setNoteSel(placeHeat ?? {
+                    placeId: Number(card.id),
+                    placeName: card.name,
+                    lng: card.lng,
+                    lat: card.lat,
+                    count: 0,
+                    voices: 0,
+                    tags: [],
+                    hot: false,
+                    latest: "",
+                    latestAt: "",
+                  });
+                  setNoteText("");
+                  setNoteMsg(null);
+                  setCard(null);
+                }}
+                className="mt-sm w-full rounded-md border border-primary/40 py-xs text-sm text-primary"
+              >
+                看全部留言并贴一句
+              </button>
+            </div>
+          )}
+          {cardTab === "info" && (
           <div className="mt-md flex gap-sm">
             <button
               onClick={() => { setEnd({ lng: card.lng, lat: card.lat, label: card.name }); setCard(null); }}
@@ -3190,7 +3301,17 @@ export default function MapView() {
               设为起点
             </button>
           </div>
+          )}
         </div>
+        );
+      })()}
+
+      {/* 框选矩形：像素坐标，和真正参与选中的包围盒完全一致 */}
+      {boxRect && (
+        <div
+          className="pointer-events-none absolute z-20 border border-dashed border-primary bg-primary/10"
+          style={{ left: boxRect.left, top: boxRect.top, width: boxRect.width, height: boxRect.height }}
+        />
       )}
 
       {/* 鼠标经纬度读数 */}
@@ -3245,28 +3366,80 @@ export default function MapView() {
         </div>
       )}
 
-      {/* 底部结果面板 */}
-      <div className="absolute inset-x-0 bottom-14 z-20 max-h-[45dvh] overflow-y-auto bg-surface px-md pb-md pt-md shadow-lg">
-        <div className="flex gap-sm">
-          <button
-            onClick={() => setMode("walk")}
-            className={`flex-1 rounded-md py-xs text-sm ${
-              mode === "walk" ? "bg-text text-primary-fg" : "text-text/60"
-            }`}
-          >
-            步行
-          </button>
-          <button
-            onClick={() => setMode("ride")}
-            className={`flex-1 rounded-md py-xs text-sm ${
-              mode === "ride" ? "bg-text text-primary-fg" : "text-text/60"
-            }`}
-          >
-            骑车
-          </button>
+      {/* 底部结果面板：只有导航模式才有；三种出行方式是三套路网 */}
+      {/* 查看模式：没有起终点、没有我的位置，点到一个地方就看那里的信息、活动、留言 */}
+      {uiMode === "view" && (
+        <div className="absolute inset-x-md bottom-16 z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
+          查看模式：点地图上的楼或点看这地方的信息、正在办的活动、别人留的话。右上角能看全部活动。
         </div>
+      )}
+      {uiMode === "user" && (
+        <div className="absolute inset-x-md bottom-16 z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
+          用户模式：记我的车、在地点贴一句话、给地图补标注。
+        </div>
+      )}
 
-        {routing && <p className="mt-md text-sm text-text/50">正在算路…</p>}
+      {/* 四个模式：跟「步行/骑车/校车」同一层级的切换，不是塞进弹窗的小标签 */}
+      <div className="absolute inset-x-0 bottom-0 z-30 border-t border-text/10 bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[34rem]">
+          {([
+            ["nav", "导航"],
+            ["view", "查看"],
+            ["user", "用户"],
+            ["dev", "开发者"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => {
+                setUiMode(key);
+                setDevMode(key === "dev");
+                if (key !== "view") setShowEvents(false);
+                if (key !== "user") {
+                  setShowCar(false);
+                  setShowList(false);
+                  setAnnotating(false);
+                }
+                setPanel(null);
+                setShowLayers(false);
+              }}
+              className={`flex-1 py-md text-base ${
+                uiMode === key
+                  ? "border-t-2 border-primary font-semibold text-primary"
+                  : "text-text/55"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {uiMode === "nav" && (
+      <div className="absolute inset-x-0 bottom-[4.5rem] z-20 max-h-[45dvh] overflow-y-auto bg-surface px-md pb-md pt-md shadow-lg">
+        <div className="flex gap-xs rounded-lg bg-text/5 p-xs">
+          {([
+            ["walk", "步行"],
+            ["ride", "骑车"],
+            ["bus", "校车"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setTravel(key)}
+              className={`flex-1 rounded-md py-sm text-base ${
+                travel === key ? "bg-text text-primary-fg shadow-sm" : "text-text/60"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {travel === "bus" && (
+          <p className="mt-md text-sm text-text/60">
+            只看校车三条线路。站名与实地还没核准，这一步先当线路示意。
+          </p>
+        )}
+
+        {travel !== "bus" && routing && <p className="mt-md text-sm text-text/50">正在算路…</p>}
 
         {route && !routing && (
           <div className="mt-md">
@@ -3294,7 +3467,7 @@ export default function MapView() {
 
         {error && <p className="mt-md text-sm text-danger">{error}</p>}
 
-        {!start && !end && !error && (
+        {travel !== "bus" && !start && !end && !error && (
           <p className="mt-md text-sm text-text/50">
             点「去哪里」搜终点，或直接点地图
           </p>
@@ -3314,6 +3487,7 @@ export default function MapView() {
           </button>
         )}
       </div>
+      )}
     </div>
   );
 }
