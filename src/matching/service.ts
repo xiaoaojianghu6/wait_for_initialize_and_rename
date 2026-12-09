@@ -12,11 +12,22 @@ import {
   isExpired,
   isLive,
   validateItem,
+  whenAny,
+  whenSlots,
   type Item,
   type ItemInput,
   type ItemState,
+  type When,
 } from "./item";
 import { publicProfile, validateProfile, type Profile, type PublicProfile } from "./profile";
+import {
+  handledPeople,
+  suggestPeople,
+  PEOPLE_MIN_SCORE,
+  type HandledPerson,
+  type PersonSuggestion,
+} from "./people";
+import { isRelationState, type Relation, type RelationState } from "./relation";
 import { getScene, type SceneConfig } from "./scenes";
 import type { SemanticProvider } from "./semantic";
 import * as store from "./store";
@@ -83,8 +94,17 @@ function cleanChoices(scene: SceneConfig, raw: unknown): Record<string, string> 
     if (typeof value !== "string" || value === "") continue;
     const vocab = scene.vocab[key];
     if (!vocab) return `没有「${key}」这个选项字段`;
-    if (!vocab.includes(value)) return `「${value}」不在${scene.fieldLabels[key] ?? key}的词表里`;
-    out[key] = value;
+    const text = value.trim();
+    if (vocab.includes(text)) {
+      out[key] = text;
+      continue;
+    }
+    // 种类允许自己写：只跟写得一模一样的种类匹配
+    if (key === "kind" && text.length > 0 && text.length <= 20) {
+      out[key] = text;
+      continue;
+    }
+    return `「${value}」不在${scene.fieldLabels[key] ?? key}的词表里`;
   }
   return out;
 }
@@ -124,8 +144,7 @@ export function createItem(ownerId: string, input: Partial<ItemInput>, now: Date
     id: newId("it"),
     scene: scene.key,
     side,
-    whenStart: String(input.whenStart ?? ""),
-    whenEnd: String(input.whenEnd ?? ""),
+    when: normalizeWhen(input.when),
     area: input.area ?? null,
     placeId: typeof input.placeId === "number" ? input.placeId : null,
     placeName: (input.placeName ?? "").trim(),
@@ -140,6 +159,16 @@ export function createItem(ownerId: string, input: Partial<ItemInput>, now: Date
   const error = validateItem(item);
   if (error) return fail(error);
   return ok(store.addItem(item));
+}
+
+/** 时间归一化：没给就当「都行」，给了具体时间段就按顺序排一遍 */
+export function normalizeWhen(raw: Partial<When> | undefined): When {
+  if (!raw || raw.kind !== "slots") return whenAny();
+  const slots = (raw.slots ?? [])
+    .map((slot) => ({ start: String(slot?.start ?? ""), end: String(slot?.end ?? "") }))
+    .filter((slot) => slot.start && slot.end)
+    .sort((a, b) => (a.start < b.start ? -1 : 1));
+  return slots.length > 0 ? whenSlots(slots) : whenAny();
 }
 
 /** 发布人自己改状态：标记已交接，或把已撮合的条目重新开放 */
@@ -372,6 +401,51 @@ export async function randomPair(
   store.addInterest(interest);
   acceptAndSettle(interest, now);
   return ok(interestView(profileId, store.getInterest(interest.id)!));
+}
+
+/* ---------- 认识人：不发条目，直接按信息卡推荐 ---------- */
+
+export type PeopleView = {
+  suggestions: PersonSuggestion[];
+  handled: HandledPerson[];
+  /** 推荐阈值，界面上用一句话说明为什么会推荐这个人 */
+  minScore: number;
+};
+
+export async function peopleFor(
+  viewerId: string,
+  similarity: (a: string, b: string) => number | Promise<number>,
+): Promise<Result<PeopleView>> {
+  const viewer = store.getProfile(viewerId);
+  if (!viewer) return fail("先建一张信息卡，才能按信息卡推荐人");
+  const relations = store.listRelations(viewerId);
+  const suggestions = await suggestPeople({
+    viewer,
+    profiles: store.listProfiles(),
+    items: store.listItems(),
+    relations,
+    similarity,
+  });
+  return ok({
+    suggestions,
+    handled: handledPeople(relations, store.listProfiles(), viewerId),
+    minScore: PEOPLE_MIN_SCORE,
+  });
+}
+
+/** 标记已经认识 / 不想认识；state 传 null 撤销 */
+export function markPerson(
+  viewerId: string,
+  targetId: string,
+  state: RelationState | null,
+  now: Date,
+): Result<{ targetId: string; state: RelationState | null }> {
+  if (!viewerId) return fail("缺少身份");
+  if (viewerId === targetId) return fail("不能标记自己");
+  if (!store.getProfile(targetId)) return fail("这个人没有信息卡");
+  if (state !== null && !isRelationState(state)) return fail("状态不对");
+  store.setRelation(viewerId, targetId, state, now);
+  return ok({ targetId, state });
 }
 
 /* ---------- 站内信箱 ---------- */
