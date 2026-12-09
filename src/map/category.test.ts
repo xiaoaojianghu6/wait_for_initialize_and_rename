@@ -61,7 +61,8 @@ test("OSM 标签 → POI 类别", () => {
   assert.equal(poiFromTags({ amenity: "bicycle_parking" })?.category, "parking");
   assert.equal(poiFromTags({ amenity: "charging_station" })?.category, "charging");
   assert.equal(poiFromTags({ amenity: "parcel_locker" })?.category, "parcel");
-  assert.equal(poiFromTags({ highway: "bus_stop" })?.category, "bus");
+  // 校车以后单独画线路，现在不收站点（站名与实地对不上的那些点已清掉）
+  assert.equal(poiFromTags({ highway: "bus_stop" }), null);
   assert.equal(poiFromTags({ barrier: "gate" })?.category, "gate");
   assert.equal(poiFromTags({ shop: "copyshop" })?.category, "print");
   assert.equal(poiFromTags({ entrance: "main" })?.category, "entrance");

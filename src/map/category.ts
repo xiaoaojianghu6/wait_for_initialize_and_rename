@@ -38,7 +38,6 @@ export const POI_CATEGORIES = [
   "parcel", // 快递点
   "canteen", // 食堂窗口 / 餐厅
   "entrance", // 楼栋入口
-  "bus", // 校车站点
   "gate", // 校门
   "shop", // 超市 / 打印店等商业
   "print", // 打印店
@@ -53,7 +52,6 @@ export const POI_LABELS: Record<PoiCategory, string> = {
   parcel: "快递点",
   canteen: "食堂",
   entrance: "楼栋入口",
-  bus: "校车站点",
   gate: "校门",
   shop: "商店",
   print: "打印店",
@@ -129,7 +127,7 @@ export function poiFromTags(
   if (amenity === "restaurant" || amenity === "fast_food" || amenity === "canteen") return { category: "canteen", kind: amenity, defaultName: "食堂" };
   if (amenity === "cafe") return { category: "canteen", kind: "cafe", defaultName: "咖啡厅" };
   if (tags.entrance) return { category: "entrance", kind: "entrance", defaultName: "楼栋入口" };
-  if (highway === "bus_stop" || amenity === "bus_station") return { category: "bus", kind: "bus_stop", defaultName: "校车站点" };
+  // 校车以后单独画三条线路（第三种交通方式），现在不收站点：站名与实地对不上，画点反而误导
   if (barrier === "gate" || barrier === "lift_gate") return { category: "gate", kind: "gate", defaultName: "校门" };
   if (shop === "supermarket" || shop === "convenience") return { category: "shop", kind: shop, defaultName: "超市" };
   if (shop === "copyshop") return { category: "print", kind: "copyshop", defaultName: "打印店" };

@@ -18,7 +18,8 @@
     "renhe:demo": "tsx scripts/renhe/demo.ts",
     "semantic:setup": "node scripts/setup-semantic.mjs",
     "events:sync": "tsx scripts/events/sync.ts",
-    "events:gazetteer": "tsx scripts/events/sync.ts --offline"
+    "events:gazetteer": "tsx scripts/events/sync.ts --offline",
+    "notes:seed": "tsx scripts/notes/seed.ts"
   },
   "dependencies": {
     "maplibre-gl": "^5.1.0",
