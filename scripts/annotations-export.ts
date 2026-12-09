@@ -25,7 +25,7 @@ const CATEGORY_MAP: Record<string, PoiCategory> = {
   快递点: "parcel",
   食堂窗口: "canteen",
   楼栋入口: "entrance",
-  校车站点: "bus",
+  校车站点: "other",
   打印店: "print",
   超市: "shop",
   无障碍通道: "other",

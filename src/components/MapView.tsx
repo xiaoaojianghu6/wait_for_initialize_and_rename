@@ -37,6 +37,7 @@ import {
   type MyCar,
 } from "@/map/personal/mycar";
 
+type EvFilter = "all" | "placed" | "live" | "soon" | "later" | "done" | "none";
 type Place = { id: number; name: string; kind: string; lng: number; lat: number; meters?: number };
 type Pt = { lng: number; lat: number; label: string };
 type Route = {
@@ -199,6 +200,7 @@ export default function MapView() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [showEvents, setShowEvents] = useState(false);
   const [evSel, setEvSel] = useState<EventItem | null>(null);
+  const [evFilter, setEvFilter] = useState<EvFilter>("all");
   // 地点留言的热度与正在编辑的那条
   const [heat, setHeat] = useState<PlaceHeat[]>([]);
   const [noteSel, setNoteSel] = useState<PlaceHeat | null>(null);
@@ -1850,38 +1852,71 @@ export default function MapView() {
         </button>
       </div>
 
-      {/* 活动与热帖：只读 /api/events（数据由 pnpm events:sync 生成） */}
+      {/* 活动与热帖：只读 /api/events（数据由 pnpm events:sync 生成）
+          配色＝状态：红正在发生、橙三天内、蓝以后、紫已结束、青只有发布时间；
+          没时间也能有条理：按状态分组 + 顶部筛选，不靠时间也能读 */}
       {showEvents && (() => {
         const now = Date.now();
         const ranked = [...events]
           .map((e) => ({ e, status: eventStatus(e, now) }))
           .sort((a, b) => statusRank(a.status) - statusRank(b.status)
-            // 同一组里能落到地图上的排前面：没地点的只能是热帖流
             || Number(Boolean(b.e.place)) - Number(Boolean(a.e.place))
-            || (a.e.start ?? a.e.publishTime).localeCompare(b.e.start ?? b.e.publishTime));
-        const groups: { key: string; title: string; rows: typeof ranked }[] = [
-          { key: "live", title: "正在发生", rows: ranked.filter((r) => r.status === "live") },
-          { key: "soon", title: "三天内", rows: ranked.filter((r) => r.status === "soon") },
-          { key: "later", title: "以后", rows: ranked.filter((r) => r.status === "later" && r.e.place) },
-          { key: "unknown", title: "没写时间的热帖", rows: ranked.filter((r) => r.status === "unknown") },
-          { key: "done", title: "已经结束", rows: ranked.filter((r) => r.status === "done") },
-        ].filter((g) => g.rows.length > 0);
+            || (b.e.start ?? b.e.publishTime).localeCompare(a.e.start ?? a.e.publishTime));
         const tone = (status: string) => (status === "live" ? colors.act_live
           : status === "soon" ? colors.act_soon
-          : status === "later" ? colors.primary : colors.act_done);
+          : status === "later" ? colors.primary
+          : status === "done" ? colors.act_past
+          : colors.act_none);
+        const filters: { key: EvFilter; label: string }[] = [
+          { key: "all", label: `全部 ${ranked.length}` },
+          { key: "placed", label: `有地点 ${ranked.filter((r) => r.e.place).length}` },
+          { key: "live", label: "正在发生" },
+          { key: "soon", label: "三天内" },
+          { key: "later", label: "以后" },
+          { key: "done", label: "已结束" },
+          { key: "none", label: "没写时间" },
+        ];
+        const rows = ranked.filter((r) => {
+          if (evFilter === "all") return true;
+          if (evFilter === "placed") return Boolean(r.e.place);
+          if (evFilter === "none") return r.status === "unknown";
+          return r.status === evFilter;
+        });
+        const groups: { key: string; title: string; rows: typeof ranked }[] = [
+          { key: "live", title: "正在发生", rows: rows.filter((r) => r.status === "live") },
+          { key: "soon", title: "三天内", rows: rows.filter((r) => r.status === "soon") },
+          { key: "later", title: "以后", rows: rows.filter((r) => r.status === "later") },
+          { key: "done", title: "已经结束", rows: rows.filter((r) => r.status === "done") },
+          { key: "unknown", title: "没写时间的帖子", rows: rows.filter((r) => r.status === "unknown") },
+        ].filter((g) => g.rows.length > 0);
         return (
-          <div className={`absolute bottom-52 right-16 z-30 w-[23rem] rounded-lg bg-surface shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
-            <div className="flex items-baseline justify-between px-sm pb-xs pt-sm">
+          <div className={`absolute bottom-52 right-16 z-30 w-[24rem] rounded-lg bg-surface shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
+            <div className="px-sm pb-xs pt-sm">
               <p className="text-xs text-text/50">活动与热帖 · {events.length} 条</p>
               {events.length === 0 && <p className="text-[11px] text-text/40">先跑 pnpm events:sync</p>}
+              <div className="mt-xs flex flex-wrap gap-x-xs gap-y-1">
+                {filters.map((f) => (
+                  <button
+                    key={f.key}
+                    onClick={() => setEvFilter(f.key)}
+                    className={`rounded-full px-2 py-[2px] text-[11px] ${
+                      evFilter === f.key ? "bg-text text-primary-fg" : "bg-text/6 text-text/60"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
             {groups.map((g) => (
               <div key={g.key}>
-                <p className="border-t border-text/10 px-sm py-xs text-[11px] text-text/40">
+                <p className="sticky top-0 z-10 border-t border-text/10 bg-surface px-sm py-xs text-[11px] text-text/40">
+                  <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle"
+                    style={{ background: tone(g.rows[0].status) }} />
                   {g.title} · {g.rows.length}
                 </p>
                 <ul>
-                  {g.rows.slice(0, g.key === "unknown" || g.key === "done" ? 4 : 8).map(({ e, status }) => (
+                  {g.rows.map(({ e, status }) => (
                     <li key={e.id}>
                       <button
                         onClick={() => {
@@ -1897,14 +1932,20 @@ export default function MapView() {
                       >
                         <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: tone(status) }} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm text-text">
+                          <span className="block text-sm leading-snug text-text">
                             {e.title?.trim() || e.excerpt.slice(0, 26) || "（只有图片）"}
                           </span>
-                          <span className="block truncate text-xs text-text/45">
-                            {e.place ? e.place.name : "没落到地点"}
-                            {formatEventTime(e) && ` · ${formatEventTime(e)}`}
-                            {e.timeKind !== "explicit" && ` · ${TIME_KIND_LABEL[e.timeKind]}`}
+                          <span className="mt-[2px] block text-xs text-text/45">
+                            {e.place ? `📍${e.place.name}` : "没落到地点"}
+                            {e.room ? ` ${e.room}` : ""}
+                            {formatEventTime(e) ? ` · ${formatEventTime(e)}` : ""}
                           </span>
+                          {e.timeKind !== "explicit" && (
+                            <span className="mt-[2px] block text-[11px] text-text/35">
+                              {TIME_KIND_LABEL[e.timeKind]}
+                              {e.source === "badminton" ? " · 羽球场地" : " · 热帖"}
+                            </span>
+                          )}
                         </span>
                       </button>
                     </li>
@@ -1912,6 +1953,9 @@ export default function MapView() {
                 </ul>
               </div>
             ))}
+            {rows.length === 0 && (
+              <p className="px-sm py-md text-center text-xs text-text/40">这个筛选下没有内容</p>
+            )}
           </div>
         );
       })()}
