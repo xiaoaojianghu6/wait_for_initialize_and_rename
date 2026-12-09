@@ -41,6 +41,10 @@ color:
   act_live: "#E03131"
   act_soon: "#F08C00"
   act_done: "#ADB5BD"
+  # 有结束时间但已经过去的活动：紫色，跟「没写时间」的青色分开，不用灰（灰=看不见）
+  act_past: "#7C5CD6"
+  # 只有发布时间、推不出活动时间的热帖：青色，明确表示「这是条帖子，不是日程」
+  act_none: "#0B7285"
   hot_ink: "#1A1A1A"
   hot_flame: "#FF922B"
 radius:
