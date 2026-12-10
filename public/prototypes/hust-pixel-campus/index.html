@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff3db">
+  <meta name="description" content="在华科的像素校园里发现故事、留下足迹，用自己的分享挑战占领。校园探索交互原型。">
+  <title>华科探索 · 把校园走成你的故事</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff3db' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23795039' d='M7 3h3v26H7z'/%3E%3Cpath fill='%23f5bd4e' stroke='%23795039' stroke-width='2' d='M10 5h17l-4 7 4 7H10z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar pixel-panel">
+      <button class="brand" id="brand-home" aria-label="返回校园地图"><span class="brand-avatar" id="brand-avatar"></span><span><strong>华科探索</strong><small>今天，也在校园里升级</small></span></button>
+      <div class="header-right"><button id="preview-info" class="preview-chip" aria-label="查看交互预览说明">交互预览</button><span class="weather" title="晴天氛围演示"><span id="sun-icon"></span><b>晴</b></span></div>
+    </header>
+
+    <main id="map-viewport" class="map-viewport" aria-label="华科校园像素地图，可拖动、缩放和选择地点" tabindex="0">
+      <div class="map-world" id="map-world">
+        <img id="campus-map" class="campus-map" src="assets/campus-world.svg" alt="华科主校区像素地图。彩色校园内可探索地点与故事，校外为灰绿色的未开发区域。" draggable="false" width="1586" height="992">
+        <svg id="route-layer" class="route-layer" viewBox="0 0 1586 992" aria-hidden="true"></svg>
+        <div id="map-pins" class="map-pins"></div>
+        <div id="location-marker" class="location-anchor" hidden><span class="location-dot" title="体验到访位置"></span></div>
+      </div>
+      <div class="map-loading" id="map-loading"><span class="loading-sun">✦</span>正在打开你的像素校园…</div>
+    </main>
+
+    <aside class="quest-card pixel-panel" id="quest-card"><div class="quest-title"><span class="quest-spark">✦</span><b>今日探索任务</b><button class="icon-btn compact" id="dismiss-quest" aria-label="收起探索提示"></button></div><p>在熟悉的路上，发现一点新故事。</p><div class="quest-progress"><span id="quest-progress-label">到访 0 / 3 个地点</span><span class="progress-track"><i id="quest-progress-fill"></i></span></div><button class="text-button" id="quest-library">从图书馆开始</button></aside>
+
+    <div class="map-tools" aria-label="地图工具"><button id="zoom-in" class="map-tool pixel-panel" aria-label="放大地图" title="放大地图"></button><button id="zoom-out" class="map-tool pixel-panel" aria-label="缩小地图" title="缩小地图"></button><button id="fit-map" class="map-tool pixel-panel" aria-label="查看全校" title="查看全校"></button><button id="locate-me" class="map-tool pixel-panel" aria-label="查看体验到访位置" title="体验到访位置"></button></div>
+
+    <section class="search-dock" aria-label="搜索校园地点和故事"><div class="search-box pixel-panel"><span id="search-icon"></span><input id="campus-search" type="search" placeholder="搜索地点或故事" autocomplete="off" aria-label="搜索地点或故事" aria-controls="search-results" aria-expanded="false"><kbd>/</kbd></div><div id="search-results" class="search-results pixel-panel" hidden></div></section>
+    <button id="discover-stories" class="discover-chip pixel-panel"><span>✦</span> 放大地图，发现故事</button>
+    <div class="zoom-caption" id="zoom-caption">拖动探索 · 滚轮或双指缩放</div>
+
+    <button id="floating-publish" class="floating-publish" aria-label="发布地点故事"><span id="floating-plus"></span><small>留下故事</small></button>
+
+    <nav class="bottom-nav pixel-panel" aria-label="主要功能"><button class="nav-item active" data-nav="explore"><span class="nav-icon" data-icon="compass"></span><span>探索</span></button><button class="nav-item" data-nav="footprints"><span class="nav-icon" data-icon="footsteps"></span><span>足迹</span></button><button class="nav-item publish-nav" data-nav="publish"><span class="publish-nav-icon" data-icon="plus"></span><span>发布</span></button><button class="nav-item" data-nav="profile"><span class="nav-icon" data-icon="badge"></span><span>我的</span></button></nav>
+
+    <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+    <section class="place-sheet pixel-panel" id="place-sheet" role="dialog" aria-modal="false" aria-labelledby="place-title" hidden></section>
+    <section class="route-card pixel-panel" id="route-card" aria-live="polite" hidden></section>
+    <div class="modal-layer" id="modal-layer" hidden></div>
+    <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+    <div id="celebration" class="celebration" aria-hidden="true"></div>
+    <div class="storage-notice" id="storage-notice" hidden>当前浏览器无法保存记录，本次体验仍可继续。</div>
+    <noscript>请开启 JavaScript，以体验地图探索与地点故事。</noscript>
+  </div>
+</body>
+</html>
