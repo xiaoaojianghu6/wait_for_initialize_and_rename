@@ -631,3 +631,7 @@ body:has(.game-root) {
   margin-right: 10px;
   flex: none;
 }
+
+/* 缩小时隐藏细碎植被，减少绘制节点；放大再显示 */
+svg[data-zoom="0"] .vg-mini,
+svg[data-zoom="1"] .vg-mini { display: none; }

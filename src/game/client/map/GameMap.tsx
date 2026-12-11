@@ -201,6 +201,12 @@ export default function GameMap({
     }
   }, [zoomLevel, bdOk]);
 
+  // 缩小的时候把花草/草丛这些细碎件藏起来，少画几千个节点
+  useEffect(() => {
+    const svg = bdRef.current?.querySelector("svg");
+    if (svg) svg.setAttribute("data-zoom", String(zoomLevel));
+  }, [zoomLevel, bdOk]);
+
   // 程序化飞行
   useEffect(() => {
     if (!focus || !ready) return;

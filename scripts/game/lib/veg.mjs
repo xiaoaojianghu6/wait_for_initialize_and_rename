@@ -112,10 +112,11 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
     return waterMask.at(x, y) || roadMask.at(x, y) || pitchMask.at(x, y) || !inBound(x, y);
   };
 
-  const put = (kind, x, y, s, z) => {
+  const put = (kind, x, y, s, z, cls = "") => {
     const vx = round(x / SS);
     const vy = round(y / SS);
-    items.push({ y: vy + z * 0.001, v: `<use href="#vg-${kind}" transform="translate(${vx} ${vy}) scale(${round(s)})"/>` });
+    const c = cls ? ` class="${cls}"` : "";
+    items.push({ y: vy + z * 0.001, v: `<use${c} href="#vg-${kind}" transform="translate(${vx} ${vy}) scale(${round(s)})"/>` });
   };
 
   const plantTree = (x, y, s, roadside = false) => {
@@ -170,10 +171,10 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
         put("bush", x, y, 0.8 + hx * 0.5, 1);
         shrubs++;
       } else if (h > 0.52 && (parkMask.at(x, y) || hash(gx, gy, 91) > 0.45)) {
-        put("flower", x, y, 0.85 + hx * 0.5, 2);
+        put("flower", x, y, 0.85 + hx * 0.5, 2, "vg-mini");
         flowers++;
       } else if (h > 0.28) {
-        put("grass", x, y, 0.8 + hx * 0.55, 3);
+        put("grass", x, y, 0.8 + hx * 0.55, 3, "vg-mini");
         grass++;
       }
     }

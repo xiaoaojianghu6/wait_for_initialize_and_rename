@@ -494,7 +494,8 @@ svg.push(`</g>`);
 // 屋顶瓦纹：一层很淡的横线，避免大屋顶发空
 svg.push(`<defs><pattern id="tiles" width="6" height="3.4" patternUnits="userSpaceOnUse"><rect width="6" height="3.4" fill="none"/><rect y="3" width="6" height="0.6" fill="#4a3526" fill-opacity="0.16"/></pattern></defs>`);
 // 植被符号：一棵树/一丛灌木只定义一次，实例用 <use> 引用，文件才不会爆
-svg.push(`<style>.vg-sh{fill:rgba(58,44,30,.16)} #fog-banks image{opacity:.55} .fog-drift{animation:fogdrift 52s ease-in-out infinite alternate} .fog-drift.b{animation-duration:74s;animation-direction:alternate-reverse} @keyframes fogdrift{from{transform:translateX(-14px)}to{transform:translateX(16px)}}</style>`);
+// 雾团不加动画：SVG 里任何动画都会让整张图每帧重绘，帧率掉一半
+svg.push(`<style>.vg-sh{fill:rgba(58,44,30,.16)} #fog-banks image{opacity:.5}</style>`);
 svg.push(`<defs>` + Object.entries(veg.symbols).map(([k, v]) => `<g id="vg-${k}">${v}</g>`).join("") + `</defs>`);
 
 const wallFill = (cat, kind) => (WALL_BY_CAT[cat] ?? WALL_BY_CAT.other)[kind === "front" ? 0 : kind === "left" ? 1 : 2];
