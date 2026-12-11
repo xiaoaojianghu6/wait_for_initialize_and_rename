@@ -1,0 +1,1024 @@
+#!/usr/bin/env node
+// 校园底图构建 v2：全部由真实数据程序化绘制，不使用 AI 生成的整图。
+//   输入  campus/osm.xml.gz（水体/林地/公园/球场/道路/山峰）、campus/buildings.json、campus/places.json
+//   输出  public/game/assets/map/terrain.png     像素风地形（草地/公园/林地/山体/球场/水体/树/道路）
+//         public/game/assets/map/buildings.svg   2.5D 楼栋（真实轮廓 + 挤出墙体），按批次分组供分批弹出
+//         public/game/data/places.json           地点（地标 + 有名楼栋）
+//         public/game/data/map-meta.json         画布尺寸与投影参数（前端用同一投影把经纬度换成像素）
+// 用法：node scripts/game/build-map.mjs
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { readOsm, collectAreas, collectLines, collectTaggedNodes } from "./lib/osm.mjs";
+import { Raster, Mask, hex, mix, hash2, valueNoise } from "./lib/raster.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const P = (...a) => path.join(ROOT, ...a);
+const readJson = (f) => JSON.parse(fs.readFileSync(P(f), "utf8"));
+const OUT_MAP = P("public/game/assets/map");
+const OUT_DATA = P("public/game/data");
+fs.mkdirSync(OUT_MAP, { recursive: true });
+fs.mkdirSync(OUT_DATA, { recursive: true });
+
+// ───────────────────────── 画布与投影 ─────────────────────────
+const MPP = 2.5; // 每像素米数
+const SS = 2; // 超采样倍数
+const MARGIN_M = 760; // 校园视野外留一大圈，给未探索的云雾
+const boundary = readJson("campus/boundary.json");
+const [VW, VS, VE, VN] = boundary.view;
+const KX = Math.cos((((VN + VS) / 2) * Math.PI) / 180) * 111320; // 米/经度
+const KY = 111320; // 米/纬度
+const LNG0 = VW - MARGIN_M / KX;
+const LAT0 = VN + MARGIN_M / KY;
+const LNG1 = VE + MARGIN_M / KX;
+const LAT1 = VS - MARGIN_M / KY;
+const WIDTH = Math.round(((LNG1 - LNG0) * KX) / MPP);
+const HEIGHT = Math.round(((LAT0 - LAT1) * KY) / MPP);
+const IW = WIDTH * SS;
+const IH = HEIGHT * SS;
+/** 经纬度 → 画布像素（s=1 为输出像素，s=SS 为内部超采样像素） */
+const px = (lng, lat, s = 1) => [(((lng - LNG0) * KX) / MPP) * s, (((LAT0 - lat) * KY) / MPP) * s];
+const toPx = (ring, s = 1) => ring.map(([lng, lat]) => px(lng, lat, s));
+const inCanvas = (lng, lat) => lng >= LNG0 - 0.01 && lng <= LNG1 + 0.01 && lat >= LAT1 - 0.01 && lat <= LAT0 + 0.01;
+
+// ───────────────────────── 色板（取自队友地图的量化色） ─────────────────────────
+const C = {
+  grassA: hex("#a3be55"),
+  grassB: hex("#9ab550"),
+  grassC: hex("#adc55c"),
+  grassLight: hex("#bdd06a"),
+  grassDark: hex("#8aa847"),
+  park: hex("#b4cc62"),
+  parkDark: hex("#a2bd55"),
+  forest: hex("#6f9a40"),
+  forestLight: hex("#7fa94a"),
+  forestDark: hex("#5c8536"),
+  water: hex("#37a6c7"),
+  waterEdge: hex("#2b8fae"),
+  waterLight: hex("#6cc3de"),
+  waterDark: hex("#2f97b8"),
+  pitch: hex("#8fbf55"),
+  pitchLine: hex("#e6f0cf"),
+  track: hex("#d9b98d"),
+  roadCase: hex("#b9a48c"),
+  roadFill: hex("#f1e6d6"),
+  footCase: hex("#cbb9a2"),
+  footFill: hex("#eadfce"),
+  mist: hex("#dfe9c8"),
+  fogA: hex("#8fa77f"),
+  fogB: hex("#6f8b6e"),
+  fogC: hex("#587459"),
+  fogLight: hex("#b3c4a4"),
+  shade: [58, 44, 30],
+};
+const TREES = [
+  { dark: hex("#256e38"), mid: hex("#48832e"), light: hex("#7fae4a") },
+  { dark: hex("#1f4824"), mid: hex("#3f7a34"), light: hex("#6fa043") },
+  { dark: hex("#0d4d2e"), mid: hex("#2f6b3a"), light: hex("#579746") },
+];
+const PALETTE = [
+  C.grassA, C.grassB, C.grassC, C.grassLight, C.grassDark, C.park, C.parkDark,
+  C.forest, C.forestLight, C.forestDark, C.water, C.waterEdge, C.waterLight, C.waterDark,
+  C.pitch, C.pitchLine, C.track, C.roadCase, C.roadFill, C.footCase, C.footFill, C.mist,
+  C.fogA, C.fogB, C.fogC, C.fogLight,
+  // 雾的层次：多给几档，量化后才有云絮的明暗，不然边界外会糊成一片纯色
+  hex("#7d9876"), hex("#8ea985"), hex("#a1ba97"), hex("#b5cbaa"), hex("#c8dabe"), hex("#dbe7d3"),
+  hex("#6a8567"), hex("#5d7760"), hex("#516b58"),
+  ...TREES.flatMap((t) => [t.dark, t.mid, t.light]),
+  hex("#7c9c40"), hex("#93b04c"), hex("#c7d88a"), hex("#d3c5bd"), hex("#e4d8d4"),
+].map((c) => c.map(Math.round));
+
+// ───────────────────────── 数据 ─────────────────────────
+const osm = readOsm(P("campus/osm.xml.gz"));
+const buildingFC = readJson("campus/buildings.json");
+const placeRows = readJson("campus/places.json");
+
+const ringArea = (r) => {
+  let a = 0;
+  for (let i = 0; i < r.length; i++) {
+    const p = r[i];
+    const q = r[(i + 1) % r.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return a / 2;
+};
+const bboxOf = (r) => {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [x, y] of r) {
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  }
+  return { x0, y0, x1, y1 };
+};
+const pointInRing = (x, y, r) => {
+  let inside = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i];
+    const [xj, yj] = r[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+
+/** 取面要素，过滤掉视野外和坏多边形（bbox 大得离谱的拼接错误）。 */
+function areas(pred, label) {
+  const all = collectAreas(osm, pred);
+  const ok = [];
+  const skipped = [];
+  for (const a of all) {
+    const ring = toPx(a.outer, SS);
+    const b = bboxOf(ring);
+    const touches = b.x1 >= 0 && b.y1 >= 0 && b.x0 <= IW && b.y0 <= IH;
+    const sane = b.x1 - b.x0 < IW * 3 && b.y1 - b.y0 < IH * 3;
+    if (!touches) continue;
+    if (!sane) {
+      skipped.push(`${a.id}${a.name ? `(${a.name})` : ""} ${Math.round(b.x1 - b.x0)}×${Math.round(b.y1 - b.y0)}`);
+      continue;
+    }
+    ok.push({ ...a, ring, holesPx: a.holes.map((h) => toPx(h, SS)) });
+  }
+  if (skipped.length) console.log(`  ! ${label} 跳过坏多边形：${skipped.join("、")}`);
+  return ok;
+}
+
+const water = areas((t) => t.natural === "water" || t.water || t.landuse === "reservoir" || t.natural === "bay", "水体");
+const forest = areas((t) => t.landuse === "forest" || t.natural === "wood", "林地");
+const park = areas(
+  (t) =>
+    t.leisure === "park" ||
+    t.leisure === "garden" ||
+    t.landuse === "grass" ||
+    t.landuse === "meadow" ||
+    t.landuse === "village_green" ||
+    t.landuse === "recreation_ground" ||
+    t.natural === "scrub",
+  "公园绿地",
+);
+const pitch = areas((t) => t.leisure === "pitch" || t.leisure === "track" || t.leisure === "stadium", "球场");
+// 球场/跑道/体育场：这些面里不会长出楼（数据里有些场馆被标成 building，要挡掉）
+const pitchMask = new Mask(IW, IH);
+for (const a of pitch) pitchMask.fillPoly([a.ring, ...a.holesPx], 1);
+const peaks = collectTaggedNodes(osm, (t) => t.natural === "peak")
+  .filter((n) => inCanvas(n.lon, n.lat))
+  .map((n) => ({ name: n.tags.name || "", lng: n.lon, lat: n.lat, radiusM: /喻家山/.test(n.tags.name || "") ? 620 : 380 }));
+
+const ROAD_W = {
+  trunk: 7, trunk_link: 5, primary: 6.5, primary_link: 4.5, secondary: 5.5, secondary_link: 4.5,
+  tertiary: 5, tertiary_link: 4, unclassified: 4.2, residential: 4.2, living_street: 4,
+  service: 3.2, pedestrian: 4, footway: 2.4, path: 2.4, cycleway: 2.4, steps: 2.4, track: 2.8,
+};
+const FOOT = new Set(["footway", "path", "cycleway", "steps", "track"]);
+const roads = collectLines(osm, (t) => ROAD_W[t.highway] && t.tunnel !== "yes" && t.area !== "yes")
+  .map((r) => ({ ...r, pts: toPx(r.coords, SS), w: ROAD_W[r.tags.highway] * SS, foot: FOOT.has(r.tags.highway) }))
+  .filter((r) => r.pts.length >= 2);
+
+// ───────────────────────── 光栅层 ─────────────────────────
+const R = new Raster(IW, IH);
+const waterMask = new Mask(IW, IH);
+const forestMask = new Mask(IW, IH);
+const parkMask = new Mask(IW, IH);
+const roadMask = new Mask(IW, IH);
+const buildingMask = new Mask(IW, IH);
+const t0 = Date.now();
+
+// 1 草地：三层噪声 + 细颗粒
+for (let y = 0; y < IH; y++) {
+  for (let x = 0; x < IW; x++) {
+    const n = valueNoise(x, y, 52 * SS, 11) * 0.62 + valueNoise(x, y, 15 * SS, 23) * 0.38;
+    const g = hash2(x, y, 7);
+    let c = n < 0.44 ? C.grassB : n > 0.6 ? C.grassC : C.grassA;
+    if (g > 0.94) c = C.grassLight;
+    else if (g < 0.04) c = C.grassDark;
+    R.blend(x, y, c);
+  }
+}
+
+// 2 公园绿地
+for (const a of park) {
+  R.fillPoly([a.ring, ...a.holesPx], C.park);
+  parkMask.fillPoly([a.ring, ...a.holesPx], 1);
+}
+
+// 3 林地（先平涂，再按噪声打明暗）
+for (const a of forest) {
+  R.fillPoly([a.ring, ...a.holesPx], C.forest);
+  forestMask.fillPoly([a.ring, ...a.holesPx], 1);
+}
+for (let y = 0; y < IH; y++) {
+  for (let x = 0; x < IW; x++) {
+    if (!forestMask.at(x, y)) continue;
+    const n = valueNoise(x, y, 9 * SS, 31);
+    if (n > 0.58) R.blend(x, y, C.forestLight, 0.85);
+    else if (n < 0.4) R.blend(x, y, C.forestDark, 0.85);
+  }
+}
+
+// 4 山体明暗（光从西北来）
+for (const p of peaks) {
+  const [cx, cy] = px(p.lng, p.lat, SS);
+  const rad = (p.radiusM / MPP) * SS;
+  const x0 = Math.max(0, Math.floor(cx - rad));
+  const x1 = Math.min(IW - 1, Math.ceil(cx + rad));
+  const y0 = Math.max(0, Math.floor(cy - rad));
+  const y1 = Math.min(IH - 1, Math.ceil(cy + rad));
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const dx = x - cx;
+      const dy = y - cy;
+      const d = Math.hypot(dx, dy) / rad;
+      if (d >= 1) continue;
+      const lit = d < 0.02 ? 0 : (-(dx / (d * rad)) * 0.7 - (dy / (d * rad)) * 0.7); // 西北侧受光
+      const amt = Math.pow(1 - d, 1.4) * 0.46 * lit;
+      R.blend(x, y, [24, 60, 28], Math.pow(1 - d, 1.2) * 0.12); // 山体整体略深
+      if (amt > 0) R.blend(x, y, [255, 255, 215], amt);
+      else R.blend(x, y, [20, 52, 26], -amt);
+    }
+  }
+}
+
+// 5 球场 / 跑道
+for (const a of pitch) {
+  const isTrack = a.tags.leisure === "track" || a.tags.sport === "athletics";
+  R.fillPoly(a.ring, isTrack ? C.track : C.pitch);
+  R.strokeLine(a.ring, 1.3 * SS, C.pitchLine, 0.9);
+}
+
+// 6 水体
+for (const a of water) {
+  R.fillPoly([a.ring, ...a.holesPx], C.water);
+  waterMask.fillPoly([a.ring, ...a.holesPx], 1);
+  R.strokeLine(a.ring, 2.6 * SS, C.waterEdge, 0.9);
+}
+for (let y = 0; y < IH; y++) {
+  for (let x = 0; x < IW; x++) {
+    if (!waterMask.at(x, y)) continue;
+    const g = hash2(x >> 2, y >> 1, 91);
+    if (g > 0.985) R.blend(x, y, C.waterLight, 0.9);
+    else if (g < 0.012) R.blend(x, y, C.waterDark, 0.9);
+  }
+}
+
+// 7 树：林地密、公园疏、草地零星、道路两侧行道树
+const nearBuilding = (x, y) => {
+  for (const [ox, oy] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]]) {
+    if (buildingMask.at(x + ox, y + oy)) return true;
+  }
+  return false;
+};
+let treeCount = 0;
+const drawTree = (x, y, rad, pal) => {
+  R.fillEllipse(x + rad * 0.4, y + rad * 0.55, rad * 1.05, rad * 0.7, C.shade, 0.2);
+  R.fillCircle(x, y, rad, pal.dark);
+  R.fillCircle(x - rad * 0.16, y - rad * 0.2, rad * 0.76, pal.mid);
+  R.fillCircle(x - rad * 0.34, y - rad * 0.4, rad * 0.38, pal.light);
+  treeCount++;
+};
+const treeOk = (x, y) => !waterMask.at(x, y) && !roadMask.at(x, y) && !nearBuilding(x, y);
+
+// 林地
+const FSTEP = 6.5 * SS * 0.5 * 2; // ≈6.5 输出像素
+for (let gy = 0; gy < IH; gy += FSTEP) {
+  for (let gx = 0; gx < IW; gx += FSTEP) {
+    const hx = hash2(gx, gy, 41);
+    const hy = hash2(gx, gy, 43);
+    const x = gx + hx * FSTEP;
+    const y = gy + hy * FSTEP;
+    if (!forestMask.at(x, y) || !treeOk(x, y)) continue;
+    if (hash2(gx, gy, 47) > 0.97) continue;
+    drawTree(x, y, (2.6 + hx * 1.8) * SS * 0.5 * 1.6, TREES[hash2(gx, gy, 53) > 0.5 ? 1 : 0]);
+  }
+}
+// 公园
+const PSTEP = 10 * SS;
+for (let gy = 0; gy < IH; gy += PSTEP) {
+  for (let gx = 0; gx < IW; gx += PSTEP) {
+    const hx = hash2(gx, gy, 61);
+    const hy = hash2(gx, gy, 67);
+    const x = gx + hx * PSTEP;
+    const y = gy + hy * PSTEP;
+    if (!parkMask.at(x, y) || forestMask.at(x, y) || !treeOk(x, y)) continue;
+    if (hash2(gx, gy, 71) > 0.78) continue;
+    drawTree(x, y, (3 + hx * 2.2) * SS, TREES[hash2(gx, gy, 73) > 0.6 ? 2 : 0]);
+  }
+}
+// 草地零星
+const GSTEP = 12 * SS;
+for (let gy = 0; gy < IH; gy += GSTEP) {
+  for (let gx = 0; gx < IW; gx += GSTEP) {
+    const hx = hash2(gx, gy, 81);
+    const hy = hash2(gx, gy, 83);
+    const x = gx + hx * GSTEP;
+    const y = gy + hy * GSTEP;
+    if (parkMask.at(x, y) || forestMask.at(x, y) || !treeOk(x, y)) continue;
+    if (hash2(gx, gy, 87) > 0.74) continue;
+    drawTree(x, y, (2.8 + hx * 2) * SS, TREES[hash2(gx, gy, 89) > 0.7 ? 2 : 0]);
+  }
+}
+// 行道树
+for (const r of roads) {
+  if (r.foot || r.tags.highway === "trunk" || r.tags.highway === "primary" || r.tags.highway === "trunk_link") continue;
+  for (let i = 0; i < r.pts.length - 1; i++) {
+    const [ax, ay] = r.pts[i];
+    const [bx, by] = r.pts[i + 1];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) continue;
+    const ux = dx / len;
+    const uy = dy / len;
+    const step = 12 * SS;
+    for (let t = step * 0.5; t < len; t += step) {
+      for (const side of [-1, 1]) {
+        const h = hash2(Math.round(ax + t), Math.round(ay + t) + side, 97);
+        if (h > 0.52) continue;
+        const off = r.w / 2 + (2.2 + h * 3) * SS;
+        const x = ax + ux * t - uy * off * side;
+        const y = ay + uy * t + ux * off * side;
+        if (!treeOk(x, y) || parkMask.at(x, y) || forestMask.at(x, y)) continue;
+        drawTree(x, y, (2.6 + h * 2.4) * SS, TREES[h > 0.3 ? 0 : 2]);
+      }
+    }
+  }
+}
+
+// 8 道路：先步道，再主路；先描边，再填充
+const byWidth = (a, b) => b.w - a.w;
+for (const r of roads.filter((x) => x.foot).sort(byWidth)) {
+  R.strokeLine(r.pts, r.w + 1.6 * SS, C.footCase);
+  roadMask.strokeLine(r.pts, r.w + 3 * SS, 1);
+}
+for (const r of roads.filter((x) => x.foot).sort(byWidth)) R.strokeLine(r.pts, r.w, C.footFill);
+for (const r of roads.filter((x) => !x.foot).sort(byWidth)) {
+  R.strokeLine(r.pts, r.w + 2.2 * SS, C.roadCase);
+  roadMask.strokeLine(r.pts, r.w + 4 * SS, 1);
+}
+for (const r of roads.filter((x) => !x.foot).sort(byWidth)) R.strokeLine(r.pts, r.w, C.roadFill);
+
+// 9 边界之外是未开发区域：整片云雾；边界内侧再晕一圈，让校园像是从雾里长出来
+const boundRing = toPx(boundary.ring, SS);
+const boundMask = new Mask(IW, IH);
+boundMask.fillPoly(boundRing, 1);
+for (let y = 0; y < IH; y++) {
+  for (let x = 0; x < IW; x++) {
+    if (boundMask.at(x, y)) continue;
+    const n = valueNoise(x * 0.008, y * 0.008, 1, 17);
+    const m = valueNoise(x * 0.022 + 40, y * 0.022, 1, 23);
+    const base = mix(C.fogC, C.fogA, 0.28 + n * 0.5 + m * 0.16);
+    R.blend(x, y, base, 0.96);
+    // 云团：低频噪声做成一块块发亮的絮状，边界外看起来像没探索过的雾
+    const billow = valueNoise(x * 0.014 + 90, y * 0.014, 1, 31);
+    if (billow > 0.56) R.blend(x, y, C.fogLight, Math.min(0.5, (billow - 0.56) * 1.15));
+    const glow = Math.max(0, valueNoise(x * 0.05, y * 0.05, 1, 29) - 0.66) * 0.8;
+    if (glow > 0) R.blend(x, y, C.fogLight, glow * 0.55);
+  }
+}
+// 边界内侧的雾带：一圈圈叠加，越靠外越白
+const band = (w) => {
+  const m = new Mask(IW, IH);
+  m.strokeLine(boundRing, w, 1);
+  return m;
+};
+const bands = [
+  [34 * SS, 0.05],
+  [22 * SS, 0.06],
+  [14 * SS, 0.07],
+  [8 * SS, 0.08],
+  [4 * SS, 0.09],
+].map(([w, a]) => [band(w), a]);
+for (let y = 0; y < IH; y++) {
+  for (let x = 0; x < IW; x++) {
+    if (!boundMask.at(x, y)) continue;
+    let a = 0;
+    for (const [m, w] of bands) if (m.at(x, y)) a += w;
+    if (a > 0) R.blend(x, y, C.fogA, Math.min(0.5, a));
+  }
+}
+
+// 10 降采样 + 量化到固定色板 + PNG
+const small = R.downsample(SS);
+const cache = new Map();
+const nearest = (r, g, b) => {
+  const key = (r << 16) | (g << 8) | b;
+  let hit = cache.get(key);
+  if (hit !== undefined) return hit;
+  let best = 0;
+  let bd = Infinity;
+  for (let i = 0; i < PALETTE.length; i++) {
+    const p = PALETTE[i];
+    const d = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  cache.set(key, best);
+  return best;
+};
+for (let i = 0; i < small.data.length; i += 4) {
+  const p = PALETTE[nearest(small.data[i], small.data[i + 1], small.data[i + 2])];
+  small.data[i] = p[0];
+  small.data[i + 1] = p[1];
+  small.data[i + 2] = p[2];
+  small.data[i + 3] = 255;
+}
+const { encodePNG } = await import("./lib/raster.mjs");
+fs.writeFileSync(path.join(OUT_MAP, "terrain.png"), encodePNG(small.width, small.height, small.data));
+
+// ───────────────────────── 楼栋 SVG（2.5D） ─────────────────────────
+const CAT = {
+  college: { roof: "#d0906c", roofLight: "#e2ad8c", roofDeep: "#b97a59", batch: 0 },
+  teaching: { roof: "#d6b071", roofLight: "#e8c995", roofDeep: "#bd975c", batch: 0 },
+  dorm: { roof: "#d2a184", roofLight: "#e3bda4", roofDeep: "#b9886c", batch: 1 },
+  canteen: { roof: "#d99a90", roofLight: "#e9b7ae", roofDeep: "#c07f75", batch: 2 },
+  sports: { roof: "#a6bd91", roofLight: "#bfd2ab", roofDeep: "#8da277", batch: 2 },
+  public: { roof: "#dcc9a3", roofLight: "#eddfc2", roofDeep: "#c4af8a", batch: 2 },
+  staff: { roof: "#c4b6a5", roofLight: "#d6c9ba", roofDeep: "#ab9d8c", batch: 3 },
+  other: { roof: "#cfc5b8", roofLight: "#e0d7cb", roofDeep: "#b6aa9c", batch: 3 },
+};
+const H_RANGE = {
+  college: [10, 18], teaching: [11, 19], public: [12, 22], dorm: [15, 25],
+  canteen: [8, 13], sports: [6, 10], staff: [9, 15], other: [6, 12],
+};
+const WALL = { front: "#f6ead9", left: "#e6d8c7", right: "#cdbcab" };
+const OUTLINE = "#54402f";
+const simplify = (ring, tol) => {
+  const out = [ring[0]];
+  for (let i = 1; i < ring.length - 1; i++) {
+    const p = ring[i];
+    const q = out[out.length - 1];
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= tol) out.push(p);
+  }
+  if (out.length < 3) return ring;
+  out.push(ring[0]);
+  return out;
+};
+const f1 = (n) => (Math.round(n * 10) / 10).toString();
+const rgbCss = (c) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+const pathOf = (pts, close = true) =>
+  `M${pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}${close ? "Z" : ""}`;
+
+const bd = [];
+let skippedBig = 0;
+let skippedPitch = 0;
+for (const f of buildingFC.features) {
+  const g = f.geometry;
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  const cat = CAT[f.properties.category] ? f.properties.category : "other";
+  const meta = CAT[cat];
+  for (const poly of polys) {
+    const raw = toPx(poly[0]);
+    if (raw.length < 4) continue;
+    const areaRaw = Math.abs(ringArea(raw));
+    if (areaRaw > 60000) {
+      skippedBig++;
+      if (process.env.DBG) console.log("skip-big", f.properties.id, f.properties.name, areaRaw);
+      continue;
+    }
+    const ring = simplify(raw, 0.8);
+    const area = Math.abs(ringArea(ring));
+    if (area < 4) continue;
+    const [lo, hi] = H_RANGE[cat];
+    const h = area < 14 ? Math.max(3, (lo + (hi - lo) * Math.min(1, Math.sqrt(area) / 13)) * 0.55) : lo + (hi - lo) * Math.min(1, Math.sqrt(area) / 13);
+    const maxY = Math.max(...ring.map((p) => p[1]));
+    const ccx = ring.reduce((a, p) => a + p[0], 0) / ring.length;
+    const ccy = ring.reduce((a, p) => a + p[1], 0) / ring.length;
+    const nm = f.properties.name || "";
+    const open = /操场|足球场|篮球场|网球场|排球场|球场|田径|泳池|游泳池|看台|体育场/.test(nm);
+    // 只有「球场本身」和球场里没有名字的看台/棚子才不算楼；有名字的院系楼哪怕压到球场也照画
+    if (open || (pitchMask.at(ccx * SS, ccy * SS) && (!nm || cat === "sports") && areaRaw < 1200)) {
+      skippedPitch++;
+      if (process.env.DBG && /东九/.test(nm)) console.log("skip-pitch", f.properties.id, nm, areaRaw, open);
+      continue;
+    }
+    bd.push({ id: f.properties.id, name: f.properties.name || "", cat, meta, ring, area, h, maxY, open, tier: f.properties.labelTier });
+  }
+}
+// 楼栋掩码（给树让位）
+for (const b of bd) buildingMask.fillPoly(b.ring.map(([x, y]) => [x * SS, y * SS]), 1);
+bd.sort((a, b) => a.maxY - b.maxY);
+
+const svg = [];
+svg.push(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}" shape-rendering="geometricPrecision">`,
+);
+svg.push(
+  `<defs>` +
+    [
+      ["wf", WALL.front, "#9a8468"],
+      ["wl", WALL.left, "#85705a"],
+      ["wr", WALL.right, "#6f5d4a"],
+    ]
+      .map(
+        ([id, base, win]) =>
+          `<pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="${base}"/><rect x="1" y="1.1" width="2.2" height="2.6" fill="${win}"/></pattern>`,
+      )
+      .join("") +
+    `</defs>`,
+);
+const drawn = bd.filter((b) => !b.open);
+console.log(`  露天运动场不画成楼：${bd.length - drawn.length} 个（其中球场范围里 ${skippedPitch} 个）`);
+// 分批弹出用的序号与质心（批次：0 学院/教学楼 · 1 宿舍 · 2 食堂/运动/公共 · 3 其余）
+const idxCount = [0, 0, 0, 0];
+for (const b of drawn) {
+  b.idx = idxCount[b.meta.batch]++;
+  b.cx = b.ring.reduce((a, p) => a + p[0], 0) / b.ring.length;
+  b.cy = b.ring.reduce((a, p) => a + p[1], 0) / b.ring.length;
+}
+
+// 墙与屋顶的配色：奶油墙面 + 陶土/青瓦屋顶，跟队友分支的纸面像素风统一
+const WALL_BY_CAT = {
+  college: ["#f9eeda", "#e7d3b4", "#d2bc9a"],
+  teaching: ["#fbf1dc", "#ead8ba", "#d5c19e"],
+  dorm: ["#f7e8d2", "#e5cfb2", "#cfb794"],
+  canteen: ["#f9e7d8", "#e8cfbc", "#d2b69e"],
+  public: ["#f8efd9", "#e6d7bb", "#d0bf9f"],
+  sports: ["#eff0da", "#dde0c4", "#c8cbaa"],
+  staff: ["#f4ebdf", "#e2d6c6", "#ccbfae"],
+  other: ["#f1eae0", "#dfd5c8", "#c9bdae"],
+};
+const ROOF_BY_CAT = {
+  college: ["#cf7f63", "#e09a7d", "#a9624a"],
+  teaching: ["#d9a45f", "#e8bd84", "#b8863f"],
+  dorm: ["#c98f74", "#dfa88d", "#a97157"],
+  canteen: ["#cf8a80", "#e3a79d", "#a96a61"],
+  public: ["#d8c08a", "#ecd9ab", "#b39d6c"],
+  sports: ["#9fb98a", "#b8cfa5", "#849c70"],
+  staff: ["#bfae98", "#d4c5b2", "#9f907c"],
+  other: ["#c9bfae", "#dcd3c3", "#ab9f8f"],
+};
+const GLASS = "#5f7d78";
+const LIT = "#f6d489";
+
+// 地面投影（先画一层，太阳在西北）
+svg.push(`<g id="bd-shadow">`);
+for (const b of drawn) {
+  const off = b.ring.map(([x, y]) => [x + b.h * 0.3, y + b.h * 0.16]);
+  svg.push(`<path class="bds" data-b="${b.meta.batch}" data-i="${b.idx}" data-cx="${f1(b.cx)}" data-cy="${f1(b.cy)}" d="${pathOf(off)}" fill="#3a2c1e" fill-opacity="0.13"/>`);
+}
+svg.push(`</g>`);
+
+// 屋顶瓦纹：一层很淡的横线，避免大屋顶发空
+svg.push(`<defs><pattern id="tiles" width="6" height="3.4" patternUnits="userSpaceOnUse"><rect width="6" height="3.4" fill="none"/><rect y="3" width="6" height="0.6" fill="#4a3526" fill-opacity="0.16"/></pattern></defs>`);
+
+const wallFill = (cat, kind) => (WALL_BY_CAT[cat] ?? WALL_BY_CAT.other)[kind === "front" ? 0 : kind === "left" ? 1 : 2];
+
+/** 墙面上的窗格：按墙的长短算行列，靠哈希决定哪扇亮着 */
+const windowsOf = (a, c, h, cat, b) => {
+  const dx = c[0] - a[0];
+  const dy = c[1] - a[1];
+  const len = Math.hypot(dx, dy);
+  if (len < 7 || h < 6) return "";
+  const ux = dx / len;
+  const uy = dy / len;
+  const rows = Math.max(1, Math.min(4, Math.round(h / 6)));
+  const cols = Math.floor((len - 3.4) / 4.4);
+  if (cols < 1) return "";
+  const start = (len - cols * 4.4) / 2 + 1;
+  let out = "";
+  if (cat === "dorm" && len > 16) {
+    // 宿舍：阳台横带 + 栏杆点
+    out += `<path d="${pathOf([a, c, [c[0], c[1] + 6], [a[0], a[1] + 6]])}" fill="#fff6e2" fill-opacity="0.5"/>`;
+    out += `<path d="M${f1(a[0])} ${f1(a[1] + 6)}L${f1(c[0])} ${f1(c[1] + 6)}" stroke="${OUTLINE}" stroke-opacity="0.45" stroke-width="0.6"/>`;
+    for (let t = 1.5; t < len; t += 2.4) {
+      const rx = a[0] + ux * t;
+      const ry = a[1] + uy * t;
+      out += `<path d="M${f1(rx)} ${f1(ry + 3.4)}L${f1(rx)} ${f1(ry + 6)}" stroke="${OUTLINE}" stroke-opacity="0.32" stroke-width="0.5"/>`;
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    const y0 = 2.6 + r * ((h - 4) / rows);
+    for (let ci = 0; ci < cols; ci++) {
+      const t = start + ci * 4.4;
+      const lit = hash2(b.idx * 17 + ci, r * 31 + b.meta.batch, 131) > 0.87;
+      const p1 = [a[0] + ux * t, a[1] + uy * t + y0];
+      const p2 = [p1[0] + ux * 2.6, p1[1] + uy * 2.6];
+      out += `<path class="win" d="M${f1(p1[0])} ${f1(p1[1])}L${f1(p2[0])} ${f1(p2[1])}L${f1(p2[0])} ${f1(p2[1] + 3)}L${f1(p1[0])} ${f1(p1[1] + 3)}Z" fill="${lit ? LIT : GLASS}" fill-opacity="${lit ? 0.95 : 0.7}"/>`;
+    }
+  }
+  return out;
+};
+
+const batchCount = [0, 0, 0, 0];
+for (const b of drawn) {
+  const ring = b.ring;
+  const signed = ringArea(ring);
+  const cat = b.cat;
+  const meta = b.meta;
+  const tint = hash2(b.idx + 7, meta.batch, 211);
+  const roofC = mix(hex(ROOF_BY_CAT[cat]?.[0] ?? ROOF_BY_CAT.other[0]), hex(ROOF_BY_CAT[cat]?.[1] ?? ROOF_BY_CAT.other[1]), tint * 0.5);
+  const walls = [];
+  const hl = [];
+  for (let i = 0; i < ring.length - 1; i++) {
+    const a = ring[i];
+    const c = ring[i + 1];
+    const dx = c[0] - a[0];
+    const dy = c[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    if (len < 0.6) continue;
+    // 向外法线（屏幕坐标 y 向下）
+    const nx = signed > 0 ? dy / len : -dy / len;
+    const ny = signed > 0 ? -dx / len : dx / len;
+    if (ny > 0.08) {
+      const kind = Math.abs(nx) < 0.35 ? "front" : nx < 0 ? "left" : "right";
+      walls.push({ a, c, kind, len });
+    } else if (ny < -0.35) {
+      hl.push(`M${f1(a[0])} ${f1(a[1])}L${f1(c[0])} ${f1(c[1])}`);
+    }
+  }
+  batchCount[meta.batch]++;
+  svg.push(`<g class="bd" data-b="${meta.batch}" data-i="${b.idx}" data-cat="${cat}" data-id="${b.id}" data-cx="${f1(b.cx)}" data-cy="${f1(b.cy)}">`);
+
+  // 墙：先画墙，再压屋顶，屋檐会自然盖住墙顶
+  for (const w of walls) {
+    const d = pathOf([w.a, w.c, [w.c[0], w.c[1] + b.h], [w.a[0], w.a[1] + b.h]]);
+    svg.push(`<path class="bd-wall" d="${d}" fill="${wallFill(cat, w.kind)}" stroke="${OUTLINE}" stroke-opacity="0.55" stroke-width="0.55" stroke-linejoin="round"/>`);
+    // 墙脚压深一点，楼才不像浮在空中
+    svg.push(`<path d="M${f1(w.a[0])} ${f1(w.a[1] + b.h)}L${f1(w.c[0])} ${f1(w.c[1] + b.h)}" stroke="${OUTLINE}" stroke-opacity="0.35" stroke-width="0.8"/>`);
+    if (b.area > 14) svg.push(windowsOf(w.a, w.c, b.h, cat, b));
+    // 面向镜头的墙开一扇门
+    if (w.kind === "front" && b.area < 120 && w.len > 6) {
+      const mx = (w.a[0] + w.c[0]) / 2;
+      const my = (w.a[1] + w.c[1]) / 2;
+      svg.push(`<path d="M${f1(mx - 1.6)} ${f1(my + b.h)}L${f1(mx - 1.6)} ${f1(my + b.h - 4.6)}L${f1(mx + 1.6)} ${f1(my + b.h - 4.6)}L${f1(mx + 1.6)} ${f1(my + b.h)}Z" fill="${OUTLINE}" fill-opacity="0.55"/>`);
+    }
+  }
+
+  // 屋檐：屋顶往外探 1.1px，下面压一圈深色，楼就有厚度
+  let ccx = b.cx;
+  let ccy = b.cy;
+  const eave = ring.map(([x, y]) => {
+    const dx = x - ccx;
+    const dy = y - ccy;
+    const d = Math.hypot(dx, dy) || 1;
+    return [x + (dx / d) * 1.1, y + (dy / d) * 1.1];
+  });
+  svg.push(`<path d="${pathOf(eave)}" fill="${rgbCss(mix(roofC, [40, 26, 16], 0.34))}" stroke="none"/>`);
+  svg.push(`<path class="bd-roof" d="${pathOf(ring)}" fill="${rgbCss(roofC)}" stroke="${OUTLINE}" stroke-width="0.85" stroke-linejoin="round"/>`);
+  if (b.area > 34) svg.push(`<path d="${pathOf(ring)}" fill="url(#tiles)" stroke="none"/>`);
+
+  // 屋脊：沿最长的那条边，凸多边形的楼才画
+  const bb = bboxOf(ring);
+  const bboxArea = Math.max(1, (bb.x1 - bb.x0) * (bb.y1 - bb.y0));
+  if (b.area > 60 && b.area / bboxArea > 0.66) {
+    let best = null;
+    for (let i = 0; i < ring.length - 1; i++) {
+      const l = Math.hypot(ring[i + 1][0] - ring[i][0], ring[i + 1][1] - ring[i][1]);
+      if (!best || l > best.l) best = { l, a: ring[i], b: ring[i + 1] };
+    }
+    if (best) {
+      const ux = (best.b[0] - best.a[0]) / best.l;
+      const uy = (best.b[1] - best.a[1]) / best.l;
+      const half = best.l * 0.32;
+      const x1 = ccx - ux * half;
+      const y1 = ccy - uy * half;
+      const x2 = ccx + ux * half;
+      const y2 = ccy + uy * half;
+      svg.push(`<path d="M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}" stroke="${rgbCss(mix(roofC, [60, 40, 26], 0.45))}" stroke-opacity="0.55" stroke-width="0.9" stroke-linecap="round"/>`);
+      // 屋脊两侧一明一暗
+      svg.push(`<path d="M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}" stroke="#fff6e6" stroke-opacity="0.28" stroke-width="0.6" stroke-linecap="round"/>`);
+    }
+  }
+
+  // 屋顶上的小物件：水箱、空调、楼梯间
+  if (b.area > 70) {
+    const n = b.area > 150 ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const hx = hash2(b.idx * 13 + i, meta.batch * 7 + i, 157);
+      const hy = hash2(b.idx * 19 + i, meta.batch * 11 + i, 163);
+      const ux = bb.x0 + 3 + hx * Math.max(1, bb.x1 - bb.x0 - 7);
+      const uy = bb.y0 + 3 + hy * Math.max(1, bb.y1 - bb.y0 - 7);
+      if (!pointInRing(ux, uy, ring)) continue;
+      if (i === 0 && b.area > 200) {
+        svg.push(`<rect x="${f1(ux - 2.6)}" y="${f1(uy - 2.2)}" width="5.2" height="4.4" fill="${wallFill(cat, "front")}" stroke="${OUTLINE}" stroke-opacity="0.6" stroke-width="0.5"/>`);
+      } else {
+        svg.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="2.8" fill="#8f7f6c" stroke="${OUTLINE}" stroke-opacity="0.5" stroke-width="0.45"/>`);
+        svg.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="1" fill="#f6efe0" fill-opacity="0.8"/>`);
+      }
+    }
+  }
+
+  // 屋顶受光边（西北侧）
+  if (hl.length) svg.push(`<path d="${hl.join("")}" fill="none" stroke="#fff8ea" stroke-opacity="0.5" stroke-width="0.9"/>`);
+  svg.push(`</g>`);
+}
+
+// 地点算完后再补地标与文字标签，最后统一写出
+
+// ───────────────────────── 地点 ─────────────────────────
+const LANDMARKS = [
+  { key: "south-gate", name: "南大门", tier: 1, sprite: "gate", blurb: "新生报到的第一站，校园的起点。" },
+  { key: "mao-statue", name: "毛泽东像", tier: 1, sprite: "mao", blurb: "南大门进去第一眼就能看到的地标。" },
+  { key: "einstein", name: "爱因斯坦广场", tier: 1, sprite: "einstein", blurb: "东边树荫下的石像，适合发呆。" },
+  { key: "youth-park", name: "青年园", tier: 1, sprite: "ball", blurb: "园里的石雕被学生叫作“四年顶个球”。" },
+  { key: "yujia-hill", name: "喻家山", tier: 1, sprite: "hill", blurb: "校园的后山，爬到顶能看东湖。" },
+  { key: "yujia-lake", name: "喻家湖", tier: 1, sprite: "lake", blurb: "晚霞落进水面的时候最好看。" },
+  { key: "library", name: "主校区图书馆", tier: 1, sprite: "library", blurb: "考试周最抢手的地方。" },
+  { key: "museum", name: "校史馆", tier: 1, sprite: "museum", blurb: "校训“明德厚学，求是创新”就在这里。" },
+  { key: "west12", name: "西十二楼", tier: 1, sprite: "west12", blurb: "西边最大的教学楼。" },
+  { key: "east9", name: "东九教学楼", display: "东九楼", tier: 1, sprite: "east9", blurb: "东边上课的主战场。" },
+  { key: "field", name: "中心操场", tier: 1, sprite: "track", blurb: "跑步、踢球、晒太阳。" },
+  { key: "gym", name: "光谷体育馆", tier: 1, sprite: "gym", blurb: "大型赛事和演唱会都在这里。" },
+  { key: "south1", name: "南一楼", tier: 1, blurb: "行政与办公大楼。" },
+  { key: "yifu", name: "逸夫科技楼", tier: 1, blurb: "邵逸夫先生捐建。" },
+  { key: "pool", name: "游泳馆", tier: 2, sprite: "pool", blurb: "体测和泡在水里的下午。" },
+  { key: "jijin", name: "集锦园", tier: 3, blurb: "食堂。" },
+  { key: "baijing", name: "百景园餐厅", tier: 3, blurb: "食堂。" },
+  { key: "qinyuan", name: "沁苑", tier: 2, blurb: "宿舍区。" },
+  { key: "yunyuan", name: "韵苑", tier: 2, blurb: "宿舍区。" },
+  { key: "zisong", name: "紫菘学生公寓", tier: 2, blurb: "宿舍区。" },
+  { key: "monument", name: "建校纪念碑", tier: 1, sprite: "monument", blurb: "1952 年建校的纪念。" },
+  { key: "hujiwei", name: "胡吉伟纪念碑", tier: 1, blurb: "见义勇为的校友。" },
+  { key: "confucius", name: "孔子像", tier: 2, blurb: "人文社科楼前的石像。" },
+  { key: "laozi", name: "老子像", tier: 2, blurb: "与孔子像隔路相望。" },
+  { key: "south-plaza", name: "南大门广场", tier: 2, blurb: "拍毕业照的默认机位。" },
+  { key: "yuanhu", name: "源湖", tier: 2, blurb: "教学楼之间的小湖。" },
+  { key: "hetang", name: "荷塘", tier: 2, blurb: "夏天有荷花。" },
+  { key: "east9-lake", name: "东九湖", tier: 2, sprite: "bridge", blurb: "东九楼旁边的湖。" },
+  { key: "cuichi", name: "翠池", tier: 2, blurb: "林荫里的一池水。" },
+  { key: "activity", name: "大学生活动中心", tier: 2, blurb: "社团活动聚集地。" },
+  { key: "ne-gate", name: "东北门", tier: 3, blurb: "校门。" },
+  { key: "nw-gate", name: "西北门", tier: 3, blurb: "校门。" },
+  { key: "south2-gate", name: "南二门", tier: 3, blurb: "校门。" },
+  { key: "south4-gate", name: "南四门", tier: 3, blurb: "校门。" },
+];
+
+const osmAreaByName = (name) =>
+  [...water, ...park, ...forest].find((a) => a.name === name) || null;
+const osmNodeByName = (name) =>
+  [...collectTaggedNodes(osm, (t) => t.name === name)].find((n) => inCanvas(n.lon, n.lat)) || null;
+
+/** 在多边形内部找一个点：优先质心，其次画布范围内离质心最近的内部点。输入为输出像素坐标。 */
+function pointInside(ring) {
+  let cx = 0;
+  let cy = 0;
+  for (const p of ring) {
+    cx += p[0];
+    cy += p[1];
+  }
+  cx /= ring.length;
+  cy /= ring.length;
+  const inCanvasPt = (x, y) => x >= 40 && y >= 40 && x <= WIDTH - 40 && y <= HEIGHT - 40;
+  if (pointInRing(cx, cy, ring) && inCanvasPt(cx, cy)) return [cx, cy];
+  const b = bboxOf(ring);
+  const x0 = Math.max(b.x0, 40);
+  const y0 = Math.max(b.y0, 40);
+  const x1 = Math.min(b.x1, WIDTH - 40);
+  const y1 = Math.min(b.y1, HEIGHT - 40);
+  if (x1 > x0 && y1 > y0) {
+    let best = null;
+    let bd = Infinity;
+    const N = 56;
+    for (let k = 0; k < N; k++) {
+      for (let j = 0; j < N; j++) {
+        const x = x0 + ((x1 - x0) * (k + 0.5)) / N;
+        const y = y0 + ((y1 - y0) * (j + 0.5)) / N;
+        if (!pointInRing(x, y, ring)) continue;
+        const d = (x - cx) ** 2 + (y - cy) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = [x, y];
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return [cx, cy];
+}
+
+const unres = [];
+const places = [];
+const usedNames = new Set();
+for (const L of LANDMARKS) {
+  let hit = null;
+  const row = placeRows.find((r) => r.name === L.name);
+  const bld = bd.find((b) => b.name === L.name);
+  if (row) hit = { lng: row.lng, lat: row.lat, source: "places" };
+  else if (bld) {
+    const [x, y] = pointInside(bld.ring);
+    hit = { lng: LNG0 + (x * MPP) / KX, lat: LAT0 - (y * MPP) / KY, source: "building" };
+  } else {
+    const a = osmAreaByName(L.name);
+    if (a) {
+      const [x, y] = pointInside(toPx(a.outer, 1));
+      hit = { lng: LNG0 + (x * MPP) / KX, lat: LAT0 - (y * MPP) / KY, source: "osm-area" };
+    } else {
+      const n = osmNodeByName(L.name);
+      if (n) hit = { lng: n.lon, lat: n.lat, source: "osm-node" };
+    }
+  }
+  if (!hit) {
+    unres.push(L.name);
+    continue;
+  }
+  const [x, y] = px(hit.lng, hit.lat);
+  usedNames.add(L.name);
+  places.push({
+    id: L.key,
+    name: L.display || L.name,
+    tier: L.tier,
+    blurb: L.blurb,
+    category: "landmark",
+    kind: "landmark",
+    sprite: L.sprite || null,
+    source: hit.source,
+    x: Math.round(x * 10) / 10,
+    y: Math.round(y * 10) / 10,
+    lng: hit.lng,
+    lat: hit.lat,
+  });
+}
+
+// 有名字的楼栋：学院/教学楼全收，其余按 labelTier 收
+const CAT_TIER = { college: 1, teaching: 1, dorm: 2, canteen: 3, sports: 3, public: 3, staff: 4, other: 4 };
+const CAT_BLURB = {
+  college: "院系大楼",
+  teaching: "教学楼",
+  dorm: "学生宿舍",
+  canteen: "食堂",
+  sports: "运动场地",
+  public: "公共建筑",
+  staff: "教职工区",
+  other: "校园建筑",
+};
+for (const b of bd) {
+  if (!b.name || usedNames.has(b.name)) continue;
+  const important = b.cat === "college" || b.cat === "teaching" || b.tier === 1;
+  if (!important) continue;
+  const [x, y] = pointInside(b.ring);
+  usedNames.add(b.name);
+  places.push({
+    id: `b-${String(b.id).replace(/[^a-z0-9]+/gi, "-")}`,
+    name: b.name,
+    tier: CAT_TIER[b.cat] ?? 4,
+    blurb: CAT_BLURB[b.cat] ?? "校园建筑",
+    category: b.cat,
+    kind: "building",
+    sprite: null,
+    source: "building",
+    x: Math.round(x * 10) / 10,
+    y: Math.round(y * 10) / 10,
+    lng: LNG0 + (x * MPP) / KX,
+    lat: LAT0 - (y * MPP) / KY,
+  });
+}
+places.sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name, "zh"));
+
+// ───────────────────────── 地标：和楼栋同一套 2.5D 画法，不贴图 ─────────────────────────
+const INK = "#54402f";
+const STONE = "#efe4cf";
+const STONE_DARK = "#d3c2a8";
+const WHITE_STONE = "#f4f0e6";
+// 小物件统一按“底部中心”落在坐标上
+const marksById = {
+  "south-gate": "gate",
+  "ne-gate": "gate-small",
+  "nw-gate": "gate-small",
+  "south2-gate": "gate-small",
+  "south4-gate": "gate-small",
+  "mao-statue": "statue",
+  "einstein": "bust",
+  "youth-park": "ball",
+  "monument": "obelisk",
+  "hujiwei": "obelisk-small",
+  "confucius": "statue-small",
+  "laozi": "statue-small",
+};
+const markSvg = (kind, x, y) => {
+  const K = 1.35; // 整体放大一点，让地标在楼群里站得住
+  const X = (d) => f1(x + d * K);
+  const Y = (d) => f1(y + d * K);
+  const W = (d) => f1(d * K);
+  const st = (w = 0.7) => `fill="none" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  const parts = [`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${W(8)}" ry="${W(2.6)}" fill="#3a2c1e" fill-opacity="0.16"/>`];
+  const box = (dx, dy, w, h, fill, sw = 0.6) =>
+    `<rect x="${X(dx)}" y="${Y(dy - h)}" width="${W(w)}" height="${W(h)}" fill="${fill}" stroke="${INK}" stroke-width="${sw}"/>`;
+  if (kind === "gate" || kind === "gate-small") {
+    const big = kind === "gate";
+    const k = big ? 1 : 0.62;
+    const pw = 4.4 * k, gap = big ? 5.2 : 3.2, ph = 15 * k, lw = (pw * 2 + gap);
+    // 台阶
+    parts.push(box(-lw / 2 - 1.4, 0, lw + 2.8, 1.5, STONE_DARK, 0.5));
+    parts.push(box(-lw / 2 - 0.6, -1.5, lw + 1.2, 1.2, STONE, 0.5));
+    // 两根门柱：左亮右暗，柱头压顶
+    parts.push(box(-lw / 2, -2.7, pw, ph, STONE, 0.6));
+    parts.push(box(lw / 2 - pw, -2.7, pw, ph, STONE_DARK, 0.6));
+    parts.push(box(-lw / 2 - 0.5, -2.7 - ph, pw + 1, 1.5, STONE_DARK, 0.5));
+    parts.push(box(lw / 2 - pw - 0.5, -2.7 - ph, pw + 1, 1.5, STONE_DARK, 0.5));
+    // 门洞阴影
+    parts.push(`<path d="M${X(-gap / 2)} ${Y(-2.7)}v-${W(ph * 0.78)}h${W(gap)}v${W(ph * 0.78)}z" fill="#6b5a48" fill-opacity="0.55"/>`);
+    // 横梁 + 檐口 + 牌匾
+    parts.push(box(-lw / 2 - 1, -2.7 - ph - 1.5, lw + 2, big ? 4.2 : 3, STONE, 0.6));
+    parts.push(box(-lw / 2 - 1.8, -2.7 - ph - 1.5 - (big ? 2.2 : 1.6), lw + 3.6, big ? 2.2 : 1.6, STONE_DARK, 0.5));
+    parts.push(`<path d="M${X(-lw / 2 - 1.8)} ${Y(-2.7 - ph - 1.5 - (big ? 2.2 : 1.6))}h${W(lw + 3.6)}" fill="none" stroke="#fffaf0" stroke-opacity="0.75" stroke-width="0.7"/>`);
+    if (big) {
+      parts.push(box(-4.6, -2.7 - ph + 0.2, 9.2, 3.4, "#9c4a33", 0.5));
+      for (let i = 0; i < 4; i++) parts.push(box(-3.4 + i * 1.9, -2.1 - ph + 0.1, 1, 1.6, "#e8c98e", 0));
+    }
+  } else if (kind === "statue" || kind === "statue-small") {
+    const big = kind === "statue";
+    const k = big ? 1 : 0.6;
+    // 三层红褐花岗岩台阶
+    parts.push(box(-6.6 * k, 0, 13.2 * k, 1.6 * k, "#a95f45", 0.6));
+    parts.push(box(-5.4 * k, -1.6 * k, 10.8 * k, 1.5 * k, "#bb7052", 0.6));
+    parts.push(box(-4.4 * k, -3.1 * k, 8.8 * k, 1.4 * k, "#c98263", 0.6));
+    parts.push(`<path d="M${X(-4.4 * k)} ${Y(-3.1 * k)}h${W(8.8 * k)}" fill="none" stroke="#f0d0b4" stroke-opacity="0.55" stroke-width="0.5"/>`);
+    // 立像：大衣下摆略宽，肩窄；右侧为背光面
+    parts.push(`<path d="M${X(-2.6 * k)} ${Y(-3.1 * k)}v-${W(8.2 * k)}l${W(1.1 * k)} -${W(2.6 * k)}h${W(3 * k)}l${W(1.1 * k)} ${W(2.6 * k)}v${W(8.2 * k)}z" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.6"/>`);
+    parts.push(`<path d="M${X(0.6 * k)} ${Y(-3.1 * k)}v-${W(8.2 * k)}l${W(1.1 * k)} -${W(2.6 * k)}h${W(0.9 * k)}v${W(10.8 * k)}z" fill="#d9d2c4" fill-opacity="0.75"/>`);
+    // 举起的手
+    parts.push(`<path d="M${X(1.5 * k)} ${Y(-9 * k)}l${W(3.4 * k)} -${W(3.4 * k)}" fill="none" stroke="${WHITE_STONE}" stroke-width="${W(1.5 * k)}" stroke-linecap="round"/>`);
+    parts.push(`<circle cx="${X(5.2 * k)}" cy="${Y(-12.6 * k)}" r="${W(0.9 * k)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.45"/>`);
+    // 头
+    parts.push(`<circle cx="${X(0.2 * k)}" cy="${Y(-14 * k)}" r="${W(2.1 * k)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(`<path d="M${X(-0.9 * k)} ${Y(-14.6 * k)}a${W(2.1 * k)} ${W(2.1 * k)} 0 0 1 ${W(1.4 * k)} -${W(0.7 * k)}" fill="none" stroke="#fffdf6" stroke-opacity="0.8" stroke-width="0.5"/>`);
+  } else if (kind === "bust") {
+    parts.push(box(-5, 0, 10, 1.8, "#c9bda8", 0.6));
+    parts.push(box(-4.2, -1.8, 8.4, 1.4, "#d9cebb", 0.5));
+    parts.push(`<path d="M${X(-3.2)} ${Y(-3.2)}c0 -2.4 1.4 -3.6 3.2 -3.6s3.2 1.2 3.2 3.6z" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(`<path d="M${X(0.4)} ${Y(-3.2)}c0 -2.4 1.2 -3.6 2.8 -3.6v3.6z" fill="#d9d2c4" fill-opacity="0.7"/>`);
+    parts.push(`<circle cx="${X(-0.2)}" cy="${Y(-8.4)}" r="${W(2.2)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(`<path d="M${X(-1.6)} ${Y(-8.9)}a${W(2.2)} ${W(2.2)} 0 0 1 ${W(1.2)} -${W(0.8)}" fill="none" stroke="#fffdf6" stroke-opacity="0.8" stroke-width="0.5"/>`);
+  } else if (kind === "ball") {
+    parts.push(`<ellipse cx="${f1(x)}" cy="${Y(-1.2)}" rx="${W(7.4)}" ry="${W(2.4)}" fill="#cdbfa6" stroke="${INK}" stroke-width="0.6"/>`);
+    parts.push(`<ellipse cx="${f1(x)}" cy="${Y(-2.4)}" rx="${W(6.2)}" ry="${W(1.8)}" fill="${STONE}" stroke="${INK}" stroke-width="0.5"/>`);
+    // 锥体两坡
+    parts.push(`<path d="M${X(-5.2)} ${Y(-2.6)}l${W(5.2)} -${W(9.2)}l${W(5.2)} ${W(9.2)}z" fill="${STONE}" stroke="${INK}" stroke-width="0.6"/>`);
+    parts.push(`<path d="M${X(0)} ${Y(-11.8)}l${W(5.2)} ${W(9.2)}h-${W(5.2)}z" fill="#d3bf9f" fill-opacity="0.85" stroke="${INK}" stroke-width="0.4"/>`);
+    // 顶球
+    parts.push(`<circle cx="${f1(x)}" cy="${Y(-13.6)}" r="${W(2.9)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.6"/>`);
+    parts.push(`<path d="M${X(-1.7)} ${Y(-15)}a${W(2.9)} ${W(2.9)} 0 0 1 ${W(1.6)} -${W(1)}" fill="none" stroke="#fffdf6" stroke-width="0.5"/>`);
+  } else if (kind === "obelisk" || kind === "obelisk-small") {
+    const k = kind === "obelisk" ? 1 : 0.55;
+    parts.push(box(-4.2 * k, 0, 8.4 * k, 1.7 * k, STONE_DARK, 0.6));
+    parts.push(box(-3.4 * k, -1.7 * k, 6.8 * k, 1.5 * k, STONE, 0.5));
+    parts.push(`<path d="M${X(-2.2 * k)} ${Y(-3.2 * k)}l${W(0.9 * k)} -${W(10.5 * k)}h${W(2.6 * k)}l${W(0.9 * k)} ${W(10.5 * k)}z" fill="${STONE}" stroke="${INK}" stroke-width="0.6"/>`);
+    parts.push(`<path d="M${X(0)} ${Y(-13.7 * k)}h${W(1.3 * k)}l${W(0.9 * k)} ${W(10.5 * k)}h-${W(1.3 * k)}z" fill="#d8c9b2" fill-opacity="0.85"/>`);
+    parts.push(box(-1.4 * k, -14.4 * k, 2.8 * k, 1.1 * k, STONE_DARK, 0.4));
+  }
+  return parts.join("");
+};
+svg.push(`<g id="bd-marks">`);
+for (const p of places) {
+  const kind = marksById[p.id];
+  if (!kind) continue;
+  svg.push(`<g class="bd-mark" data-id="${p.id}" data-cx="${f1(p.x)}" data-cy="${f1(p.y)}">${markSvg(kind, p.x, p.y)}</g>`);
+}
+svg.push(`</g>`);
+
+// ───────────────────────── 文字标签：按缩放等级出现，压缩时只留一个群组名 ─────────────────────────
+svg.push(`<g id="bd-labels" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans SC',system-ui,sans-serif" font-size="8.6" text-anchor="middle" paint-order="stroke">`);
+const labelBoxes = [];
+let labelCount = 0;
+const labels = places
+  .filter((p) => !(p.kind === "building" && p.category === "dorm" && p.tier !== 1))
+  .slice()
+  .sort((a, b) => a.tier - b.tier || a.name.length - b.name.length);
+for (const p of labels) {
+  const lvl = p.tier <= 1 ? 1 : p.tier === 2 ? 2 : 3;
+  const kind = marksById[p.id];
+  const y = kind ? p.y - 15 : p.y + 2.6;
+  const w = Math.min(78, p.name.length * 8.4 + 5);
+  const box = { x0: p.x - w / 2, x1: p.x + w / 2, y0: y - 7, y1: y + 3.6 };
+  if (labelBoxes.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) continue;
+  labelBoxes.push(box);
+  labelCount++;
+  svg.push(
+    `<text class="lbl" data-pid="${p.id}" data-lvl="${lvl}" data-cx="${f1(p.x)}" data-cy="${f1(y)}" x="${f1(p.x)}" y="${f1(y)}" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">${p.name.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`,
+  );
+}
+svg.push(`</g>`);
+svg.push(`</svg>`);
+fs.writeFileSync(path.join(OUT_MAP, "buildings.svg"), svg.join("\n"));
+
+fs.writeFileSync(path.join(OUT_DATA, "places.json"), JSON.stringify({ places }, null, 1));
+fs.writeFileSync(
+  path.join(OUT_DATA, "map-meta.json"),
+  JSON.stringify(
+    {
+      width: WIDTH,
+      height: HEIGHT,
+      metersPerPixel: MPP,
+      origin: { lng: LNG0, lat: LAT0 },
+      kx: KX / MPP,
+      ky: KY / MPP,
+      view: boundary.view,
+      terrain: "terrain.png",
+      buildings: "buildings.svg",
+      generatedAt: new Date().toISOString(),
+    },
+    null,
+    1,
+  ),
+);
+
+// ───────────────────────── 报告 ─────────────────────────
+const kb = (f) => `${Math.round(fs.statSync(f).size / 1024)}KB`;
+console.log(`画布 ${WIDTH}×${HEIGHT}（内部 ${IW}×${IH}）· ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+console.log(`地形：${kb(path.join(OUT_MAP, "terrain.png"))} · 水体 ${water.length} · 林地 ${forest.length} · 公园 ${park.length} · 球场 ${pitch.length} · 山峰 ${peaks.length} · 道路 ${roads.length} · 树 ${treeCount}`);
+console.log(`楼栋：${kb(path.join(OUT_MAP, "buildings.svg"))} · ${bd.length} 个 · 批次 ${batchCount.join("/")} · 跳过超大面 ${skippedBig}`);
+console.log(`地点：${places.length} 个（地标 ${places.filter((p) => p.kind === "landmark").length}）${unres.length ? ` · 未解析：${unres.join("、")}` : ""}`);

@@ -22,6 +22,11 @@ campus/annotations.export.yaml
 
 # 人和层的本地数据（含联系方式，不进仓库）
 data/
+# 游戏数据库：本地用 pnpm db:reset 重建，不进仓库
+data/game/*.db
+data/game/*.db-wal
+data/game/*.db-shm
+data/game/*.db-journal
 # 本地语义模型（可选，见 pnpm semantic:setup）
 .semantic/
 campus/raw/

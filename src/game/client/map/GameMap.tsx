@@ -1,0 +1,294 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Cam, MapMeta, Place } from "../types";
+import { useCamera } from "./useCamera";
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+type RevealItem = { el: SVGElement; b: number; cx: number; cy: number; on: boolean };
+
+export type GameMapProps = {
+  meta: MapMeta;
+  places: Place[];
+  selectedId?: string | null;
+  onSelect?: (place: Place) => void;
+  /** 路线（世界像素坐标序列） */
+  route?: [number, number][] | null;
+  /** 今日委托的目标地点 id */
+  questIds?: string[];
+  /** 地点占领者：地点 id → 占领者玩家 id */
+  owners?: Record<string, string>;
+  meId?: string;
+  /** 有新故事的地点 */
+  freshIds?: string[];
+  /** 程序化飞到某地：seq 变化时触发 */
+  focus?: { id: string; seq: number } | null;
+};
+
+export default function GameMap({
+  meta,
+  places,
+  selectedId,
+  onSelect,
+  route,
+  questIds = [],
+  owners = {},
+  meId = "",
+  freshIds = [],
+  focus,
+}: GameMapProps) {
+  const world = useMemo(() => ({ w: meta.width, h: meta.height }), [meta.width, meta.height]);
+  const { viewportRef, size, cam, fit, ready, dragging, movedRef, zoomBy, flyTo, fitAll, centerWorld, handlers } =
+    useCamera(world);
+
+  const [terrainOk, setTerrainOk] = useState(false);
+  const [svgText, setSvgText] = useState<string | null>(null);
+  const [bdOk, setBdOk] = useState(false);
+  const bdRef = useRef<HTMLDivElement | null>(null);
+  const itemsRef = useRef<RevealItem[]>([]);
+  const camRef = useRef(cam);
+  camRef.current = cam;
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  const fitRef = useRef(fit);
+  fitRef.current = fit;
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/game/assets/map/buildings.svg")
+      .then((r) => r.text())
+      .then((t) => alive && setSvgText(t))
+      .catch(() => alive && setSvgText(""));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /** 让一批楼栋从 (ox, oy) 向外依次长出来 */
+  const reveal = (batch: number, ox: number, oy: number, base: number, span: number, onlyVisible: boolean) => {
+    const c = camRef.current;
+    const { w, h } = sizeRef.current;
+    const list = itemsRef.current.filter((it) => {
+      if (it.b !== batch || it.on) return false;
+      if (!onlyVisible) return true;
+      const sx = it.cx * c.s + c.x;
+      const sy = it.cy * c.s + c.y;
+      return sx > -90 && sy > -90 && sx < w + 90 && sy < h + 90;
+    });
+    if (!list.length) return;
+    let maxD = 1;
+    for (const it of list) maxD = Math.max(maxD, Math.hypot(it.cx - ox, it.cy - oy));
+    for (const it of list) {
+      it.on = true;
+      const d = Math.hypot(it.cx - ox, it.cy - oy) / maxD;
+      it.el.style.setProperty("--d", `${Math.round(base + d * span)}ms`);
+      it.el.classList.add("in");
+    }
+  };
+
+  // 开场：把楼栋 SVG 一次性注入，再让学院/教学楼先长、宿舍跟上，从南大门向外铺开。
+  // 这里不能用 dangerouslySetInnerHTML：React 19 在每次更新时都会重写 innerHTML，
+  // 会把我们手动加的 .in 动画类冲掉。所以这个 div 的子节点完全由我们管。
+  useEffect(() => {
+    const layer = bdRef.current;
+    if (!svgText || !ready || !layer) return;
+    layer.textContent = "";
+    const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+    const root = doc.documentElement;
+    if (root.nodeName.toLowerCase() !== "svg") return;
+    layer.appendChild(document.importNode(root, true));
+    const els = Array.from(layer.querySelectorAll<SVGElement>(".bd, .bds"));
+    const items = els.map((el) => ({
+      el,
+      b: Number(el.dataset.b ?? 3),
+      cx: Number(el.dataset.cx ?? 0),
+      cy: Number(el.dataset.cy ?? 0),
+      on: false,
+    }));
+    itemsRef.current = items;
+    setBdOk(true);
+    return () => {
+      layer.textContent = "";
+      itemsRef.current = [];
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [svgText, ready]);
+
+  // 放大才长楼栋：先是树，拉近后学院/教学楼先冒出来，再宿舍，再食堂/运动，最后其余
+  useEffect(() => {
+    if (!ready || !itemsRef.current.length) return;
+    const rel = cam.s / fit;
+    const maxB = rel >= 1.85 ? 3 : rel >= 1.55 ? 2 : rel >= 1.3 ? 1 : rel >= 1.12 ? 0 : -1;
+    // 缩回去要能收：高批次楼栋淡出，回到「只有树和地面」的状态
+    for (const it of itemsRef.current) {
+      if (it.b > maxB && it.on) {
+        it.on = false;
+        it.el.classList.remove("in");
+      }
+    }
+    if (rel < 1.12) return;
+    const { wx, wy } = centerWorld();
+    if (rel >= 1.85) {
+      reveal(0, wx, wy, 0, 800, true);
+      reveal(1, wx, wy, 80, 800, true);
+      reveal(2, wx, wy, 160, 800, true);
+      reveal(3, wx, wy, 240, 900, true);
+    } else if (rel >= 1.55) {
+      reveal(0, wx, wy, 0, 800, true);
+      reveal(1, wx, wy, 100, 800, true);
+      reveal(2, wx, wy, 200, 800, true);
+    } else if (rel >= 1.3) {
+      reveal(0, wx, wy, 0, 800, true);
+      reveal(1, wx, wy, 120, 800, true);
+    } else {
+      reveal(0, wx, wy, 0, 900, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cam, fit, ready]);
+
+  // 文字标签：按缩放等级出现，直接显示名字（不靠悬停）
+  const zoomLevel = cam.s / fit >= 1.85 ? 3 : cam.s / fit >= 1.45 ? 2 : cam.s / fit >= 1.12 ? 1 : 0;
+  useEffect(() => {
+    const layer = bdRef.current;
+    if (!layer) return;
+    for (const t of Array.from(layer.querySelectorAll<SVGTextElement>("text.lbl"))) {
+      const lvl = Number(t.dataset.lvl ?? 3);
+      t.classList.toggle("on", zoomLevel >= lvl);
+    }
+    for (const m of Array.from(layer.querySelectorAll<SVGGElement>(".bd-mark"))) {
+      m.classList.toggle("on", zoomLevel >= 1);
+    }
+  }, [zoomLevel, bdOk]);
+
+  // 程序化飞行
+  useEffect(() => {
+    if (!focus || !ready) return;
+    const p = places.find((x) => x.id === focus.id);
+    if (!p) return;
+    flyTo({ wx: p.x, wy: p.y - 26, s: clamp(fit * 2.4, 1.5, 3.2), ms: 900 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.seq, ready]);
+
+  const questSet = useMemo(() => new Set(questIds), [questIds]);
+  const freshSet = useMemo(() => new Set(freshIds), [freshIds]);
+
+  // 只留小小的提示点（今日委托 / 新故事 / 当前选中），名字交给 SVG 标签
+  const dots = useMemo(() => {
+    const out: { p: Place; kind: string }[] = [];
+    for (const p of places) {
+      const isSel = p.id === selectedId;
+      const isQuest = questSet.has(p.id);
+      const isFresh = freshSet.has(p.id);
+      if (!isSel && !isQuest && !isFresh) continue;
+      const sx = p.x * cam.s + cam.x;
+      const sy = p.y * cam.s + cam.y;
+      if (sx < -30 || sy < -30 || sx > size.w + 30 || sy > size.h + 30) continue;
+      out.push({ p, kind: isSel ? "sel" : isQuest ? "quest" : "fresh" });
+    }
+    return out;
+  }, [places, cam, size.w, size.h, questSet, freshSet, selectedId]);
+
+  const loading = !terrainOk || !bdOk || !ready;
+
+  const pick = (p: Place) => {
+    if (movedRef.current) return;
+    onSelect?.(p);
+  };
+
+  // 点击 SVG 里的楼栋名或地标
+  const onLayerClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const hit = (e.target as Element).closest?.("[data-pid]");
+    const pid = hit?.getAttribute("data-pid");
+    if (!pid || movedRef.current) return;
+    const p = places.find((x) => x.id === pid);
+    if (p) onSelect?.(p);
+  };
+
+  return (
+    <div
+      className={`map-viewport${dragging ? " dragging" : ""}`}
+      ref={viewportRef}
+      tabIndex={0}
+      role="application"
+      aria-label="华科校园像素地图，可拖动、滚轮或双指缩放，点图钉查看地点"
+      {...handlers}
+    >
+      <div
+        className="map-world"
+        style={{
+          width: world.w,
+          height: world.h,
+          transform: `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.s})`,
+        }}
+      >
+        <img
+          className="campus-map"
+          src="/game/assets/map/terrain.png"
+          width={world.w}
+          height={world.h}
+          alt="华科主校区像素地图：真实路网、湖、林地与操场，校外为未开发区域。"
+          draggable={false}
+          onLoad={() => setTerrainOk(true)}
+          style={{ width: world.w, height: world.h }}
+        />
+        <div className="bd-layer" ref={bdRef} onClick={onLayerClick} />
+
+        {route && route.length > 1 ? (
+          <svg className="route-layer" viewBox={`0 0 ${world.w} ${world.h}`} aria-hidden="true">
+            <polyline
+              className="route-line-shadow"
+              points={route.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}
+              vectorEffect="non-scaling-stroke"
+            />
+            <polyline
+              className="route-line"
+              points={route.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        ) : null}
+
+        <div className="map-pins">
+          {dots.map(({ p, kind }) => (
+            <button
+              key={`${p.id}-${kind}`}
+              type="button"
+              className={`map-dot ${kind}`}
+              style={{ left: p.x, top: p.y }}
+              aria-label={`查看${p.name}`}
+              onClick={() => pick(p)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="map-loading">
+          <span className="loading-sun">✦</span>正在打开你的像素校园…
+        </div>
+      ) : null}
+
+      <div className="map-tools" aria-label="地图工具">
+        <button type="button" className="map-tool pixel-panel" aria-label="放大地图" title="放大地图" onClick={() => zoomBy(1.35)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+        <button type="button" className="map-tool pixel-panel" aria-label="缩小地图" title="缩小地图" onClick={() => zoomBy(1 / 1.35)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M5 12h14" />
+          </svg>
+        </button>
+        <button type="button" className="map-tool pixel-panel" aria-label="查看全校" title="查看全校" onClick={fitAll}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+        </button>
+      </div>
+      <div className="zoom-caption">拖动探索 · 滚轮或双指缩放 · 放大看楼栋长出来</div>
+    </div>
+  );
+}
+
+export type { Cam };
