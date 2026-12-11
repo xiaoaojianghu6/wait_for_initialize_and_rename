@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readOsm, collectAreas, collectLines, collectTaggedNodes } from "./lib/osm.mjs";
+import { buildVegetation } from "./lib/veg.mjs";
 import { Raster, Mask, hex, mix, hash2, valueNoise } from "./lib/raster.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -263,102 +264,7 @@ for (let y = 0; y < IH; y++) {
   }
 }
 
-// 7 树：林地密、公园疏、草地零星、道路两侧行道树
-const nearBuilding = (x, y) => {
-  for (const [ox, oy] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]]) {
-    if (buildingMask.at(x + ox, y + oy)) return true;
-  }
-  return false;
-};
-let treeCount = 0;
-const PROP_KINDS = ["camphor", "ginkgo", "pine"];
-const propSpots = [];
-const drawTree = (x, y, rad, pal) => {
-  treeCount++;
-  // 给前端的高倍细节层留一些落点：每 47 棵挑一棵，种类按树冠色板和噪声定
-  if (treeCount % 47 === 0) {
-    const pick = hash2(Math.round(x), Math.round(y), 131);
-    const kind = pick > 0.9 ? "plane" : PROP_KINDS[Math.min(2, Math.round(pick * 2))];
-    propSpots.push({
-      kind,
-      x: Math.round((x / SS) * 10) / 10,
-      y: Math.round((y / SS) * 10) / 10,
-      s: Math.round((0.8 + pick * 0.45) * 100) / 100,
-    });
-  }
-  R.fillEllipse(x + rad * 0.4, y + rad * 0.55, rad * 1.05, rad * 0.7, C.shade, 0.2);
-  R.fillCircle(x, y, rad, pal.dark);
-  R.fillCircle(x - rad * 0.16, y - rad * 0.2, rad * 0.76, pal.mid);
-  R.fillCircle(x - rad * 0.34, y - rad * 0.4, rad * 0.38, pal.light);
-};
-const treeOk = (x, y) => !waterMask.at(x, y) && !roadMask.at(x, y) && !nearBuilding(x, y);
-
-// 林地
-const FSTEP = 6.5 * SS * 0.5 * 2; // ≈6.5 输出像素
-for (let gy = 0; gy < IH; gy += FSTEP) {
-  for (let gx = 0; gx < IW; gx += FSTEP) {
-    const hx = hash2(gx, gy, 41);
-    const hy = hash2(gx, gy, 43);
-    const x = gx + hx * FSTEP;
-    const y = gy + hy * FSTEP;
-    if (!forestMask.at(x, y) || !treeOk(x, y)) continue;
-    if (hash2(gx, gy, 47) > 0.97) continue;
-    drawTree(x, y, (2.6 + hx * 1.8) * SS * 0.5 * 1.6, TREES[hash2(gx, gy, 53) > 0.5 ? 1 : 0]);
-  }
-}
-// 公园
-const PSTEP = 10 * SS;
-for (let gy = 0; gy < IH; gy += PSTEP) {
-  for (let gx = 0; gx < IW; gx += PSTEP) {
-    const hx = hash2(gx, gy, 61);
-    const hy = hash2(gx, gy, 67);
-    const x = gx + hx * PSTEP;
-    const y = gy + hy * PSTEP;
-    if (!parkMask.at(x, y) || forestMask.at(x, y) || !treeOk(x, y)) continue;
-    if (hash2(gx, gy, 71) > 0.78) continue;
-    drawTree(x, y, (3 + hx * 2.2) * SS, TREES[hash2(gx, gy, 73) > 0.6 ? 2 : 0]);
-  }
-}
-// 草地零星
-const GSTEP = 12 * SS;
-for (let gy = 0; gy < IH; gy += GSTEP) {
-  for (let gx = 0; gx < IW; gx += GSTEP) {
-    const hx = hash2(gx, gy, 81);
-    const hy = hash2(gx, gy, 83);
-    const x = gx + hx * GSTEP;
-    const y = gy + hy * GSTEP;
-    if (parkMask.at(x, y) || forestMask.at(x, y) || !treeOk(x, y)) continue;
-    if (hash2(gx, gy, 87) > 0.74) continue;
-    drawTree(x, y, (2.8 + hx * 2) * SS, TREES[hash2(gx, gy, 89) > 0.7 ? 2 : 0]);
-  }
-}
-// 行道树
-for (const r of roads) {
-  if (r.foot || r.tags.highway === "trunk" || r.tags.highway === "primary" || r.tags.highway === "trunk_link") continue;
-  for (let i = 0; i < r.pts.length - 1; i++) {
-    const [ax, ay] = r.pts[i];
-    const [bx, by] = r.pts[i + 1];
-    const dx = bx - ax;
-    const dy = by - ay;
-    const len = Math.hypot(dx, dy);
-    if (len < 1) continue;
-    const ux = dx / len;
-    const uy = dy / len;
-    const step = 12 * SS;
-    for (let t = step * 0.5; t < len; t += step) {
-      for (const side of [-1, 1]) {
-        const h = hash2(Math.round(ax + t), Math.round(ay + t) + side, 97);
-        if (h > 0.52) continue;
-        const off = r.w / 2 + (2.2 + h * 3) * SS;
-        const x = ax + ux * t - uy * off * side;
-        const y = ay + uy * t + ux * off * side;
-        if (!treeOk(x, y) || parkMask.at(x, y) || forestMask.at(x, y)) continue;
-        drawTree(x, y, (2.6 + h * 2.4) * SS, TREES[h > 0.3 ? 0 : 2]);
-      }
-    }
-  }
-}
-
+// 7 植被在道路画完后生成（见 8.5），这样树不会长到路上
 // 8 道路：先步道，再主路；先描边，再填充
 const byWidth = (a, b) => b.w - a.w;
 for (const r of roads.filter((x) => x.foot).sort(byWidth)) {
@@ -372,10 +278,18 @@ for (const r of roads.filter((x) => !x.foot).sort(byWidth)) {
 }
 for (const r of roads.filter((x) => !x.foot).sort(byWidth)) R.strokeLine(r.pts, r.w, C.roadFill);
 
-// 9 边界之外是未开发区域：整片云雾；边界内侧再晕一圈，让校园像是从雾里长出来
+// 8.5 植被：树 / 灌木 / 花草，全部矢量实体，与楼栋一起排序（树能挡楼，楼也能挡树）
 const boundRing = toPx(boundary.ring, SS);
 const boundMask = new Mask(IW, IH);
 boundMask.fillPoly(boundRing, 1);
+const inBound = (x, y) => boundMask.at(x, y);
+const veg = buildVegetation({
+  waterMask, roadMask, pitchMask, forestMask, parkMask, buildingMask, roads, inBound, SS,
+});
+const treeCount = veg.counts.trees;
+const propSpots = veg.props;
+
+// 9 边界之外是未开发区域：整片云雾；边界内侧再晕一圈，让校园像是从雾里长出来
 for (let y = 0; y < IH; y++) {
   for (let x = 0; x < IW; x++) {
     if (boundMask.at(x, y)) continue;
@@ -503,7 +417,8 @@ for (const f of buildingFC.features) {
     const nm = f.properties.name || "";
     const open = /操场|足球场|篮球场|网球场|排球场|球场|田径|泳池|游泳池|看台|体育场/.test(nm);
     // 只有「球场本身」和球场里没有名字的看台/棚子才不算楼；有名字的院系楼哪怕压到球场也照画
-    if (open || (pitchMask.at(ccx * SS, ccy * SS) && (!nm || cat === "sports") && areaRaw < 1200)) {
+    const VENUE = /^(光谷体育馆|韵苑体育馆|游泳馆|球类馆|健身馆|体育部仓库|东体育馆|西体育馆)$/;
+    if (open || (pitchMask.at(ccx * SS, ccy * SS) && !VENUE.test(nm))) {
       skippedPitch++;
       if (process.env.DBG && /东九/.test(nm)) console.log("skip-pitch", f.properties.id, nm, areaRaw, open);
       continue;
@@ -553,6 +468,7 @@ const WALL_BY_CAT = {
   sports: ["#eff0da", "#dde0c4", "#c8cbaa"],
   staff: ["#f4ebdf", "#e2d6c6", "#ccbfae"],
   other: ["#f1eae0", "#dfd5c8", "#c9bdae"],
+  museum: ["#f0dcc4", "#dcc3a6", "#c4a98a"],
 };
 const ROOF_BY_CAT = {
   college: ["#cf7f63", "#e09a7d", "#a9624a"],
@@ -577,6 +493,9 @@ svg.push(`</g>`);
 
 // 屋顶瓦纹：一层很淡的横线，避免大屋顶发空
 svg.push(`<defs><pattern id="tiles" width="6" height="3.4" patternUnits="userSpaceOnUse"><rect width="6" height="3.4" fill="none"/><rect y="3" width="6" height="0.6" fill="#4a3526" fill-opacity="0.16"/></pattern></defs>`);
+// 植被符号：一棵树/一丛灌木只定义一次，实例用 <use> 引用，文件才不会爆
+svg.push(`<style>.vg-sh{fill:rgba(58,44,30,.16)} #fog-banks image{opacity:.55} .fog-drift{animation:fogdrift 52s ease-in-out infinite alternate} .fog-drift.b{animation-duration:74s;animation-direction:alternate-reverse} @keyframes fogdrift{from{transform:translateX(-14px)}to{transform:translateX(16px)}}</style>`);
+svg.push(`<defs>` + Object.entries(veg.symbols).map(([k, v]) => `<g id="vg-${k}">${v}</g>`).join("") + `</defs>`);
 
 const wallFill = (cat, kind) => (WALL_BY_CAT[cat] ?? WALL_BY_CAT.other)[kind === "front" ? 0 : kind === "left" ? 1 : 2];
 
@@ -617,13 +536,16 @@ const windowsOf = (a, c, h, cat, b) => {
 };
 
 const batchCount = [0, 0, 0, 0];
+const bdItems = [];
 for (const b of drawn) {
+  const body = [];
   const ring = b.ring;
   const signed = ringArea(ring);
   const cat = b.cat;
   const meta = b.meta;
+  const paint = /校史馆/.test(b.name) ? "museum" : cat;
   const tint = hash2(b.idx + 7, meta.batch, 211);
-  const roofC = mix(hex(ROOF_BY_CAT[cat]?.[0] ?? ROOF_BY_CAT.other[0]), hex(ROOF_BY_CAT[cat]?.[1] ?? ROOF_BY_CAT.other[1]), tint * 0.5);
+  const roofC = mix(hex(ROOF_BY_CAT[paint]?.[0] ?? ROOF_BY_CAT.other[0]), hex(ROOF_BY_CAT[paint]?.[1] ?? ROOF_BY_CAT.other[1]), tint * 0.5);
   const walls = [];
   const hl = [];
   for (let i = 0; i < ring.length - 1; i++) {
@@ -644,20 +566,35 @@ for (const b of drawn) {
     }
   }
   batchCount[meta.batch]++;
-  svg.push(`<g class="bd" data-b="${meta.batch}" data-i="${b.idx}" data-cat="${cat}" data-id="${b.id}" data-cx="${f1(b.cx)}" data-cy="${f1(b.cy)}">`);
+  body.push(`<g class="bd" data-b="${meta.batch}" data-i="${b.idx}" data-cat="${cat}" data-id="${b.id}" data-cx="${f1(b.cx)}" data-cy="${f1(b.cy)}">`);
 
   // 墙：先画墙，再压屋顶，屋檐会自然盖住墙顶
   for (const w of walls) {
     const d = pathOf([w.a, w.c, [w.c[0], w.c[1] + b.h], [w.a[0], w.a[1] + b.h]]);
-    svg.push(`<path class="bd-wall" d="${d}" fill="${wallFill(cat, w.kind)}" stroke="${OUTLINE}" stroke-opacity="0.55" stroke-width="0.55" stroke-linejoin="round"/>`);
+    body.push(`<path class="bd-wall" d="${d}" fill="${wallFill(paint, w.kind)}" stroke="${OUTLINE}" stroke-opacity="0.55" stroke-width="0.55" stroke-linejoin="round"/>`);
     // 墙脚压深一点，楼才不像浮在空中
-    svg.push(`<path d="M${f1(w.a[0])} ${f1(w.a[1] + b.h)}L${f1(w.c[0])} ${f1(w.c[1] + b.h)}" stroke="${OUTLINE}" stroke-opacity="0.35" stroke-width="0.8"/>`);
-    if (b.area > 14) svg.push(windowsOf(w.a, w.c, b.h, cat, b));
+    body.push(`<path d="M${f1(w.a[0])} ${f1(w.a[1] + b.h)}L${f1(w.c[0])} ${f1(w.c[1] + b.h)}" stroke="${OUTLINE}" stroke-opacity="0.35" stroke-width="0.8"/>`);
+    if (b.area > 14) body.push(windowsOf(w.a, w.c, b.h, cat, b));
+    // 校史馆：正面加一排柱廊和山花，跟普通教学楼区分开
+    if (paint === "museum" && w.kind === "front" && w.len > 12) {
+      const ux = (w.c[0] - w.a[0]) / w.len;
+      const uy = (w.c[1] - w.a[1]) / w.len;
+      const colH = Math.min(b.h * 0.72, 13);
+      for (const t of [0.12, 0.36, 0.64, 0.88]) {
+        const px0 = w.a[0] + ux * w.len * t;
+        const py0 = w.a[1] + uy * w.len * t;
+        body.push(`<path d="M${f1(px0 - 0.5)} ${f1(py0 + b.h)}v-${f1(colH)}h1v${f1(colH)}z" fill="#f6efe0" stroke="${OUTLINE}" stroke-opacity="0.55" stroke-width="0.4"/>`);
+      }
+      const mx = (w.a[0] + w.c[0]) / 2;
+      const my = (w.a[1] + w.c[1]) / 2;
+      body.push(`<path d="M${f1(mx - w.len * 0.4)} ${f1(my + b.h - colH)}l${f1(w.len * 0.4)} -5l${f1(w.len * 0.4)} 5z" fill="#f3e7cf" stroke="${OUTLINE}" stroke-opacity="0.6" stroke-width="0.5"/>`);
+      body.push(`<path d="M${f1(mx - w.len * 0.44)} ${f1(my + b.h - colH)}h${f1(w.len * 0.88)}" stroke="${OUTLINE}" stroke-opacity="0.45" stroke-width="0.5"/>`);
+    }
     // 面向镜头的墙开一扇门
     if (w.kind === "front" && b.area < 120 && w.len > 6) {
       const mx = (w.a[0] + w.c[0]) / 2;
       const my = (w.a[1] + w.c[1]) / 2;
-      svg.push(`<path d="M${f1(mx - 1.6)} ${f1(my + b.h)}L${f1(mx - 1.6)} ${f1(my + b.h - 4.6)}L${f1(mx + 1.6)} ${f1(my + b.h - 4.6)}L${f1(mx + 1.6)} ${f1(my + b.h)}Z" fill="${OUTLINE}" fill-opacity="0.55"/>`);
+      body.push(`<path d="M${f1(mx - 1.6)} ${f1(my + b.h)}L${f1(mx - 1.6)} ${f1(my + b.h - 4.6)}L${f1(mx + 1.6)} ${f1(my + b.h - 4.6)}L${f1(mx + 1.6)} ${f1(my + b.h)}Z" fill="${OUTLINE}" fill-opacity="0.55"/>`);
     }
   }
 
@@ -670,9 +607,9 @@ for (const b of drawn) {
     const d = Math.hypot(dx, dy) || 1;
     return [x + (dx / d) * 1.1, y + (dy / d) * 1.1];
   });
-  svg.push(`<path d="${pathOf(eave)}" fill="${rgbCss(mix(roofC, [40, 26, 16], 0.34))}" stroke="none"/>`);
-  svg.push(`<path class="bd-roof" d="${pathOf(ring)}" fill="${rgbCss(roofC)}" stroke="${OUTLINE}" stroke-width="0.85" stroke-linejoin="round"/>`);
-  if (b.area > 34) svg.push(`<path d="${pathOf(ring)}" fill="url(#tiles)" stroke="none"/>`);
+  body.push(`<path d="${pathOf(eave)}" fill="${rgbCss(mix(roofC, [40, 26, 16], 0.34))}" stroke="none"/>`);
+  body.push(`<path class="bd-roof" d="${pathOf(ring)}" fill="${rgbCss(roofC)}" stroke="${OUTLINE}" stroke-width="0.85" stroke-linejoin="round"/>`);
+  if (b.area > 34) body.push(`<path d="${pathOf(ring)}" fill="url(#tiles)" stroke="none"/>`);
 
   // 屋脊：沿最长的那条边，凸多边形的楼才画
   const bb = bboxOf(ring);
@@ -691,9 +628,9 @@ for (const b of drawn) {
       const y1 = ccy - uy * half;
       const x2 = ccx + ux * half;
       const y2 = ccy + uy * half;
-      svg.push(`<path d="M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}" stroke="${rgbCss(mix(roofC, [60, 40, 26], 0.45))}" stroke-opacity="0.55" stroke-width="0.9" stroke-linecap="round"/>`);
+      body.push(`<path d="M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}" stroke="${rgbCss(mix(roofC, [60, 40, 26], 0.45))}" stroke-opacity="0.55" stroke-width="0.9" stroke-linecap="round"/>`);
       // 屋脊两侧一明一暗
-      svg.push(`<path d="M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}" stroke="#fff6e6" stroke-opacity="0.28" stroke-width="0.6" stroke-linecap="round"/>`);
+      body.push(`<path d="M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}" stroke="#fff6e6" stroke-opacity="0.28" stroke-width="0.6" stroke-linecap="round"/>`);
     }
   }
 
@@ -707,18 +644,26 @@ for (const b of drawn) {
       const uy = bb.y0 + 3 + hy * Math.max(1, bb.y1 - bb.y0 - 7);
       if (!pointInRing(ux, uy, ring)) continue;
       if (i === 0 && b.area > 200) {
-        svg.push(`<rect x="${f1(ux - 2.6)}" y="${f1(uy - 2.2)}" width="5.2" height="4.4" fill="${wallFill(cat, "front")}" stroke="${OUTLINE}" stroke-opacity="0.6" stroke-width="0.5"/>`);
+        body.push(`<rect x="${f1(ux - 2.6)}" y="${f1(uy - 2.2)}" width="5.2" height="4.4" fill="${wallFill(paint, "front")}" stroke="${OUTLINE}" stroke-opacity="0.6" stroke-width="0.5"/>`);
       } else {
-        svg.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="2.8" fill="#8f7f6c" stroke="${OUTLINE}" stroke-opacity="0.5" stroke-width="0.45"/>`);
-        svg.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="1" fill="#f6efe0" fill-opacity="0.8"/>`);
+        body.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="2.8" fill="#8f7f6c" stroke="${OUTLINE}" stroke-opacity="0.5" stroke-width="0.45"/>`);
+        body.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="1" fill="#f6efe0" fill-opacity="0.8"/>`);
       }
     }
   }
 
   // 屋顶受光边（西北侧）
-  if (hl.length) svg.push(`<path d="${hl.join("")}" fill="none" stroke="#fff8ea" stroke-opacity="0.5" stroke-width="0.9"/>`);
-  svg.push(`</g>`);
+  if (hl.length) body.push(`<path d="${hl.join("")}" fill="none" stroke="#fff8ea" stroke-opacity="0.5" stroke-width="0.9"/>`);
+  body.push(`</g>`);
+  bdItems.push({ y: b.maxY, v: body.join("") });
 }
+
+// 8.6 把植被和楼栋按 y 合并：前面的（y 小）先画，后面的压上来，形成真实的遮挡
+const worldItems = [...bdItems, ...veg.items];
+worldItems.sort((a, b) => a.y - b.y);
+svg.push(`<g id="world">`);
+for (const it of worldItems) svg.push(it.v);
+svg.push(`</g>`);
 
 // 地点算完后再补地标与文字标签，最后统一写出
 
@@ -728,6 +673,7 @@ const LANDMARKS = [
   { key: "mao-statue", name: "毛泽东像", tier: 1, sprite: "mao", blurb: "南大门进去第一眼就能看到的地标。" },
   { key: "einstein", name: "爱因斯坦广场", tier: 1, sprite: "einstein", blurb: "东边树荫下的石像，适合发呆。" },
   { key: "youth-park", name: "青年园", tier: 1, sprite: "ball", blurb: "园里的石雕被学生叫作“四年顶个球”。" },
+  { key: "zuiwan", name: "醉晚亭", tier: 1, sprite: "pavilion", blurb: "青年园水边的亭子，傍晚风最好。", manual: [622, 668] },
   { key: "yujia-hill", name: "喻家山", tier: 1, sprite: "hill", blurb: "校园的后山，爬到顶能看东湖。" },
   { key: "yujia-lake", name: "喻家湖", tier: 1, sprite: "lake", blurb: "晚霞落进水面的时候最好看。" },
   { key: "library", name: "主校区图书馆", tier: 1, sprite: "library", blurb: "考试周最抢手的地方。" },
@@ -808,7 +754,8 @@ const places = [];
 const usedNames = new Set();
 for (const L of LANDMARKS) {
   let hit = null;
-  const row = placeRows.find((r) => r.name === L.name);
+  if (L.manual) hit = { lng: LNG0 + (L.manual[0] * MPP) / KX, lat: LAT0 - (L.manual[1] * MPP) / KY, source: "manual" };
+  const row = hit ? null : placeRows.find((r) => r.name === L.name);
   const bld = bd.find((b) => b.name === L.name);
   if (row) hit = { lng: row.lng, lat: row.lat, source: "places" };
   else if (bld) {
@@ -896,85 +843,183 @@ const marksById = {
   "mao-statue": "statue",
   "einstein": "bust",
   "youth-park": "ball",
+  "zuiwan": "pavilion",
   "monument": "obelisk",
   "hujiwei": "obelisk-small",
   "confucius": "statue-small",
   "laozi": "statue-small",
 };
 const markSvg = (kind, x, y) => {
-  const K = 1.35; // 整体放大一点，让地标在楼群里站得住
+  const K = 1.45;
   const X = (d) => f1(x + d * K);
   const Y = (d) => f1(y + d * K);
   const W = (d) => f1(d * K);
-  const st = (w = 0.7) => `fill="none" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
-  const parts = [`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${W(8)}" ry="${W(2.6)}" fill="#3a2c1e" fill-opacity="0.16"/>`];
-  const box = (dx, dy, w, h, fill, sw = 0.6) =>
-    `<rect x="${X(dx)}" y="${Y(dy - h)}" width="${W(w)}" height="${W(h)}" fill="${fill}" stroke="${INK}" stroke-width="${sw}"/>`;
+  const parts = [`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${W(7.6)}" ry="${W(2.2)}" fill="#3a2c1e" fill-opacity="0.17"/>`];
+  const rect = (dx, dy, w, h, fill, sw = 0.55, op = 1) =>
+    `<rect x="${X(dx)}" y="${Y(dy - h)}" width="${W(w)}" height="${W(h)}" fill="${fill}" fill-opacity="${op}" stroke="${INK}" stroke-width="${sw}"/>`;
+  const line = (x1, y1, x2, y2, stroke = INK, sw = 0.5, op = 0.65) =>
+    `<path d="M${X(x1)} ${Y(y1)}L${X(x2)} ${Y(y2)}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${op}" stroke-linecap="round"/>`;
+
   if (kind === "gate" || kind === "gate-small") {
     const big = kind === "gate";
-    const k = big ? 1 : 0.62;
-    const pw = 4.4 * k, gap = big ? 5.2 : 3.2, ph = 15 * k, lw = (pw * 2 + gap);
-    // 台阶
-    parts.push(box(-lw / 2 - 1.4, 0, lw + 2.8, 1.5, STONE_DARK, 0.5));
-    parts.push(box(-lw / 2 - 0.6, -1.5, lw + 1.2, 1.2, STONE, 0.5));
-    // 两根门柱：左亮右暗，柱头压顶
-    parts.push(box(-lw / 2, -2.7, pw, ph, STONE, 0.6));
-    parts.push(box(lw / 2 - pw, -2.7, pw, ph, STONE_DARK, 0.6));
-    parts.push(box(-lw / 2 - 0.5, -2.7 - ph, pw + 1, 1.5, STONE_DARK, 0.5));
-    parts.push(box(lw / 2 - pw - 0.5, -2.7 - ph, pw + 1, 1.5, STONE_DARK, 0.5));
-    // 门洞阴影
-    parts.push(`<path d="M${X(-gap / 2)} ${Y(-2.7)}v-${W(ph * 0.78)}h${W(gap)}v${W(ph * 0.78)}z" fill="#6b5a48" fill-opacity="0.55"/>`);
-    // 横梁 + 檐口 + 牌匾
-    parts.push(box(-lw / 2 - 1, -2.7 - ph - 1.5, lw + 2, big ? 4.2 : 3, STONE, 0.6));
-    parts.push(box(-lw / 2 - 1.8, -2.7 - ph - 1.5 - (big ? 2.2 : 1.6), lw + 3.6, big ? 2.2 : 1.6, STONE_DARK, 0.5));
-    parts.push(`<path d="M${X(-lw / 2 - 1.8)} ${Y(-2.7 - ph - 1.5 - (big ? 2.2 : 1.6))}h${W(lw + 3.6)}" fill="none" stroke="#fffaf0" stroke-opacity="0.75" stroke-width="0.7"/>`);
-    if (big) {
-      parts.push(box(-4.6, -2.7 - ph + 0.2, 9.2, 3.4, "#9c4a33", 0.5));
-      for (let i = 0; i < 4; i++) parts.push(box(-3.4 + i * 1.9, -2.1 - ph + 0.1, 1, 1.6, "#e8c98e", 0));
-    }
-  } else if (kind === "statue" || kind === "statue-small") {
-    const big = kind === "statue";
     const k = big ? 1 : 0.6;
-    // 三层红褐花岗岩台阶
-    parts.push(box(-6.6 * k, 0, 13.2 * k, 1.6 * k, "#a95f45", 0.6));
-    parts.push(box(-5.4 * k, -1.6 * k, 10.8 * k, 1.5 * k, "#bb7052", 0.6));
-    parts.push(box(-4.4 * k, -3.1 * k, 8.8 * k, 1.4 * k, "#c98263", 0.6));
-    parts.push(`<path d="M${X(-4.4 * k)} ${Y(-3.1 * k)}h${W(8.8 * k)}" fill="none" stroke="#f0d0b4" stroke-opacity="0.55" stroke-width="0.5"/>`);
-    // 立像：大衣下摆略宽，肩窄；右侧为背光面
-    parts.push(`<path d="M${X(-2.6 * k)} ${Y(-3.1 * k)}v-${W(8.2 * k)}l${W(1.1 * k)} -${W(2.6 * k)}h${W(3 * k)}l${W(1.1 * k)} ${W(2.6 * k)}v${W(8.2 * k)}z" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.6"/>`);
-    parts.push(`<path d="M${X(0.6 * k)} ${Y(-3.1 * k)}v-${W(8.2 * k)}l${W(1.1 * k)} -${W(2.6 * k)}h${W(0.9 * k)}v${W(10.8 * k)}z" fill="#d9d2c4" fill-opacity="0.75"/>`);
-    // 举起的手
-    parts.push(`<path d="M${X(1.5 * k)} ${Y(-9 * k)}l${W(3.4 * k)} -${W(3.4 * k)}" fill="none" stroke="${WHITE_STONE}" stroke-width="${W(1.5 * k)}" stroke-linecap="round"/>`);
-    parts.push(`<circle cx="${X(5.2 * k)}" cy="${Y(-12.6 * k)}" r="${W(0.9 * k)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.45"/>`);
-    // 头
-    parts.push(`<circle cx="${X(0.2 * k)}" cy="${Y(-14 * k)}" r="${W(2.1 * k)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.55"/>`);
-    parts.push(`<path d="M${X(-0.9 * k)} ${Y(-14.6 * k)}a${W(2.1 * k)} ${W(2.1 * k)} 0 0 1 ${W(1.4 * k)} -${W(0.7 * k)}" fill="none" stroke="#fffdf6" stroke-opacity="0.8" stroke-width="0.5"/>`);
+    const gap = big ? 9 : 5;
+    const colW = 3.4 * k;
+    const colH = 15 * k;
+    // 三级台阶，前沿压一道亮线
+    parts.push(rect(-(gap + colW * 2) / 2 - 1.8, 0, gap + colW * 2 + 3.6, 1.7, STONE_DARK, 0.5));
+    parts.push(rect(-(gap + colW * 2) / 2 - 1.1, -1.7, gap + colW * 2 + 2.2, 1.3, STONE, 0.5));
+    parts.push(line(-(gap + colW * 2) / 2 - 1.1, -1.7, (gap + colW * 2) / 2 + 1.1, -1.7, "#fffaf0", 0.55, 0.7));
+    // 四根门柱：外侧两根、内侧两根，左亮右暗
+    for (const dx of [-(gap + colW * 2) / 2 + 0.6, -(gap + colW * 2) / 2 + colW + 0.8, (gap + colW * 2) / 2 - colW - 0.6, (gap + colW * 2) / 2 - 0.6]) {
+      const dark = dx > 0;
+      parts.push(rect(dx - colW / 2, -3, colW, colH, dark ? STONE_DARK : STONE, 0.55));
+      parts.push(line(dx - colW / 2 + 0.7, -3.4, dx - colW / 2 + 0.7, -3 - colH, "#fffaf0", 0.5, 0.55));
+      // 柱头
+      parts.push(rect(dx - colW / 2 - 0.5, -3 - colH, colW + 1, 1.4, dark ? "#c4b39a" : "#f6f0e3", 0.5));
+      // 柱础
+      parts.push(rect(dx - colW / 2 - 0.4, -3, colW + 0.8, 1.2, dark ? "#c4b39a" : "#f6f0e3", 0.5));
+    }
+    // 门洞：深色，能看到里面的树影
+    parts.push(`<path d="M${X(-gap / 2 + 0.4)} ${Y(-3)}v-${W(colH * 0.82)}h${W(gap - 0.8)}v${W(colH * 0.82)}z" fill="#5d6b52" fill-opacity="0.62"/>`);
+    parts.push(`<path d="M${X(-gap / 2 + 1.2)} ${Y(-3.4)}v-${W(colH * 0.7)}" stroke="#fff6df" stroke-opacity="0.35" stroke-width="0.8"/>`);
+    // 横梁、檐口、瓦当
+    const topY = -3 - colH;
+    parts.push(rect(-(gap + colW * 2) / 2 - 1.2, topY - 1.2, gap + colW * 2 + 2.4, big ? 4.6 : 3.4, STONE, 0.6));
+    parts.push(rect(-(gap + colW * 2) / 2 - 2.2, topY - 1.2 - (big ? 2.4 : 1.8), gap + colW * 2 + 4.4, big ? 2.4 : 1.8, STONE_DARK, 0.5));
+    parts.push(line(-(gap + colW * 2) / 2 - 2.2, topY - 1.2 - (big ? 2.4 : 1.8), (gap + colW * 2) / 2 + 2.2, topY - 1.2 - (big ? 2.4 : 1.8), "#fffaf0", 0.7, 0.75));
+    // 檐下的斗拱点
+    for (let i = 0; i < 5; i++) {
+      const dx = -(gap + colW * 2) / 2 - 0.6 + ((gap + colW * 2 + 1.2) / 4) * i;
+      parts.push(rect(dx - 0.45, topY - 0.4, 0.9, 1.1, "#a58d6d", 0.3));
+    }
+    if (big) {
+      // 校名牌匾与两侧灯笼
+      parts.push(rect(-4.8, topY - 0.4, 9.6, 3.6, "#8e4630", 0.5));
+      parts.push(line(-4.2, topY - 2.2, 4.2, topY - 2.2, "#f0cf94", 0.45, 0.9));
+      for (const dx of [-7.4, 7.4]) {
+        parts.push(`<circle cx="${X(dx)}" cy="${Y(topY - 3.6)}" r="${W(1.1)}" fill="#d35f4a" stroke="${INK}" stroke-width="0.45"/>`);
+        parts.push(line(dx, topY - 2.6, dx, topY - 4.8, INK, 0.4, 0.5));
+      }
+    }
+  } else if (kind === "statue") {
+    // 毛泽东像：三层红褐花岗岩台阶 + 白色大理石立像，右手高举
+    parts.push(rect(-7, 0, 14, 1.7, "#9e5741", 0.55));
+    parts.push(rect(-5.9, -1.7, 11.8, 1.5, "#b2664c", 0.5));
+    parts.push(rect(-4.9, -3.2, 9.8, 1.4, "#c47a5d", 0.5));
+    parts.push(line(-4.9, -3.2, 4.9, -3.2, "#f0c6a8", 0.5, 0.6));
+    // 双腿（大衣下摆分叉）
+    parts.push(`<path d="M${X(-2.4)} ${Y(-3.2)}l${W(0.5)} -${W(4.6)}h${W(1.5)}l${W(0.3)} ${W(4.6)}z" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.5"/>`);
+    parts.push(`<path d="M${X(0.4)} ${Y(-3.2)}l${W(0.3)} -${W(4.6)}h${W(1.5)}l${W(0.5)} ${W(4.6)}z" fill="#e4ddd0" stroke="${INK}" stroke-width="0.5"/>`);
+    // 大衣：肩线、衣襟、下摆
+    parts.push(`<path d="M${X(-2.9)} ${Y(-7.4)}l${W(0.9)} -${W(4.4)}h${W(4)}l${W(0.9)} ${W(4.4)}l-${W(0.6)} ${W(4.2)}h-${W(4.6)}z" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(line(-0.2, -11.8, -0.2, -3.4, "#b9b0a0", 0.45, 0.7));
+    parts.push(line(-2.5, -8.4, 1.9, -8.4, "#fffdf6", 0.5, 0.55));
+    // 左臂自然下垂，右臂高举
+    parts.push(`<path d="M${X(-2.9)} ${Y(-11.4)}l-${W(0.6)} ${W(3.6)}" stroke="${WHITE_STONE}" stroke-width="${W(1.5)}" stroke-linecap="round" fill="none"/>`);
+    parts.push(`<path d="M${X(1.9)} ${Y(-11.6)}l${W(3.2)} -${W(3.2)}" stroke="${WHITE_STONE}" stroke-width="${W(1.5)}" stroke-linecap="round" fill="none"/>`);
+    parts.push(`<circle cx="${X(5.4)}" cy="${Y(-15.2)}" r="${W(0.95)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.4"/>`);
+    // 头、发、衣领
+    parts.push(`<circle cx="${X(-0.3)}" cy="${Y(-16.1)}" r="${W(2.2)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.5"/>`);
+    parts.push(`<path d="M${X(-2.4)} ${Y(-16.4)}a${W(2.2)} ${W(2.2)} 0 0 1 ${W(4.4)} 0" fill="none" stroke="#cfc7b8" stroke-width="0.6"/>`);
+    parts.push(`<path d="M${X(-1.6)} ${Y(-17.2)}a${W(2.2)} ${W(2.2)} 0 0 1 ${W(1.7)} -${W(0.7)}" fill="none" stroke="#fffdf6" stroke-opacity="0.85" stroke-width="0.5"/>`);
+  } else if (kind === "statue-small") {
+    // 孔子 / 老子：袍服立像，双手在胸前交叠
+    parts.push(rect(-4.4, 0, 8.8, 1.4, "#c9bda8", 0.5));
+    parts.push(rect(-3.6, -1.4, 7.2, 1.2, "#d9cebb", 0.45));
+    parts.push(`<path d="M${X(-2.4)} ${Y(-2.6)}c${W(0.2)} -${W(3.4)} ${W(1)} -${W(5.4)} ${W(2.4)} -${W(5.4)}s${W(2.2)} ${W(2)} ${W(2.4)} ${W(5.4)}z" fill="${STONE}" stroke="${INK}" stroke-width="0.5"/>`);
+    parts.push(line(-1.2, -7.6, -1.4, -2.8, "#b8ab95", 0.45, 0.7));
+    parts.push(line(1.1, -7.6, 1.3, -2.8, "#b8ab95", 0.45, 0.7));
+    // 袖子
+    parts.push(`<path d="M${X(-2.3)} ${Y(-7)}c-${W(0.8)} ${W(1.4)} -${W(0.6)} ${W(2.6)} ${W(0.5)} ${W(3.1)}" fill="none" stroke="${STONE}" stroke-width="${W(1.1)}" stroke-linecap="round"/>`);
+    parts.push(`<path d="M${X(2.3)} ${Y(-7)}c${W(0.8)} ${W(1.4)} ${W(0.6)} ${W(2.6)} -${W(0.5)} ${W(3.1)}" fill="none" stroke="${STONE}" stroke-width="${W(1.1)}" stroke-linecap="round"/>`);
+    // 头 + 冠 + 须
+    parts.push(`<circle cx="${X(0)}" cy="${Y(-10.2)}" r="${W(1.6)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.5"/>`);
+    parts.push(rect(-1.5, -11.8, 3, 0.9, "#8f7a5e", 0.4));
+    parts.push(`<path d="M${X(-0.7)} ${Y(-9.2)}v${W(1.5)}" stroke="#e6e0d4" stroke-width="${W(0.9)}" stroke-linecap="round"/>`);
   } else if (kind === "bust") {
-    parts.push(box(-5, 0, 10, 1.8, "#c9bda8", 0.6));
-    parts.push(box(-4.2, -1.8, 8.4, 1.4, "#d9cebb", 0.5));
-    parts.push(`<path d="M${X(-3.2)} ${Y(-3.2)}c0 -2.4 1.4 -3.6 3.2 -3.6s3.2 1.2 3.2 3.6z" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.55"/>`);
-    parts.push(`<path d="M${X(0.4)} ${Y(-3.2)}c0 -2.4 1.2 -3.6 2.8 -3.6v3.6z" fill="#d9d2c4" fill-opacity="0.7"/>`);
-    parts.push(`<circle cx="${X(-0.2)}" cy="${Y(-8.4)}" r="${W(2.2)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.55"/>`);
-    parts.push(`<path d="M${X(-1.6)} ${Y(-8.9)}a${W(2.2)} ${W(2.2)} 0 0 1 ${W(1.2)} -${W(0.8)}" fill="none" stroke="#fffdf6" stroke-opacity="0.8" stroke-width="0.5"/>`);
+    parts.push(rect(-4.6, 0, 9.2, 1.8, "#c9bda8", 0.55));
+    parts.push(rect(-3.8, -1.8, 7.6, 1.4, "#d9cebb", 0.5));
+    parts.push(line(-2.6, -2.5, 2.6, -2.5, "#8e7a5c", 0.5, 0.55));
+    // 肩与胸
+    parts.push(`<path d="M${X(-3.4)} ${Y(-3.2)}c${W(0.4)} -${W(2.2)} ${W(1.7)} -${W(3)} ${W(3.4)} -${W(3)}s${W(3)} ${W(0.8)} ${W(3.4)} ${W(3)}z" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.5"/>`);
+    // 脖子 + 头
+    parts.push(rect(-0.7, -5.6, 1.4, 1.6, "#e6dfd2", 0.4));
+    parts.push(`<circle cx="${X(0)}" cy="${Y(-8.4)}" r="${W(2.1)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.5"/>`);
+    // 蓬松的头发
+    parts.push(`<path d="M${X(-2.2)} ${Y(-8.6)}c-${W(0.3)} -${W(1.8)} ${W(1)} -${W(2.6)} ${W(2.2)} -${W(2.6)}s${W(2.5)} ${W(0.8)} ${W(2.2)} ${W(2.6)}" fill="#dcd5c7" stroke="${INK}" stroke-width="0.4"/>`);
+    parts.push(line(-0.9, -8.8, 0.7, -8.8, "#8f7f68", 0.5, 0.5));
   } else if (kind === "ball") {
-    parts.push(`<ellipse cx="${f1(x)}" cy="${Y(-1.2)}" rx="${W(7.4)}" ry="${W(2.4)}" fill="#cdbfa6" stroke="${INK}" stroke-width="0.6"/>`);
-    parts.push(`<ellipse cx="${f1(x)}" cy="${Y(-2.4)}" rx="${W(6.2)}" ry="${W(1.8)}" fill="${STONE}" stroke="${INK}" stroke-width="0.5"/>`);
-    // 锥体两坡
-    parts.push(`<path d="M${X(-5.2)} ${Y(-2.6)}l${W(5.2)} -${W(9.2)}l${W(5.2)} ${W(9.2)}z" fill="${STONE}" stroke="${INK}" stroke-width="0.6"/>`);
-    parts.push(`<path d="M${X(0)} ${Y(-11.8)}l${W(5.2)} ${W(9.2)}h-${W(5.2)}z" fill="#d3bf9f" fill-opacity="0.85" stroke="${INK}" stroke-width="0.4"/>`);
+    // 四年顶个球
+    parts.push(`<ellipse cx="${f1(x)}" cy="${Y(-1.1)}" rx="${W(7.2)}" ry="${W(2.3)}" fill="#cdbfa6" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(`<ellipse cx="${f1(x)}" cy="${Y(-2.2)}" rx="${W(6)}" ry="${W(1.7)}" fill="${STONE}" stroke="${INK}" stroke-width="0.5"/>`);
+    parts.push(line(-5.6, -2.2, 5.6, -2.2, "#fffaf0", 0.5, 0.6));
+    // 四棱锥：亮面 / 暗面 / 侧棱
+    parts.push(`<path d="M${X(-5)} ${Y(-2.5)}L${X(0)} ${Y(-12.6)}l${W(5)} ${W(10.1)}z" fill="${STONE}" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(`<path d="M${X(0)} ${Y(-12.6)}l${W(5)} ${W(10.1)}h-${W(5)}z" fill="#d6c4a6" stroke="${INK}" stroke-width="0.45"/>`);
+    parts.push(line(0, -12.6, 0, -2.5, "#a58d6d", 0.45, 0.6));
     // 顶球
-    parts.push(`<circle cx="${f1(x)}" cy="${Y(-13.6)}" r="${W(2.9)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.6"/>`);
-    parts.push(`<path d="M${X(-1.7)} ${Y(-15)}a${W(2.9)} ${W(2.9)} 0 0 1 ${W(1.6)} -${W(1)}" fill="none" stroke="#fffdf6" stroke-width="0.5"/>`);
+    parts.push(`<circle cx="${f1(x)}" cy="${Y(-14.6)}" r="${W(3)}" fill="${WHITE_STONE}" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(`<path d="M${X(-2.1)} ${Y(-15.6)}a${W(3)} ${W(3)} 0 0 1 ${W(2.3)} -${W(1.2)}" fill="none" stroke="#fffdf6" stroke-width="0.55"/>`);
+    parts.push(`<path d="M${X(-2.4)} ${Y(-13.2)}a${W(3)} ${W(3)} 0 0 0 ${W(4.4)} ${W(0.3)}" fill="none" stroke="#b8a992" stroke-width="0.45"/>`);
   } else if (kind === "obelisk" || kind === "obelisk-small") {
-    const k = kind === "obelisk" ? 1 : 0.55;
-    parts.push(box(-4.2 * k, 0, 8.4 * k, 1.7 * k, STONE_DARK, 0.6));
-    parts.push(box(-3.4 * k, -1.7 * k, 6.8 * k, 1.5 * k, STONE, 0.5));
-    parts.push(`<path d="M${X(-2.2 * k)} ${Y(-3.2 * k)}l${W(0.9 * k)} -${W(10.5 * k)}h${W(2.6 * k)}l${W(0.9 * k)} ${W(10.5 * k)}z" fill="${STONE}" stroke="${INK}" stroke-width="0.6"/>`);
-    parts.push(`<path d="M${X(0)} ${Y(-13.7 * k)}h${W(1.3 * k)}l${W(0.9 * k)} ${W(10.5 * k)}h-${W(1.3 * k)}z" fill="#d8c9b2" fill-opacity="0.85"/>`);
-    parts.push(box(-1.4 * k, -14.4 * k, 2.8 * k, 1.1 * k, STONE_DARK, 0.4));
+    const k = kind === "obelisk" ? 1 : 0.58;
+    parts.push(rect(-4.4 * k, 0, 8.8 * k, 1.6 * k, "#c3b49c", 0.55));
+    parts.push(rect(-3.6 * k, -1.6 * k, 7.2 * k, 1.4 * k, STONE_DARK, 0.5));
+    parts.push(rect(-2.9 * k, -3 * k, 5.8 * k, 1.2 * k, STONE, 0.5));
+    // 碑身：下宽上窄，正面刻字
+    parts.push(`<path d="M${X(-2.1 * k)} ${Y(-4.2 * k)}l${W(0.7 * k)} -${W(9.6 * k)}h${W(2.8 * k)}l${W(0.7 * k)} ${W(9.6 * k)}z" fill="${STONE}" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(`<path d="M${X(0.2 * k)} ${Y(-13.8 * k)}h${W(1.4 * k)}l${W(0.7 * k)} ${W(9.6 * k)}h-${W(2.1 * k)}z" fill="#dccdb4" fill-opacity="0.9"/>`);
+    for (let i = 0; i < 4; i++) parts.push(line(-1.3 * k, (-5.2 - i * 1.7) * k, 1.3 * k, (-5.2 - i * 1.7) * k, "#7d6b52", 0.42, 0.55));
+    // 碑顶
+    parts.push(`<path d="M${X(-1.4 * k)} ${Y(-13.8 * k)}l${W(1.4 * k)} -${W(1.2 * k)}l${W(1.4 * k)} ${W(1.2 * k)}z" fill="${STONE_DARK}" stroke="${INK}" stroke-width="0.45"/>`);
+    parts.push(line(-1.4 * k, -13.8 * k, 1.4 * k, -13.8 * k, "#fffaf0", 0.45, 0.6));
+  } else if (kind === "pavilion") {
+    // 醉晚亭：石台 + 四柱 + 双层翘檐 + 宝顶
+    parts.push(rect(-6.4, 0, 12.8, 1.6, "#c3b49c", 0.55));
+    parts.push(rect(-5.6, -1.6, 11.2, 1.3, STONE_DARK, 0.5));
+    parts.push(line(-5.6, -1.6, 5.6, -1.6, "#fffaf0", 0.5, 0.6));
+    // 栏杆
+    for (let i = 0; i < 8; i++) {
+      const dx = -4.8 + i * 1.35;
+      parts.push(line(dx, -1.7, dx, -3.2, "#a58d6d", 0.4, 0.7));
+    }
+    parts.push(line(-4.9, -3.2, 4.9, -3.2, "#a58d6d", 0.5, 0.75));
+    // 四根红柱
+    for (const dx of [-4.2, -1.4, 1.4, 4.2]) {
+      parts.push(rect(dx - 0.55, -3.2, 1.1, 8.6, "#a34f3b", 0.45));
+      parts.push(line(dx - 0.35, -3.5, dx - 0.35, -11.6, "#c9715a", 0.4, 0.6));
+    }
+    // 亭内长凳
+    parts.push(rect(-3.4, -4.4, 6.8, 1.1, "#c9a06a", 0.4));
+    // 下层檐：向两侧起翘
+    parts.push(`<path d="M${X(-7.2)} ${Y(-12.2)}q${W(2.4)} -${W(1.4)} ${W(4.2)} -${W(1.4)}h${W(6)}q${W(1.8)} 0 ${W(4.2)} ${W(1.4)}l-${W(2)} -${W(2.4)}h-${W(10.4)}z" fill="#4f6f5e" stroke="${INK}" stroke-width="0.55"/>`);
+    parts.push(`<path d="M${X(-7.2)} ${Y(-12.2)}q${W(2.4)} -${W(1.4)} ${W(4.2)} -${W(1.4)}" fill="none" stroke="#7fa08a" stroke-width="0.6"/>`);
+    // 上层檐
+    parts.push(`<path d="M${X(-4.6)} ${Y(-15.4)}q${W(1.8)} -${W(1.2)} ${W(3.2)} -${W(1.2)}h${W(2.8)}q${W(1.4)} 0 ${W(3.2)} ${W(1.2)}l-${W(1.6)} -${W(2.2)}h-${W(5.8)}z" fill="#42604f" stroke="${INK}" stroke-width="0.5"/>`);
+    parts.push(`<path d="M${X(-4.6)} ${Y(-15.4)}q${W(1.8)} -${W(1.2)} ${W(3.2)} -${W(1.2)}" fill="none" stroke="#7fa08a" stroke-width="0.55"/>`);
+    // 梁与宝顶
+    parts.push(rect(-4.4, -13.6, 8.8, 1, "#8e6a4c", 0.4));
+    parts.push(`<circle cx="${f1(x)}" cy="${Y(-18.2)}" r="${W(1.1)}" fill="#d8b26a" stroke="${INK}" stroke-width="0.45"/>`);
+    parts.push(line(0, -17.2, 0, -19.4, INK, 0.45, 0.7));
   }
   return parts.join("");
 };
+// 云雾素材：边界外铺几团生成好的雾，慢慢漂
+const fbb = boundRing.reduce((a, p) => ({ x0: Math.min(a.x0, p[0]), y0: Math.min(a.y0, p[1]), x1: Math.max(a.x1, p[0]), y1: Math.max(a.y1, p[1]) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+const fogBanks = [
+  [fbb.x0 - 150, fbb.y0 - 90, 620, 300, "cloud-1", 0],
+  [fbb.x1 - 420, fbb.y0 - 120, 560, 270, "cloud-2", 1],
+  [fbb.x0 - 210, fbb.y1 - 260, 520, 250, "cloud-2", 0],
+  [fbb.x1 - 330, fbb.y1 - 250, 600, 290, "cloud-1", 1],
+  [(fbb.x0 + fbb.x1) / 2 - 300, fbb.y1 - 200, 640, 300, "cloud-1", 0],
+];
+svg.push(`<g id="fog-banks">`);
+for (const [x, y, w, h, k, d] of fogBanks) {
+  svg.push(`<g class="fog-drift${d ? " b" : ""}"><image href="/game/assets/fog/${k}.png" x="${f1(x)}" y="${f1(y)}" width="${w}" height="${h}" preserveAspectRatio="none"/></g>`);
+}
+svg.push(`</g>`);
+
 svg.push(`<g id="bd-marks">`);
 for (const p of places) {
   const kind = marksById[p.id];
@@ -994,7 +1039,9 @@ const labels = places
 for (const p of labels) {
   const lvl = p.tier <= 1 ? 1 : p.tier === 2 ? 2 : 3;
   const kind = marksById[p.id];
-  const y = kind ? p.y - 15 : p.y + 2.6;
+  const tall = kind === "gate" || kind === "statue" || kind === "pavilion";
+  const mid = kind === "ball" || kind === "obelisk" || kind === "bust";
+  const y = kind ? p.y - (tall ? 24 : mid ? 17 : 12) : p.y + 2.6;
   const w = Math.min(78, p.name.length * 8.4 + 5);
   const box = { x0: p.x - w / 2, x1: p.x + w / 2, y0: y - 7, y1: y + 3.6 };
   if (labelBoxes.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) continue;
@@ -1035,6 +1082,6 @@ fs.writeFileSync(
 // ───────────────────────── 报告 ─────────────────────────
 const kb = (f) => `${Math.round(fs.statSync(f).size / 1024)}KB`;
 console.log(`画布 ${WIDTH}×${HEIGHT}（内部 ${IW}×${IH}）· ${((Date.now() - t0) / 1000).toFixed(1)}s`);
-console.log(`地形：${kb(path.join(OUT_MAP, "terrain.png"))} · 水体 ${water.length} · 林地 ${forest.length} · 公园 ${park.length} · 球场 ${pitch.length} · 山峰 ${peaks.length} · 道路 ${roads.length} · 树 ${treeCount}`);
+console.log(`地形：${kb(path.join(OUT_MAP, "terrain.png"))} · 水体 ${water.length} · 林地 ${forest.length} · 公园 ${park.length} · 球场 ${pitch.length} · 山峰 ${peaks.length} · 道路 ${roads.length} · 树 ${treeCount} · 灌木 ${veg.counts.shrubs} · 花草 ${veg.counts.flowers} · 草丛 ${veg.counts.grass}`);
 console.log(`楼栋：${kb(path.join(OUT_MAP, "buildings.svg"))} · ${bd.length} 个 · 批次 ${batchCount.join("/")} · 跳过超大面 ${skippedBig}`);
 console.log(`地点：${places.length} 个（地标 ${places.filter((p) => p.kind === "landmark").length}）${unres.length ? ` · 未解析：${unres.join("、")}` : ""}`);
