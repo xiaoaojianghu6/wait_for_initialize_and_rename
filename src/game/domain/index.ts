@@ -10,3 +10,4 @@ export * from "./story";
 export * from "./visit";
 export * from "./quest";
 export * from "./profile";
+export * from "./weather";

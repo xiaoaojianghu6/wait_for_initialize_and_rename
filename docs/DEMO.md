@@ -59,7 +59,7 @@
 （地点卡「带我去」→ 看横幅「步行 473 米 · 约 6 分钟」）
 
 - 路线走的是真实路网，不是直线。
-- 收尾一句：前端是 React + TypeScript 三层（domain / server / client），规则有 155 个单测，
+- 收尾一句：前端是 React + TypeScript 三层（domain / server / client），规则有 166 个单测，
   地图是构建期从真实数据生成的；`README.md` 和 `docs/GAME.md` 里能照着复现。
 
 ## 兜底

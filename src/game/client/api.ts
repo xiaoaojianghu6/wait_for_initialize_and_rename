@@ -98,6 +98,7 @@ export type MeView = {
   createdAt: string;
   summary: { visitedCount: number; storyCount: number; ownedCount: number; achievementCount: number };
   questStamps: { questId: string; name: string; art: string; at: string }[];
+  specialStamps: { day: string; kind: string; title: string; art: string; at: string }[];
   titleOptions: { id: string; title: string }[];
   preferences: { totalVisits: number; categories: { category: string; count: number }[] };
 };
@@ -204,7 +205,11 @@ export type WeatherView = { temp: number; code: number; isDay: boolean; at: numb
 export const api = {
   bootstrap: () => request<Bootstrap>("/api/game/bootstrap"),
   place: (id: string) => request<PlaceDetail>(`/api/game/places/${encodeURIComponent(id)}`),
-  visit: (placeId: string) => request<{ visit: unknown; achievement: unknown }>("/api/game/visit", { method: "POST", body: JSON.stringify({ placeId }) }),
+  visit: (placeId: string) =>
+    request<{ visit: unknown; created: boolean; special: { kind: string; title: string; fresh: boolean } | null }>(
+      "/api/game/visit",
+      { method: "POST", body: JSON.stringify({ placeId }) },
+    ),
   publish: (placeId: string, title: string, body: string) =>
     request<StoryView>("/api/game/stories", { method: "POST", body: JSON.stringify({ placeId, title, body }) }),
   like: (storyId: string) => request<{ likes: number; liked: boolean }>(`/api/game/stories/${encodeURIComponent(storyId)}/like`, { method: "POST" }),
