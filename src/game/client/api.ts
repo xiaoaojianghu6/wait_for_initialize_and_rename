@@ -98,6 +98,7 @@ export type MeView = {
   createdAt: string;
   summary: { visitedCount: number; storyCount: number; ownedCount: number; achievementCount: number };
   questStamps: { questId: string; name: string; art: string; at: string }[];
+  titleOptions: { id: string; title: string }[];
   preferences: { totalVisits: number; categories: { category: string; count: number }[] };
 };
 
