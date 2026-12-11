@@ -57,6 +57,7 @@ import {
   validateStoryDraft,
 } from "../../domain/story";
 import type { Achievement, AvatarItem, AvatarLook, AvatarTone, Place, Player, Story, Visit } from "../../domain/types";
+import { pickCheckpoints } from "../../domain/squad-activity";
 import { localDay, normalizeVisitKind, planVisit } from "../../domain/visit";
 import { type WeatherStamp } from "../../domain/weather";
 import { getGameDatabase } from "../db";
@@ -89,7 +90,14 @@ import {
   listStoriesByPlace,
   removeLike,
 } from "../repos/stories";
-import { countVisitsByPlace, insertVisit, listVisits, listVisitsAtPlace, visitedByPlayer } from "../repos/visits";
+import {
+  countVisitsByPlace,
+  insertVisit,
+  listVisits,
+  listVisitsAtPlace,
+  visitedByPlayer,
+  visitsOnDay,
+} from "../repos/visits";
 import { insertSpecialStamp, listSpecialStamps } from "../repos/special-stamps";
 import { withTransaction } from "../sqlite";
 
@@ -182,6 +190,22 @@ export type Bootstrap = {
   people: PeopleView[];
   storiesByPlace: StoriesByPlace;
   mail: MailView;
+  squadActivity: SquadActivityView | null;
+};
+
+export type SquadActivityView = {
+  squad: { id: string; name: string; motto: string };
+  day: string;
+  checkpoints: {
+    placeId: string;
+    name: string;
+    x: number;
+    y: number;
+    members: PlayerBrief[];
+  }[];
+  done: number;
+  total: number;
+  mineId: string;
 };
 
 export type SessionView = { player: MeView; players: PlayerBrief[]; avatarOptions: AvatarOptions };
@@ -635,6 +659,49 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
   }
 
   /** 首屏需要的全部数据 */
+  /** 小队今日定向越野：同队同一天同一条路线，进度按今天的到访算 */
+  function squadActivity(playerId: string): SquadActivityView | null {
+    const player = requirePlayer(playerId);
+    if (!player.squadId) return null;
+    const squad = getSquad(db, player.squadId);
+    if (!squad) return null;
+    const allPlaces = listPlaces(db);
+    const day = localDay(nowIso());
+    const picked = pickCheckpoints(
+      allPlaces.map((place) => ({ id: place.id, name: place.name, tier: place.tier, x: place.x, y: place.y })),
+      `${squad.id}:${day}`,
+      3,
+    );
+    const today = visitsOnDay(db, day);
+    const byId = new Map(listPlayers(db).map((item) => [item.id, brief(item)]));
+    const checkpoints = picked.map((place) => ({
+      placeId: place.id,
+      name: place.name,
+      x: place.x,
+      y: place.y,
+      members: [] as PlayerBrief[],
+    }));
+    // 每个点标出今天到过的人
+    for (const checkpoint of checkpoints) {
+      checkpoint.members = [];
+      for (const [id, places] of today) {
+        if (!places.has(checkpoint.placeId)) continue;
+        const member = byId.get(id);
+        if (member) checkpoint.members.push(member);
+      }
+    }
+    const mine = today.get(playerId) ?? new Set<string>();
+    const done = checkpoints.filter((checkpoint) => mine.has(checkpoint.placeId)).length;
+    return {
+      squad: { id: squad.id, name: squad.name, motto: squad.motto },
+      day,
+      checkpoints,
+      done,
+      total: checkpoints.length,
+      mineId: playerId,
+    };
+  }
+
   function bootstrap(playerId: string): Bootstrap {
     const player = requirePlayer(playerId);
     const places = listPlaces(db);
@@ -702,6 +769,7 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
       squads: listSquads(db).map((squad) => ({ ...squad, members: members.get(squad.id) ?? [] })),
       people,
       storiesByPlace,
+      squadActivity: squadActivity(playerId),
       mail: { letters, byPlace, total: letters.length },
     };
   }

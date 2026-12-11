@@ -14,6 +14,7 @@ import {
 import { localDay, planVisit } from "./visit";
 import { resolveOwner, shouldAwardAchievement, toggleLike } from "./story";
 import { weatherStamp } from "./weather";
+import { pickCheckpoints } from "./squad-activity";
 
 const PLACES: PlaceRef[] = [
   { id: "southgate", name: "南大门" },
@@ -124,4 +125,43 @@ test("天气限定章只认雨雪雾雷", () => {
   assert.equal(weatherStamp(96)?.title, "雷雨章");
   assert.equal(weatherStamp(97)?.title, "雷雨章");
   assert.equal(weatherStamp(1.5), null);
+});
+
+test("小队路线：同一天同一个小队永远同一条，间距够、不重复", () => {
+  const places = Array.from({ length: 40 }, (_, i) => ({
+    id: `p${i}`,
+    name: `地点${i}`,
+    tier: i % 3 === 0 ? 1 : 2,
+    x: (i % 8) * 90,
+    y: Math.floor(i / 8) * 90,
+  }));
+  const a = pickCheckpoints(places, "squad-1:2026-12-12").map((p) => p.id);
+  const b = pickCheckpoints(places, "squad-1:2026-12-12").map((p) => p.id);
+  const c = pickCheckpoints(places, "squad-2:2026-12-12").map((p) => p.id);
+  assert.deepEqual(a, b);
+  assert.notDeepEqual(a, c);
+  assert.equal(new Set(a).size, a.length);
+  assert.equal(a.length, 3);
+  // 三点两两间距不小于 140
+  const picked = a.map((id) => places.find((p) => p.id === id)!);
+  for (let i = 0; i < picked.length; i += 1) {
+    for (let j = i + 1; j < picked.length; j += 1) {
+      const gap = Math.hypot(picked[i].x - picked[j].x, picked[i].y - picked[j].y);
+      assert.ok(gap >= 140, `间距 ${gap}`);
+    }
+  }
+});
+
+test("小队路线只从 tier<=2 的地点里选，地点不够时也能凑齐", () => {
+  const few = [
+    { id: "a", name: "A", tier: 1, x: 0, y: 0 },
+    { id: "b", name: "B", tier: 3, x: 10, y: 10 },
+    { id: "c", name: "C", tier: 2, x: 20, y: 20 },
+  ];
+  const picked = pickCheckpoints(few, "s", 2, 999).map((p) => p.id);
+  // 间距凑不够时会放宽补位，但 tier3 永远不会被选
+  assert.ok(picked.includes("a"));
+  assert.ok(!picked.includes("b"));
+  const relaxed = pickCheckpoints(few, "s", 2, 0).map((p) => p.id);
+  assert.equal(new Set(relaxed).size, 2);
 });
