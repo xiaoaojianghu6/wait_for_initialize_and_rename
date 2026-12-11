@@ -82,6 +82,8 @@ export type QuestView = {
   trackerText: string;
 };
 
+export type RouteView = { meters: number; minutes: number; coords: [number, number][] };
+
 export type MeView = {
   id: string;
   name: string;
@@ -208,6 +210,8 @@ export const api = {
       body: JSON.stringify(placeId ? { placeId } : {}),
     }),
   me: (patch: Record<string, unknown>) => request<MeView>("/api/game/me", { method: "PATCH", body: JSON.stringify(patch) }),
+  route: (from: string, to: string) =>
+    request<RouteView>(`/api/game/route?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   bingyan: () => request<BingyanView>("/api/game/bingyan"),
   session: () => request<SessionView>("/api/game/session"),
 };
