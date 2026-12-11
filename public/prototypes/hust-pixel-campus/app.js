@@ -327,10 +327,9 @@
   }
   function openProfile() {
     setNav('profile');
-    const summary = M.getSummary(state);
-    const mine = state.stories.filter(s => s.authorId === state.currentUser.id);
-    const badges = state.places.map(p => { const earned = state.achievements.some(b => b.placeId === p.id); return `<div class="achievement-badge ${earned ? '' : 'locked'}" data-achievement="${p.id}" data-earned="${earned}"><span class="badge-symbol">${earned ? badgeEmoji[p.id] : '◇'}</span><strong>${escape(p.achievement)}</strong><small>${earned ? '已解锁 · ' : '等待占领 · '}${escape(p.name)}</small></div>`; }).join('');
-    showModal(`${modalHeader('我的校园收集册')}<div class="modal-body"><div class="profile-top"><span class="profile-big-avatar">${avatar('me')}</span><div><h2>小喻</h2><p>校园探索者 · 每一个故事都值得被看见</p></div></div><div class="stats-grid"><div class="stat-box"><b>${summary.visitedCount}</b><span>探索地点</span></div><div class="stat-box"><b>${summary.ownedCount}</b><span>正在占领</span></div><div class="stat-box"><b>${summary.achievementCount}</b><span>收集成就</span></div></div><div class="story-section-title"><span>我的故事</span><small>${mine.length} 条</small></div>${mine.map(s => { const p = M.getPlace(state, s.placeId); return `<button class="my-story-row" data-profile-story="${escape(s.id)}" data-place-id="${p.id}"><span><strong>${escape(s.title)}</strong><small>${escape(p.name)}</small></span><span>♥ ${s.likes}</span></button>`; }).join('')}<div class="story-section-title"><span>成就收集册</span><small>${summary.achievementCount} / ${state.places.length}</small></div><div class="badge-grid">${badges}</div><div class="profile-actions"><button class="secondary-button" data-show-info>${icon('info')}体验说明</button><button class="secondary-button" id="reset-preview">重新体验</button></div><p class="small-note">占领成就一经获得便保留在收集册中。记录只保存在当前浏览器。</p></div>`, 'profile');
+    window.openCampusJournal({
+      state, header: modalHeader('我的探索手账'), avatar: avatar('me'), escape, showModal, persist
+    });
   }
   function openInfo() {
     showModal(`${modalHeader('欢迎来到华科探索')}<div class="modal-body info-prose"><p><strong>把校园变成可以探索、可以留下故事的像素世界。</strong></p><ul><li>拖动地图，滚轮或双指缩放，点开建筑上的旗帜和故事气泡。</li><li>在图书馆，为“我的故事”送上一个赞，体验从平票到占领的变化。</li><li>体验到达地点后，可以发布图文。发布本身不会获得占领。</li><li>打开足迹，生成并保存你的今日战绩卡。</li></ul><p>当前是<strong>示例数据的交互预览</strong>。到访和路线均为演示，不获取真实位置；发布、点赞和成就仅保存在当前浏览器。</p><p>地图依据校园资料作艺术化绘制，比例与道路经过简化，不作真实导航使用。</p><p><a href="https://map.hust.edu.cn/" target="_blank" rel="noopener noreferrer">华科官方校园地图</a></p></div><footer class="modal-footer"><button class="primary-button" data-close-modal>开始我的校园冒险</button></footer>`, 'info', 'narrow');

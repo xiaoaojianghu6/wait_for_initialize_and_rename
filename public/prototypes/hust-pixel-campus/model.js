@@ -50,6 +50,7 @@
       owners: {},
       visits: [],
       achievements: [],
+      equippedTitleId: '',
       currentPlaceId: null
     };
     state.places.forEach(function (place) { resolveOwner(state, place.id); });
@@ -170,6 +171,43 @@
     };
   }
 
+  function getProfilePreferences(state) {
+    const visitsByPlace = new Map();
+    for (const visit of state.visits) {
+      visitsByPlace.set(visit.placeId, (visitsByPlace.get(visit.placeId) || 0) + 1);
+    }
+
+    const visitsByCategory = new Map();
+    const visitedPlaces = [];
+    for (const place of state.places) {
+      const count = visitsByPlace.get(place.id) || 0;
+      visitsByCategory.set(place.category, (visitsByCategory.get(place.category) || 0) + count);
+      if (count) visitedPlaces.push({ id: place.id, name: place.name, count: count });
+    }
+    const categories = Array.from(visitsByCategory, ([category, count]) => ({ category, count }));
+    categories.sort((a, b) => b.count - a.count);
+    const highestPlaceCount = Math.max(0, ...visitsByPlace.values());
+    return {
+      totalVisits: state.visits.length,
+      categories: categories,
+      topCategories: categories.filter(row => row.count > 0 && row.count === categories[0].count).map(row => row.category),
+      topPlaces: visitedPlaces.filter(row => row.count === highestPlaceCount)
+    };
+  }
+
+  function getEquippedTitle(state) {
+    const badge = state.achievements.find(entry => entry.placeId === state.equippedTitleId);
+    return badge ? badge.title : '校园探索者';
+  }
+
+  function equipTitle(state, placeId) {
+    if (placeId !== '' && !state.achievements.some(badge => badge.placeId === placeId)) {
+      throw new Error('先解锁该地点成就，才能佩戴这个称号。');
+    }
+    state.equippedTitleId = placeId;
+    return getEquippedTitle(state);
+  }
+
   function serializeState(state) { return JSON.stringify(state); }
 
   function isRecord(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
@@ -238,6 +276,7 @@
         badgePlaces.add(badge.placeId);
         return { placeId: badge.placeId, title: place.achievement, at: badge.at };
       });
+      if (badgePlaces.has(saved.equippedTitleId)) restored.equippedTitleId = saved.equippedTitleId;
       // Location presence is an active-session fact, never restored from storage.
       restored.currentPlaceId = null;
       return restored;
@@ -249,6 +288,7 @@
   return {
     createState: createState, getPlace: getPlace, getStories: getStories, getOwner: getOwner,
     toggleLike: toggleLike, visitPlace: visitPlace, publishStory: publishStory, getSummary: getSummary,
+    getProfilePreferences: getProfilePreferences, getEquippedTitle: getEquippedTitle, equipTitle: equipTitle,
     serializeState: serializeState, deserializeState: deserializeState
   };
 });
