@@ -97,6 +97,7 @@ export type MeView = {
   demo: boolean;
   createdAt: string;
   summary: { visitedCount: number; storyCount: number; ownedCount: number; achievementCount: number };
+  questStamps: { questId: string; name: string; art: string; at: string }[];
   preferences: { totalVisits: number; categories: { category: string; count: number }[] };
 };
 

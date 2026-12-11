@@ -605,3 +605,18 @@ body:has(.game-root) {
   image-rendering: pixelated;
   box-shadow: inset 0 -18px 26px #40301c33;
 }
+
+.gq-quest-stamps {
+  margin-bottom: 14px;
+}
+.gq-quest-stamps h3,
+.gq-subhead {
+  font-size: 13px;
+  margin: 0 0 8px;
+  color: #7b5f3f;
+  letter-spacing: 1px;
+}
+.gq-stamp.quest span {
+  background: #fff1c9;
+  border-color: #d9a862;
+}
