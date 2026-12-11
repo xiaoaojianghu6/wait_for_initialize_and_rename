@@ -43,6 +43,50 @@
   };
   const defaultLook = { look: 'ginkgo', tone: 'peach', item: 'book' };
 
+  const questSteps = {
+    starter: [['visit', 'southgate'], ['visit', 'library'], ['visit', 'field']],
+    riddle: [['guess', 'lake'], ['visit', 'lake']],
+    observer: [['visit', 'park'], ['publish', 'park']]
+  };
+  const questIds = Object.freeze(Object.keys(questSteps));
+
+  function getQuest(state, id) {
+    if (!questIds.includes(id)) throw new Error('找不到这个任务');
+    const total = questSteps[id].length;
+    const progress = state.quests[id];
+    if (progress === undefined) return { phase: 'available', step: 0, total };
+    if (progress === 'claimed') return { phase: 'claimed', step: total, total };
+    return { phase: progress === total ? 'ready' : 'active', step: progress, total };
+  }
+
+  function acceptQuest(state, id) {
+    if (getQuest(state, id).phase !== 'available') return false;
+    state.quests[id] = 0;
+    return true;
+  }
+
+  function claimQuest(state, id) {
+    if (getQuest(state, id).phase !== 'ready') return false;
+    state.quests[id] = 'claimed';
+    return true;
+  }
+
+  function advanceQuests(state, event, placeId) {
+    let advanced = false;
+    for (const id of questIds) {
+      const next = questSteps[id][state.quests[id]];
+      if (next && next[0] === event && next[1] === placeId) {
+        state.quests[id] += 1;
+        advanced = true;
+      }
+    }
+    return advanced;
+  }
+
+  function guessQuest(state, placeId) {
+    return advanceQuests(state, 'guess', placeId);
+  }
+
   function setAvatarLook(state, choice) {
     const saved = {};
     for (const [key, options] of Object.entries(avatarOptions)) {
@@ -66,6 +110,7 @@
       owners: {},
       visits: [],
       achievements: [],
+      quests: {},
       equippedTitleId: '',
       avatarLook: { ...defaultLook },
       currentPlaceId: null
@@ -143,6 +188,7 @@
       state.visits.push(visit);
     }
     state.currentPlaceId = placeId;
+    advanceQuests(state, 'visit', placeId);
     return visit;
   }
 
@@ -176,7 +222,9 @@
     var previousOwner = getOwner(state, input.placeId);
     state.stories.push(story);
     var owner = resolveOwner(state, input.placeId);
-    return { story: story, previousOwner: previousOwner, owner: owner, achievement: awardAchievement(state, input.placeId, previousOwner, owner) };
+    var achievement = awardAchievement(state, input.placeId, previousOwner, owner);
+    advanceQuests(state, 'publish', story.placeId);
+    return { story: story, previousOwner: previousOwner, owner: owner, achievement: achievement };
   }
 
   function getSummary(state) {
@@ -295,6 +343,14 @@
       });
       if (badgePlaces.has(saved.equippedTitleId)) restored.equippedTitleId = saved.equippedTitleId;
       setAvatarLook(restored, saved.avatarLook);
+      if (isRecord(saved.quests)) {
+        for (const id of questIds) {
+          const value = saved.quests[id];
+          if (value === 'claimed' || (Number.isInteger(value) && value >= 0 && value <= questSteps[id].length)) {
+            restored.quests[id] = value;
+          }
+        }
+      }
       // Location presence is an active-session fact, never restored from storage.
       restored.currentPlaceId = null;
       return restored;
@@ -308,6 +364,7 @@
     toggleLike: toggleLike, visitPlace: visitPlace, publishStory: publishStory, getSummary: getSummary,
     getProfilePreferences: getProfilePreferences, getEquippedTitle: getEquippedTitle, equipTitle: equipTitle,
     avatarOptions: avatarOptions, setAvatarLook: setAvatarLook,
+    questIds: questIds, getQuest: getQuest, acceptQuest: acceptQuest, claimQuest: claimQuest, guessQuest: guessQuest,
     serializeState: serializeState, deserializeState: deserializeState
   };
 });

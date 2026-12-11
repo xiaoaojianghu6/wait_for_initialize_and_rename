@@ -1,6 +1,8 @@
 (function () {
   'use strict';
   const M = window.CampusModel;
+  const Q = window.CampusQuests;
+  let lastQuest = 'starter';
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
   const app = $('#app');
@@ -80,7 +82,8 @@
   function currentPlace() { return M.getPlace(state, state.currentPlaceId); }
   function updateProgress() {
     const count = new Set(todayVisits().map(v => v.placeId)).size;
-    $('#quest-progress-label').textContent = `到访 ${Math.min(count, 3)} / 3 个地点${count >= 3 ? ' · 今日达成' : ''}`;
+    $('#quest-progress-label').textContent = `今日到访 ${Math.min(count, 3)} / 3 个地点${count >= 3 ? ' · 今日达成' : ''}`;
+    $('#quest-tracker').textContent = Q.trackerText(state, Q.tracked(state, lastQuest));
     $('#quest-progress-fill').style.width = `${Math.min(count / 3, 1) * 100}%`;
     const p = currentPlace();
     const marker = $('#location-marker');
@@ -95,6 +98,8 @@
       const stories = top && ['library', 'museum', 'park', 'field', 'lake', 'wutong'].includes(place.id) ? `<div class="story-anchor" style="left:${place.x * W}px;top:${place.y * H}px"><div class="story-bubble"><span class="bubble-avatar">${avatar(top.authorId)}</span><div><button class="bubble-main" data-place="${place.id}" data-story="${escape(top.id)}" aria-label="查看${escape(top.title)}"><span class="bubble-title">${escape(top.title)}</span><span class="bubble-author">@${escape(top.author)}</span></button><div class="bubble-bottom"><button class="bubble-main" data-place="${place.id}" data-story="${escape(top.id)}" aria-label="打开${escape(place.name)}的故事"><span class="bubble-photo" style="${mapBackground(place, 600)};display:block"></span></button><button class="bubble-like ${state.likedStoryIds.includes(top.id) ? 'liked' : ''}" data-like="${escape(top.id)}" aria-label="给${escape(top.author)}的故事点赞" aria-pressed="${state.likedStoryIds.includes(top.id)}">${icon('heart')}<span>${top.likes}</span></button></div></div></div></div>` : '';
       return `<div class="pin-anchor" style="left:${place.x * W}px;top:${place.y * H}px"><button class="place-pin ${owner ? '' : 'empty'}" data-place="${place.id}" aria-label="探索${escape(place.name)}${owner ? `，占领者${escape(owner.author)}` : '，待占领'}">${pinSvg(!!owner, mine)}${owner ? `<span class="flag-avatar">${mine ? '★' : '♟'}</span>` : ''}</button><span class="pin-label">${escape(place.name)}</span></div>${stories}`;
     }).join('');
+    const destination = Q.targetOf(state, Q.tracked(state, lastQuest));
+    if (destination) $('#map-pins [data-place="' + destination + '"]')?.closest('.pin-anchor')?.classList.add('quest-destination');
     updateProgress();
   }
   function cameraMetrics() {
@@ -165,7 +170,7 @@
     const stories = M.getStories(state, place.id);
     const arrived = state.currentPlaceId === place.id;
     const ownerMarkup = owner ? `<div class="owner-banner"><span class="owner-avatar">${avatar(owner.authorId)}</span><div class="owner-info"><small>♛ 当前占领者</small><strong>@${escape(owner.author)}</strong><span class="heart-inline">♥ ${owner.likes}</span></div><span class="pennant">${escape(place.achievement)}</span></div>` : '<div class="empty-owner">这片校园还没有占领者。留下故事，获得第一个赞，就有机会插上你的旗帜。</div>';
-    sheet.innerHTML = `<div class="sheet-hero"><div class="sheet-hero-img" style="${mapBackground(place, 1100)}"></div><button class="icon-btn sheet-close" data-close-place aria-label="关闭地点详情">${icon('close')}</button><span class="sheet-category">${badgeEmoji[place.id]} ${escape(place.category)}地点</span></div><div class="sheet-scroll"><div class="place-heading"><div><h1 id="place-title">${escape(place.name)}</h1><p>${icon('pin')}${arrived ? '体验定位 · 已到达' : '华科主校区 · 等你来探索'}</p></div><button class="mini-button" data-route="${place.id}">${icon('direction')}去这里</button></div><p class="place-description">${escape(place.description)}</p>${ownerMarkup}<div class="story-section-title"><span>这里发生的故事</span><small>${stories.length} 条 · 按获赞排序</small></div>${stories.map(story => renderStory(story, place, owner)).join('') || '<div class="empty-state"><div class="empty-icon">✦</div><h3>故事，从你开始</h3><p>到达这里，留下第一个校园瞬间。</p></div>'}</div><footer class="sheet-footer"><button class="primary-button" data-compose="${place.id}">${icon('crown')}${arrived ? '发布故事，挑战占领' : '我也来挑战'}</button></footer>`;
+    sheet.innerHTML = `<div class="sheet-hero"><div class="sheet-hero-img" style="${mapBackground(place, 1100)}"></div><button class="icon-btn sheet-close" data-close-place aria-label="关闭地点详情">${icon('close')}</button><span class="sheet-category">${badgeEmoji[place.id]} ${escape(place.category)}地点</span></div><div class="sheet-scroll"><div class="place-heading"><div><h1 id="place-title">${escape(place.name)}</h1><p>${icon('pin')}${arrived ? '体验定位 · 已到达' : '华科主校区 · 等你来探索'}</p></div><button class="mini-button" data-route="${place.id}">${icon('direction')}去这里</button></div><p class="place-description">${escape(place.description)}</p>${Q.atPlace(state, place.id)}${ownerMarkup}<div class="story-section-title"><span>这里发生的故事</span><small>${stories.length} 条 · 按获赞排序</small></div>${stories.map(story => renderStory(story, place, owner)).join('') || '<div class="empty-state"><div class="empty-icon">✦</div><h3>故事，从你开始</h3><p>到达这里，留下第一个校园瞬间。</p></div>'}</div><footer class="sheet-footer"><button class="primary-button" data-compose="${place.id}">${icon('crown')}${arrived ? '发布故事，挑战占领' : '我也来挑战'}</button></footer>`;
     if (keepScroll) $('.sheet-scroll', sheet).scrollTop = scroll;
   }
   function openPlace(id, refocus = true, storyId = null) {
@@ -252,6 +257,7 @@
   }
   function confirmArrival(placeId) {
     try {
+      const previous = M.questIds.map(id => M.getQuest(state, id).step);
       M.visitPlace(state, placeId, activeRoute?.placeId === placeId ? 'navigation-demo' : 'demo');
       const place = M.getPlace(state, placeId);
       activeRoute = null;
@@ -261,7 +267,9 @@
       if (selectedPlaceId) renderPlace(true);
       if (arrivalReturnToComposer && draft) { arrivalReturnToComposer = false; renderComposer(); }
       else { closeModal(true); openPlace(placeId); }
-      toast(`已记录到访：${place.name}。现在可以留下故事了！`, 'success');
+      const advanced = M.questIds.find((id, i) => M.getQuest(state, id).step > previous[i]);
+      const next = advanced && Q.trackerText(state, advanced);
+      toast(next || `已记录到访：${place.name}。现在可以留下故事了！`, 'success');
     } catch (err) { toast(err.message); }
   }
   async function readUpload(file) {
@@ -294,7 +302,8 @@
       closeModal(true);
       renderPins();
       openPlace(id, true, result.story.id);
-      toast(stored ? '故事发布成功！你的校园瞬间已留在地图上。' : '故事已发布，但当前浏览器未能保存，请保留本页。', 'success');
+      const rewardReady = id === 'park' && M.getQuest(state, 'observer').phase === 'ready';
+      toast(stored ? (rewardReady ? '手记已发布，回委托板领取林下手记章！' : '故事发布成功！你的校园瞬间已留在地图上。') : '故事已发布，但当前浏览器未能保存，请保留本页。', 'success');
     } catch (err) { $('#compose-error').textContent = err.message; }
   }
   function startRoute(placeId) {
@@ -332,6 +341,15 @@
     window.openCampusJournal({
       state, header: modalHeader('我的探索手账'), avatar: avatar('me'), escape, showModal, persist
     });
+  }
+  function openQuests(id) {
+    hideSearch();
+    Q.open({
+      state, header: modalHeader('校园委托板'), showModal,
+      changed(key) { lastQuest = key; persist(); renderPins(); if (selectedPlaceId) renderPlace(true); },
+      go(place, key) { lastQuest = key; renderPins(); closeModal(true); openPlace(place); },
+      compose(place, key) { lastQuest = key; renderPins(); closeModal(true); openComposer(place); }
+    }, id || Q.tracked(state, lastQuest) || lastQuest);
   }
   function returnToPortrait() {
     openProfile();
@@ -392,7 +410,9 @@
     const q = query.trim().toLocaleLowerCase();
     const matches = state.places.filter(p => !q || `${p.name}${p.category}${p.description}${M.getStories(state, p.id).map(s => s.title + s.body).join('')}`.toLocaleLowerCase().includes(q));
     const target = $('#search-results');
-    target.innerHTML = matches.length ? matches.slice(0, q ? 8 : 4).map(p => `<button class="search-result" data-search-place="${p.id}">${icon('pin')}<span><strong>${escape(p.name)}</strong><small>${escape(p.category)} · ${M.getStories(state, p.id).length} 条校园故事</small></span></button>`).join('') : '<div class="search-empty">还没找到这个地点。试试“图书馆”“晚风”或“操场”。</div>';
+    const places = matches.slice(0, q ? 8 : 4).map(p => `<button class="search-result" data-search-place="${p.id}">${icon('pin')}<span><strong>${escape(p.name)}</strong><small>${escape(p.category)} · ${M.getStories(state, p.id).length} 条校园故事</small></span></button>`).join('');
+    const quests = Q.search(q).map(id => `<button class="search-result" data-search-quest="${id}">${window.campusStamp(Q.entries[id].art)}<span><strong>${Q.entries[id].name}</strong><small>校园委托 · ${Q.entries[id].kind}</small></span></button>`).join('');
+    target.innerHTML = (places + quests) || '<div class="search-empty">没找到结果。试试“图书馆”“谜邮”或“采风”。</div>';
     target.hidden = false;
     $('#campus-search').setAttribute('aria-expanded', 'true');
   }
@@ -413,6 +433,8 @@
     if (button.dataset.arrive) { openArrival(button.dataset.arrive, button.dataset.returnCompose === 'true'); return; }
     if (button.dataset.confirmArrival) { confirmArrival(button.dataset.confirmArrival); return; }
     if (button.dataset.searchPlace) { const id = button.dataset.searchPlace; $('#campus-search').value = ''; openPlace(id); return; }
+    if (button.dataset.searchQuest) { $('#campus-search').value = ''; openQuests(button.dataset.searchQuest); return; }
+    if (button.dataset.viewQuest) { openQuests(button.dataset.viewQuest); return; }
     if (button.dataset.timelinePlace) { closeModal(true); openPlace(button.dataset.timelinePlace); return; }
     if (button.dataset.profileStory) { const id = button.dataset.placeId; closeModal(true); openPlace(id, true, button.dataset.profileStory); return; }
     if (button.hasAttribute('data-start-library')) { closeModal(true); openPlace('library'); return; }
@@ -432,7 +454,9 @@
       case 'brand-home': if (modalKind) closeModal(true); closePlace(false); fitMap(); break;
       case 'preview-info': openInfo(); break;
       case 'quest-library': openPlace('library'); break;
-      case 'dismiss-quest': $('#quest-card').hidden = true; break;
+      case 'open-quests': openQuests(); break;
+      case 'dismiss-quest': $('#quest-card').hidden = true; $('#quest-bookmark').hidden = false; $('#quest-bookmark').focus({ preventScroll:true }); break;
+      case 'quest-bookmark': $('#quest-bookmark').hidden = true; $('#quest-card').hidden = false; $('#open-quests').focus({ preventScroll:true }); break;
       case 'locate-me': if (currentPlace()) { focusPlace(currentPlace()); toast(`体验到访位置：${currentPlace().name}`); } else openArrival(selectedPlaceId || 'library'); break;
       case 'discover-stories': { const p = M.getPlace(state, selectedPlaceId || 'library'); centerAt(p.x, p.y, cam.cover * 1.7, viewport.clientWidth * .5, viewport.clientHeight * .48); break; }
       case 'floating-publish': openComposer(); break;
@@ -452,7 +476,7 @@
   });
   app.addEventListener('submit', event => { if (event.target.id === 'compose-form') submitStory(event); });
   $('#campus-search').addEventListener('focus', event => searchPlaces(event.target.value));
-  $('#campus-search').addEventListener('keydown', event => { if (event.key === 'Enter') { const first = $('[data-search-place]'); if (first) { event.preventDefault(); first.click(); } } if (event.key === 'ArrowDown') { event.preventDefault(); $('[data-search-place]')?.focus(); } });
+  $('#campus-search').addEventListener('keydown', event => { const first = $('#search-results button'); if (event.key === 'Enter' && first && !$('#search-results').hidden) { event.preventDefault(); first.click(); } if (event.key === 'ArrowDown' && first && !$('#search-results').hidden) { event.preventDefault(); first.focus(); } });
   document.addEventListener('click', event => { if (!event.target.closest('.search-dock')) hideSearch(); });
   $('#sheet-backdrop').addEventListener('click', () => closePlace());
   $('#modal-layer').addEventListener('click', event => { if (event.target === $('#modal-layer')) closeModal(); });
