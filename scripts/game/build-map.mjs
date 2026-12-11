@@ -271,12 +271,25 @@ const nearBuilding = (x, y) => {
   return false;
 };
 let treeCount = 0;
+const PROP_KINDS = ["camphor", "ginkgo", "pine"];
+const propSpots = [];
 const drawTree = (x, y, rad, pal) => {
+  treeCount++;
+  // 给前端的高倍细节层留一些落点：每 47 棵挑一棵，种类按树冠色板和噪声定
+  if (treeCount % 47 === 0) {
+    const pick = hash2(Math.round(x), Math.round(y), 131);
+    const kind = pick > 0.9 ? "plane" : PROP_KINDS[Math.min(2, Math.round(pick * 2))];
+    propSpots.push({
+      kind,
+      x: Math.round((x / SS) * 10) / 10,
+      y: Math.round((y / SS) * 10) / 10,
+      s: Math.round((0.8 + pick * 0.45) * 100) / 100,
+    });
+  }
   R.fillEllipse(x + rad * 0.4, y + rad * 0.55, rad * 1.05, rad * 0.7, C.shade, 0.2);
   R.fillCircle(x, y, rad, pal.dark);
   R.fillCircle(x - rad * 0.16, y - rad * 0.2, rad * 0.76, pal.mid);
   R.fillCircle(x - rad * 0.34, y - rad * 0.4, rad * 0.38, pal.light);
-  treeCount++;
 };
 const treeOk = (x, y) => !waterMask.at(x, y) && !roadMask.at(x, y) && !nearBuilding(x, y);
 
@@ -996,6 +1009,9 @@ svg.push(`</svg>`);
 fs.writeFileSync(path.join(OUT_MAP, "buildings.svg"), svg.join("\n"));
 
 fs.writeFileSync(path.join(OUT_DATA, "places.json"), JSON.stringify({ places }, null, 1));
+// 高倍细节层：树/道具的落点，前端按缩放级别叠加生成的精灵
+fs.writeFileSync(path.join(OUT_DATA, "props.json"), JSON.stringify({ props: propSpots }));
+console.log(`细节层落点 ${propSpots.length} 个`);
 fs.writeFileSync(
   path.join(OUT_DATA, "map-meta.json"),
   JSON.stringify(

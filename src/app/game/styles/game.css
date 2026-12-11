@@ -234,3 +234,320 @@ body:has(.game-root) {
   .quest-card { top: 96px; left: 12px; width: 208px; padding: 10px 12px; }
   .gq-stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- 校园情报：顶部小条 ---------- */
+.intel-strip {
+  position: absolute;
+  top: 114px;
+  left: 24px;
+  z-index: 19;
+  display: flex;
+  gap: 8px;
+}
+.intel-chip {
+  border: 2px solid var(--brown);
+  border-radius: 8px;
+  background: var(--paper, #fff9ec);
+  color: var(--ink, #403024);
+  padding: 5px 9px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: 0 2px 0 rgba(123, 83, 58, 0.55);
+  cursor: pointer;
+}
+.intel-chip b {
+  color: var(--coral-dark, #bc4c54);
+  margin-right: 2px;
+}
+.intel-chip:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(123, 83, 58, 0.55);
+}
+
+/* ---------- 情报面板 ---------- */
+.intel-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+.intel-tab {
+  flex: 1;
+  border: 2px solid var(--line, #d5bb91);
+  border-radius: 8px;
+  background: #fffdf4;
+  color: var(--muted, #806f5a);
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+.intel-tab b {
+  color: var(--coral-dark, #bc4c54);
+}
+.intel-tab.on {
+  border-color: var(--brown);
+  background: #ffeec9;
+  color: var(--ink, #403024);
+}
+.intel-list {
+  display: grid;
+  gap: 8px;
+  max-height: min(56vh, 460px);
+  overflow: auto;
+}
+.intel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px dashed var(--line, #d5bb91);
+  padding-bottom: 7px;
+}
+.intel-row strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink, #403024);
+}
+.intel-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted, #806f5a);
+  line-height: 1.5;
+}
+
+/* ---------- 小队与同行 ---------- */
+.people {
+  margin-top: 14px;
+  border-top: 2px dashed var(--line, #d5bb91);
+  padding-top: 10px;
+}
+.people h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted, #806f5a);
+  letter-spacing: 0.08em;
+}
+.people-squads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.gq-tag.squad {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.gq-tag.squad small {
+  opacity: 0.75;
+}
+.people-list {
+  display: grid;
+  gap: 8px;
+}
+.people-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.people-row strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink, #403024);
+}
+.people-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #806f5a);
+}
+.people-avatar {
+  width: 34px;
+  height: 40px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: none;
+}
+.people-avatar svg {
+  width: 30px;
+  height: 38px;
+}
+
+/* ---------- 档案里的头像编辑 ---------- */
+.avatar-editor {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.avatar-editor .gq-field {
+  margin: 0;
+}
+.avatar-editor select {
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
+  border: 2px solid var(--line, #d5bb91);
+  border-radius: 8px;
+  background: #fffdf4;
+  color: var(--ink, #403024);
+}
+.avatar-editor > .gq-action {
+  grid-column: 1 / -1;
+}
+.place-intel {
+  margin-top: 4px;
+}
+
+@media (max-width: 720px) {
+  .intel-strip {
+    top: 104px;
+    left: 12px;
+    gap: 6px;
+  }
+  .intel-chip {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .avatar-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 队友的 gear-keys 图标 ---------- */
+.bottom-nav .nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.bottom-nav .nav-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bottom-nav .nav-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.bottom-nav .nav-text {
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* ---------- 高倍细节层：生成的树与道具 ---------- */
+.props-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.props-layer .prop {
+  position: absolute;
+  transform: translate(-50%, -86%);
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  will-change: opacity;
+}
+.props-layer.on .prop {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .props-layer .prop {
+    transition: none;
+  }
+}
+
+/* ---------- 搜索（复用队友 mission-scenery 的纸面质感） ---------- */
+.search-dock {
+  position: absolute;
+  left: 24px;
+  bottom: 118px;
+  z-index: 19;
+  width: 246px;
+  display: grid;
+  gap: 8px;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  color: var(--muted, #806f5a);
+}
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink, #403024);
+  outline: none;
+}
+.search-box input::placeholder {
+  color: var(--muted, #806f5a);
+  opacity: 0.75;
+}
+.search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--muted, #806f5a);
+  cursor: pointer;
+  font: inherit;
+  padding: 0 2px;
+}
+.search-results {
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+  max-height: 260px;
+  overflow: auto;
+}
+.search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 6px 7px;
+  border-radius: 7px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink, #403024);
+  cursor: pointer;
+}
+.search-result:hover,
+.search-result:focus-visible {
+  background: #ffefc9;
+  outline: none;
+}
+.search-result strong {
+  display: block;
+  font-size: 12.5px;
+}
+.search-result small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--muted, #806f5a);
+}
+.search-empty {
+  margin: 4px 6px 8px;
+  font-size: 11.5px;
+  color: var(--muted, #806f5a);
+}
+@media (max-width: 720px) {
+  .search-dock {
+    display: none;
+  }
+}

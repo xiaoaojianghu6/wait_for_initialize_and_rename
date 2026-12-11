@@ -105,12 +105,72 @@ export type SquadView = {
   members: { id: string; name: string; look: string; tone: string; item: string }[];
 };
 
+export type LessonView = {
+  course: string;
+  startPeriod: number;
+  endPeriod: number;
+  startTime: string | null;
+  endTime: string | null;
+  teacher: string | null;
+  location: string | null;
+  placeId: string | null;
+  placeName: string | null;
+};
+
+export type MatchView = {
+  id: number;
+  title: string;
+  location: string;
+  placeId: string | null;
+  placeName: string | null;
+  start: string;
+  end: string;
+  slots: number;
+  level: [number, number];
+  organiser: string;
+  joined: number;
+};
+
+export type HotView = {
+  id: string;
+  title: string;
+  excerpt: string;
+  likes: number;
+  comments: number;
+  publishedAt: string;
+  placeId: string | null;
+  placeName: string | null;
+};
+
+export type BingyanView = {
+  hasKey: boolean;
+  me: { nickname: string; avatar: string | null; major: string | null; campus: string | null } | null;
+  today: string;
+  day: { date: string; weekday: number; week: number; inTerm: boolean } | null;
+  lessons: LessonView[];
+  matches: MatchView[];
+  posts: HotView[];
+  degraded: { schedule: boolean; badminton: boolean; hot: boolean };
+};
+
+export type PeopleView = {
+  id: string;
+  name: string;
+  look: string;
+  tone: string;
+  item: string;
+  squadName: string | null;
+  shared: number;
+  sharedPlaces: string[];
+};
+
 export type Bootstrap = {
   places: PlaceView[];
   meta: { width: number; height: number; metersPerPixel: number; origin: { lng: number; lat: number }; kx: number; ky: number };
   me: MeView;
   quests: QuestView[];
   squads: SquadView[];
+  people: PeopleView[];
   storiesByPlace: Record<string, { count: number; mine: StoryView[]; ownerId: string | null; ownerName: string | null; ownerLikes: number }>;
   mail: { total: number; byPlace: Record<string, number> };
 };
@@ -121,6 +181,18 @@ export type PlaceDetail = {
   owner: { storyId: string; authorId: string; author: string; title: string; likes: number } | null;
   visit: { placeId: string; at: string; day: string; kind: string } | null;
   achievement: { placeId: string; placeName: string; title: string; art: string; at: string } | null;
+};
+
+export type AvatarOptionsView = {
+  look: Record<string, string>;
+  tone: Record<string, string>;
+  item: Record<string, string>;
+};
+
+export type SessionView = {
+  player: MeView;
+  players: (MeView & { demo?: boolean })[];
+  avatarOptions: AvatarOptionsView;
 };
 
 export const api = {
@@ -136,4 +208,6 @@ export const api = {
       body: JSON.stringify(placeId ? { placeId } : {}),
     }),
   me: (patch: Record<string, unknown>) => request<MeView>("/api/game/me", { method: "PATCH", body: JSON.stringify(patch) }),
+  bingyan: () => request<BingyanView>("/api/game/bingyan"),
+  session: () => request<SessionView>("/api/game/session"),
 };

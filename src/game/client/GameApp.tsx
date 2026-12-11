@@ -3,10 +3,34 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import GameMap from "./map/GameMap";
 import { avatarSvg, stampSvg, useVendorScripts } from "./vendor";
-import { api, type Bootstrap, type PlaceDetail, type PlaceView, type QuestView, type StoryView } from "./api";
+import {
+  api,
+  type AvatarOptionsView,
+  type BingyanView,
+  type Bootstrap,
+  type PlaceDetail,
+  type PlaceView,
+  type QuestView,
+  type StoryView,
+} from "./api";
 import type { Place, PlaceCategory } from "./types";
+import { IntelPanel, PeoplePanel } from "./panels";
 
 type Tab = "explore" | "footprints" | "publish" | "profile";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  landmark: "地标",
+  college: "学院",
+  teaching: "教学楼",
+  dorm: "宿舍",
+  canteen: "食堂",
+  sports: "运动场",
+  public: "公共设施",
+  staff: "教工",
+  other: "校园一角",
+};
+
+const categoryLabel = (category: string): string => CATEGORY_LABELS[category] ?? "校园一角";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "explore", label: "探索" },
@@ -35,6 +59,10 @@ function toPlace(p: PlaceView): Place {
 
 export default function GameApp() {
   const vendor = useVendorScripts();
+
+  useEffect(() => {
+    if (vendor) window.installCampusKeys?.();
+  }, [vendor]);
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("explore");
@@ -47,7 +75,10 @@ export default function GameApp() {
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"none" | "quest" | "footprints" | "profile">("none");
+  const [panel, setPanel] = useState<"none" | "quest" | "footprints" | "profile" | "intel">("none");
+  const [intel, setIntel] = useState<BingyanView | null>(null);
+  const [avatarOptions, setAvatarOptions] = useState<AvatarOptionsView | null>(null);
+  const [query, setQuery] = useState("");
 
   const say = useCallback((message: string) => {
     setToast(message);
@@ -67,7 +98,14 @@ export default function GameApp() {
 
   useEffect(() => {
     void refresh();
+    void api.bingyan().then(setIntel).catch(() => setIntel(null));
   }, [refresh]);
+
+  useEffect(() => {
+    if (panel === "profile" && !avatarOptions) {
+      void api.session().then((data) => setAvatarOptions(data.avatarOptions)).catch(() => undefined);
+    }
+  }, [panel, avatarOptions]);
 
   const places = useMemo(() => (boot ? boot.places.map(toPlace) : []), [boot]);
   const selected = useMemo(() => boot?.places.find((p) => p.id === selectedId) ?? null, [boot, selectedId]);
@@ -88,6 +126,12 @@ export default function GameApp() {
     },
     [loadDetail],
   );
+
+  const matches = useMemo(() => {
+    const needle = query.trim();
+    if (!needle) return [];
+    return places.filter((place) => place.name.includes(needle) || place.blurb.includes(needle)).slice(0, 8);
+  }, [places, query]);
 
   const daily = boot?.quests.find((q) => q.phase === "active" || q.phase === "ready") ?? boot?.quests[0] ?? null;
   const questIds = useMemo(() => (daily ? daily.steps.filter((s) => !s.done && s.placeId).map((s) => s.placeId as string) : []), [daily]);
@@ -114,6 +158,20 @@ export default function GameApp() {
       say(`到访记下了：${selected.name}`);
     } catch (error) {
       say(error instanceof Error ? error.message : "到访失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function doMe(patch: Record<string, unknown>) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api.me(patch);
+      await refresh();
+      say("档案更新了");
+    } catch (error) {
+      say(error instanceof Error ? error.message : "更新失败");
     } finally {
       setBusy(false);
     }
@@ -208,16 +266,61 @@ export default function GameApp() {
         </div>
       </header>
 
+      <div className="intel-strip" aria-label="校园情报">
+        <button type="button" className="intel-chip" onClick={() => setPanel("intel")}>
+          <b>{intel?.lessons.length ?? 0}</b> 节课
+        </button>
+        <button type="button" className="intel-chip" onClick={() => setPanel("intel")}>
+          <b>{intel?.matches.length ?? 0}</b> 场球
+        </button>
+        <button type="button" className="intel-chip" onClick={() => setPanel("intel")}>
+          <b>{intel?.posts.length ?? 0}</b> 条新鲜事
+        </button>
+      </div>
+
       <GameMap
         meta={boot.meta}
         places={places}
         selectedId={selectedId}
         onSelect={openPlace}
-        questIds={questIds}
+        questIds={[...questIds, ...(intel?.lessons ?? []).map((lesson) => lesson.placeId).filter((id): id is string => Boolean(id))]}
         owners={owners}
         meId={boot.me.id}
         focus={focus}
       />
+
+      <section className="search-dock" aria-label="查找地点">
+        <div className="search-box pixel-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4">
+            <circle cx="10.5" cy="10.5" r="6" />
+            <path d="M15 15l5 5" />
+          </svg>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="找一栋楼、一个地标"
+            aria-label="搜索地点"
+          />
+          {query ? (
+            <button type="button" className="search-clear" aria-label="清空" onClick={() => setQuery("")}>
+              ✕
+            </button>
+          ) : null}
+        </div>
+        {query.trim() ? (
+          <div className="search-results pixel-panel">
+            {matches.slice(0, 6).map((place) => (
+              <button key={place.id} type="button" className="search-result" onClick={() => openPlace(place)}>
+                <span>
+                  <strong>{place.name}</strong>
+                  <small>{place.blurb || categoryLabel(place.category)}</small>
+                </span>
+              </button>
+            ))}
+            {matches.length === 0 ? <p className="search-empty">没找到这栋楼，换个说法试试。</p> : null}
+          </div>
+        ) : null}
+      </section>
 
       {daily ? (
         <aside className="quest-card pixel-panel" aria-label="今日委托">
@@ -257,6 +360,19 @@ export default function GameApp() {
             {detail?.place.visitCount ? <span className="gq-tag">来过 {detail.place.visitCount} 次</span> : null}
             {detail?.owner ? <span className="gq-tag owner">{detail.owner.author} 守着这里</span> : null}
           </div>
+
+          {(() => {
+            const lessons = (intel?.lessons ?? []).filter((lesson) => lesson.placeId === selected.id);
+            const match = (intel?.matches ?? []).find((item) => item.placeId === selected.id);
+            if (lessons.length === 0 && !match) return null;
+            return (
+              <p className="gq-hint place-intel">
+                {lessons.length ? `今天在这里上课：${lessons.map((lesson) => lesson.course).join("、")}` : ""}
+                {lessons.length && match ? " · " : ""}
+                {match ? `${match.start.slice(11, 16)} 有球局，还差 ${match.slots} 人` : ""}
+              </p>
+            );
+          })()}
 
           <div className="gq-actions">
             <button type="button" className="gq-action primary" disabled={busy} onClick={doVisit}>
@@ -300,7 +416,8 @@ export default function GameApp() {
               if (t.id === "publish") selected && setCompose(true);
             }}
           >
-            {t.label}
+            <span className="nav-icon" data-icon aria-hidden="true" />
+            <span className="nav-text">{t.label}</span>
           </button>
         ))}
       </nav>
@@ -309,7 +426,7 @@ export default function GameApp() {
         <div className="modal-layer" role="dialog" aria-modal="true">
           <div className="modal-card pixel-panel">
             <header className="gq-modal-head">
-              <h2>{panel === "quest" ? "今日委托" : panel === "footprints" ? "我的足迹" : "我的档案"}</h2>
+              <h2>{panel === "quest" ? "今日委托" : panel === "footprints" ? "我的足迹" : panel === "intel" ? "校园情报" : "我的档案"}</h2>
               <button type="button" className="icon-button" aria-label="关闭" onClick={() => setPanel("none")}>
                 ✕
               </button>
@@ -364,6 +481,18 @@ export default function GameApp() {
               </div>
             ) : null}
 
+            {panel === "intel" ? (
+              <IntelPanel
+                data={intel}
+                places={boot.places}
+                onGo={(placeId) => {
+                  setPanel("none");
+                  const place = boot.places.find((item) => item.id === placeId);
+                  if (place) openPlace(toPlace(place));
+                }}
+              />
+            ) : null}
+
             {panel === "profile" ? (
               <div className="gq-profile">
                 <div className="gq-avatar" dangerouslySetInnerHTML={{ __html: avatarSvg({ look: boot.me.look, tone: boot.me.tone, item: boot.me.item } as Parameters<typeof avatarSvg>[0], "idle") }} />
@@ -375,7 +504,57 @@ export default function GameApp() {
                   <div><dt>守着的点</dt><dd>{boot.me.summary.ownedCount}</dd></div>
                   <div><dt>称号</dt><dd>{boot.me.summary.achievementCount}</dd></div>
                 </dl>
-                <p className="gq-hint">{boot.squads.map((s) => s.name).join(" · ") || "还没加入小队"}</p>
+                <div className="avatar-editor">
+                  {avatarOptions ? (
+                    <>
+                      <label className="gq-field">
+                        <span>样子</span>
+                        <select
+                          value={boot.me.look}
+                          disabled={busy}
+                          onChange={(e) => void doMe({ look: e.target.value })}
+                        >
+                          {Object.entries(avatarOptions.look).map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="gq-field">
+                        <span>肤色</span>
+                        <select value={boot.me.tone} disabled={busy} onChange={(e) => void doMe({ tone: e.target.value })}>
+                          {Object.entries(avatarOptions.tone).map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="gq-field">
+                        <span>手里</span>
+                        <select value={boot.me.item} disabled={busy} onChange={(e) => void doMe({ item: e.target.value })}>
+                          {Object.entries(avatarOptions.item).map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </>
+                  ) : null}
+                  {intel?.me ? (
+                    <button
+                      type="button"
+                      className="gq-action"
+                      disabled={busy || boot.me.name === intel.me.nickname}
+                      onClick={() => void doMe({ name: intel.me?.nickname ?? boot.me.name })}
+                    >
+                      {boot.me.name === intel.me.nickname ? `已使用 HUSToday 昵称 ${intel.me.nickname}` : `改用 HUSToday 昵称 ${intel.me.nickname}`}
+                    </button>
+                  ) : null}
+                </div>
+                <PeoplePanel
+                  squads={boot.squads}
+                  people={boot.people}
+                  squadId={boot.me.squadId}
+                  busy={busy}
+                  onJoin={(squadId) => void doMe({ squadId })}
+                />
               </div>
             ) : null}
           </div>

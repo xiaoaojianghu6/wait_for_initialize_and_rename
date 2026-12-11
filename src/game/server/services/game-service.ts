@@ -67,6 +67,7 @@ import {
   getPlayer,
   insertPlayer,
   listDemoPlayers,
+  listPlayers,
   updateCurrentPlace,
   updatePlayerProfile,
   updatePlayerSquad,
@@ -87,7 +88,7 @@ import {
   listStoriesByPlace,
   removeLike,
 } from "../repos/stories";
-import { countVisitsByPlace, insertVisit, listVisits, listVisitsAtPlace } from "../repos/visits";
+import { countVisitsByPlace, insertVisit, listVisits, listVisitsAtPlace, visitedByPlayer } from "../repos/visits";
 import { withTransaction } from "../sqlite";
 
 /* ------------------------------------------------------------------ */
@@ -157,12 +158,24 @@ export type StoriesByPlace = Record<
 
 export type MailView = { letters: Letter[]; byPlace: Record<string, number>; total: number };
 
+export type PeopleView = {
+  id: string;
+  name: string;
+  look: AvatarLook;
+  tone: AvatarTone;
+  item: AvatarItem;
+  squadName: string | null;
+  shared: number;
+  sharedPlaces: string[];
+};
+
 export type Bootstrap = {
   places: PlaceView[];
   meta: Record<string, unknown> | null;
   me: MeView;
   quests: QuestView[];
   squads: { id: string; name: string; motto: string; members: SquadMember[] }[];
+  people: PeopleView[];
   storiesByPlace: StoriesByPlace;
   mail: MailView;
 };
@@ -623,12 +636,40 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
     const byPlace: Record<string, number> = {};
     for (const letter of letters) byPlace[letter.placeId] = (byPlace[letter.placeId] ?? 0) + 1;
 
+    // 同行推荐：和我去过同一个地方最多的人；同小队的加一点权重，但主要还是看足迹重叠
+    const visitedAll = visitedByPlayer(db);
+    const myPlaces = visitedAll.get(playerId) ?? new Set<string>();
+    const squadById = new Map(listSquads(db).map((squad) => [squad.id, squad.name]));
+    const people: PeopleView[] = listPlayers(db)
+      .filter((other) => other.id !== playerId)
+      .map((other) => {
+        const theirs = visitedAll.get(other.id) ?? new Set<string>();
+        const shared = [...theirs].filter((placeId) => myPlaces.has(placeId));
+        return {
+          id: other.id,
+          name: other.name,
+          look: other.look,
+          tone: other.tone,
+          item: other.item,
+          squadName: other.squadId ? (squadById.get(other.squadId) ?? null) : null,
+          shared: shared.length + (other.squadId && other.squadId === player.squadId ? 1 : 0),
+          sharedPlaces: shared
+            .map((placeId) => places.find((place) => place.id === placeId)?.name ?? "")
+            .filter(Boolean)
+            .slice(0, 3),
+        };
+      })
+      .filter((person) => person.shared > 0)
+      .sort((a, b) => b.shared - a.shared)
+      .slice(0, 6);
+
     return {
       places: places.map((place) => placeView(place, visited.has(place.id))),
       meta: readMapMeta(),
       me: meView(player),
       quests: questViews(playerId),
       squads: listSquads(db).map((squad) => ({ ...squad, members: members.get(squad.id) ?? [] })),
+      people,
       storiesByPlace,
       mail: { letters, byPlace, total: letters.length },
     };
