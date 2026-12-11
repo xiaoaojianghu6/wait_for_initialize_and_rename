@@ -1,51 +1,49 @@
 # 本地搭建
 
-## 0. 前提
+## 需要什么
 
-- 已安装 Git（有 Agent 即可；不必为协同去装本地 hook）
-- 你是本仓库 Collaborator（**不要 fork 后再各玩各的**，除非 William 另有安排）
+- Node.js 22 或 24（`node:sqlite` 需要 22.5+，仓库在 24.22 上验证）
+- pnpm 9 / 10
+- 不需要数据库服务、不需要 Docker、不需要地图瓦片服务
 
-## 1. 克隆源仓库
-
-```bash
-git clone https://github.com/xiaoaojianghu6/wait_for_initialize_and_rename.git
-cd wait_for_initialize_and_rename
-```
-
-## 2. 立刻离开 main
-
-clone 后默认在 `main`。**先切到自己的分支再干活：**
+## 跑起来
 
 ```bash
-git checkout -b feat/<你的短名>
+pnpm i
+cp .env.example .env.local   # 可选：填 BINGYAN_API_KEY
+pnpm db:reset                # 建 SQLite、灌地点/故事/小队种子
+pnpm dev --port 3100         # 打开 http://localhost:3100/game
 ```
 
-小改和文档也都只在这个分支上 commit / push，再开 PR。不要在 `main` 上 commit，不要 `git push origin main`。
-
-## 3. 让 Agent 初始化本仓（每人一次，换工具再做一次）
-
-打开本仓后，让你的 Agent 读仓库并初始化约束：
-
-1. 必读：`AGENTS.md` → `law/INFOSEMON.md` → `pheromone/ACTIVE.yaml`。
-2. Cursor / Claude Code / Copilot 通常会自动读到根目录适配器。
-3. 若工具有 `/init`（或同类「初始化仓库」命令），用它指向本仓。
-4. 没有自动读取时：把 `AGENTS.md` 贴进该工具的自定义说明，并强调以 `law/INFOSEMON.md` 为准。
-
-**不要**要求自己或队友跑 `./scripts/install-hooks.sh` 才能开工。脚本仍留在仓里供需要的人选用；入门门槛是 Agent 读法则，不是装 hook。真正拦坏包合进 `main` 的是 GitHub Actions 工作流 `pheromone-check`。
-
-## 4. 日常（永远在自己的分支）
+`pnpm game:map` 会重新生成地图（只有改了 `campus/` 或 `scripts/game/` 才需要）：
 
 ```bash
-git fetch origin
-git merge origin/main          # 或按约定 rebase
-# 确认：git branch 显示 feat/... 而不是 main
-# 读 ACTIVE.yaml 和 leases.yaml → 打开包 → must_verify → 开发
-git add -A && git commit -m "..."
-git push -u origin HEAD        # 推的是当前功能分支
-# 在 GitHub 上开 PR → 等 pheromone-check 绿 → 再合入 main
+pnpm game:map
+# → public/game/assets/map/terrain.png
+# → public/game/assets/map/buildings.svg
+# → public/game/data/places.json
+# → public/game/data/props.json
 ```
 
-## 5. 检查谁在跑
+生产模式：
 
-- **PR 必过**：`.github/workflows/pheromone-check.yml`（仓库里的 `scripts/run-check.sh` 由 CI 调用）。
-- 本地可选跑同一脚本做预览；**不是**加入仓库或交班的门槛。
+```bash
+pnpm build
+pnpm start --port 3100
+```
+
+## 环境变量
+
+| 变量 | 作用 | 不填会怎样 |
+|------|------|-----------|
+| `BINGYAN_API_KEY` | 读冰岩账号、课表、球局、热点 | 冰岩卡片显示「还没配冰岩 key」，其余玩法照常 |
+
+一个 key 只能读一个冰岩账号，演示时绑一个真实账号即可；换身份要换 key。
+
+## 常见问题
+
+- **改完 env 不生效**：重启 `pnpm dev`。
+- **dev 路由 500，日志 `MODULE_NOT_FOUND .next/...`**：dev 和 build 共用 `.next` 被踩了。停 dev、`rm -rf .next`、重启。
+- **课表 404**：先去 Hustoday App 的「设置 → 课表云同步」上传本学期课表。
+- **球局 503**：冰岩上游不可用，界面会如实提示，过一会儿再试。
+- **端口占用**：`pnpm dev --port 3101`。
