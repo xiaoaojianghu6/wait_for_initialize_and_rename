@@ -115,8 +115,24 @@ export default function GameApp() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-    void api.bingyan().then(setIntel).catch(() => setIntel(null));
+    // 先拿到自己的会话（服务端会写 cookie），再读 bootstrap；
+    // 否则第一次渲染读到的是默认演示身份，之后的写入却落在自己的游客身份上，进度会对不上
+    let cancelled = false;
+    void (async () => {
+      try {
+        const session = await api.session();
+        if (!cancelled) setAvatarOptions((current) => current ?? session.avatarOptions);
+      } catch {
+        // 会话创建失败也让页面继续，bootstrap 会回落到演示身份
+      }
+      if (cancelled) return;
+      await refresh();
+      if (cancelled) return;
+      void api.bingyan().then(setIntel).catch(() => setIntel(null));
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [refresh]);
 
   useEffect(() => {
@@ -326,7 +342,7 @@ export default function GameApp() {
           </span>
         </div>
         <div className="header-right">
-          <button type="button" className="icon-button" aria-label="我的足迹" onClick={() => setPanel("profile")}>
+          <button type="button" className="icon-button" aria-label="我的档案" onClick={() => setPanel("profile")}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z" />
@@ -555,7 +571,22 @@ export default function GameApp() {
             ) : null}
 
             {panel === "footprints" ? (
-              <div className="gq-stamp-grid">
+              <>
+                {boot.me.questStamps.length ? (
+                  <section className="gq-quest-stamps" aria-label="委托纪念章">
+                    <h3>委托纪念章</h3>
+                    <div className="gq-stamp-grid">
+                      {boot.me.questStamps.map((stamp) => (
+                        <div key={stamp.questId} className="gq-stamp quest">
+                          <span dangerouslySetInnerHTML={{ __html: stampSvg(stamp.art) }} />
+                          <small>{stamp.name}</small>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+                <h3 className="gq-subhead">去过的地点</h3>
+                <div className="gq-stamp-grid">
                 {boot.places.filter((p) => p.visited).map((p) => (
                   <button key={p.id} type="button" className="gq-stamp" onClick={() => openPlace(toPlace(p))}>
                     <span dangerouslySetInnerHTML={{ __html: stampSvg(p.stampArt) }} />
@@ -563,7 +594,8 @@ export default function GameApp() {
                   </button>
                 ))}
                 {boot.me.summary.visitedCount === 0 ? <p className="gq-empty">还没有盖过章，去校门口走一趟吧。</p> : null}
-              </div>
+                </div>
+              </>
             ) : null}
 
             {panel === "intel" ? (
