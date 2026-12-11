@@ -139,12 +139,14 @@ pnpm seed    # 离线构建校园数据
 pnpm demo    # 起开发服务器（默认 3000）
 ```
 
-更早的产品说明在 [`product/README.md`](product/README.md)，现状与已知问题在 [`docs/STATUS.md`](docs/STATUS.md)。
+游戏版的产品说明与玩法在 [`docs/GAME.md`](docs/GAME.md)；更早的「地利 + 人和」PRD 留作历史记录，
+在 [`product/README.md`](product/README.md)。
 
 ## 文档
 
 - 玩法、数据模型、生成管线细节：[`docs/GAME.md`](docs/GAME.md)
-- 旧版工具的现状与踩坑：[`docs/STATUS.md`](docs/STATUS.md)
+- 当前状态、验证记录与已知限制：[`docs/STATUS.md`](docs/STATUS.md)
+- 演示前的待办：[`docs/TODO.md`](docs/TODO.md)
 - 开发与协同规则：[`AGENTS.md`](AGENTS.md)、[`law/INFOSEMON.md`](law/INFOSEMON.md)
 
 ## 数据来源
