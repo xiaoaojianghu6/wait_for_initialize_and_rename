@@ -84,6 +84,8 @@ SQLite（Node 内置 `node:sqlite`），迁移在 `scripts/db/migrations/0001_in
 | GET | `/api/game/places/[id]` | 地点详情（故事、占领者、到访、成就、委托进度） |
 | GET | `/api/game/route?from=&to=` | 真实步行路线，复用 `src/map/graph/route.ts` 的 `planRoute` |
 | GET | `/api/game/bingyan` | 冰岩账号、今日课表、球局、热点 |
+| GET | `/api/game/weather` | 校园天气（open-meteo，缓存 30 分钟，失败不阻塞页面） |
+| POST | `/api/game/squads` | 建小队（2–20 字，创建者自动入队） |
 | POST | `/api/game/squads` | 建小队（2–20 字），创建者自动入队 |
 
 ## 4. 地图生成管线
