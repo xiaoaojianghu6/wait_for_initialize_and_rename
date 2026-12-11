@@ -146,7 +146,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
   },
   {
     id: "wutong-first",
-    placeName: "梧桐语",
+    placeName: "会饮咖啡厅",
     authorId: "u-tong",
     title: "咖啡旁边写下一个新点子",
     body: "本来只是想歇一会儿，结果和朋友聊出了一个好玩的校园计划。",
@@ -199,14 +199,14 @@ export const SEED_LETTERS: readonly SeedLetter[] = [
   },
   {
     id: "npc-microwave",
-    placeName: "山顶邮局",
+    placeName: "喻家山",
     fromName: "山顶的风",
     title: "海拔最高的一封信",
     body: "爬上来辛苦了。这里的风会把字吹歪，但不会把话吹散。回信请写给你最想见的人。",
   },
   {
     id: "npc-yunyuan",
-    placeName: "韵苑驿站",
+    placeName: "韵苑",
     fromName: "韵苑 27 栋的学姐",
     title: "致还没睡的人",
     body: "十一点半的走廊很安静，只有洗衣机和这封信在响。明天早八，记得吃早饭。",
@@ -220,7 +220,7 @@ export const SEED_LETTERS: readonly SeedLetter[] = [
   },
   {
     id: "npc-east9",
-    placeName: "东九教学楼",
+    placeName: "东九楼",
     fromName: "东九晚自习的人",
     title: "靠窗第三排",
     body: "如果你也坐过这个位置，应该见过操场熄灯的样子。那是我最喜欢的十分钟。",
