@@ -248,6 +248,106 @@ export default function GameApp() {
     }
   }
 
+  /** 把足迹画成一张 720×960 的卡，方便发出去 */
+  async function shareCard() {
+    if (!boot) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 960;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const svgToImage = (svg: string) =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      });
+
+    ctx.fillStyle = "#fff5df";
+    ctx.fillRect(0, 0, 720, 960);
+    ctx.strokeStyle = "#403024";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(20, 20, 680, 920);
+    ctx.fillStyle = "#fa747a";
+    ctx.fillRect(20, 20, 680, 92);
+    ctx.fillStyle = "#fff5df";
+    ctx.font = "bold 40px system-ui, sans-serif";
+    ctx.fillText("华科探索", 52, 82);
+    ctx.font = "22px system-ui, sans-serif";
+    ctx.fillText("把校园走成你的故事", 300, 80);
+
+    try {
+      const avatar = await svgToImage(avatarSvg(boot.me, "idle"));
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(avatar, 60, 156, 168, 200);
+    } catch {
+      // 头像画不出来就跳过，不影响整张卡
+    }
+
+    ctx.fillStyle = "#403024";
+    ctx.font = "bold 38px system-ui, sans-serif";
+    ctx.fillText(boot.me.name, 256, 210);
+    ctx.font = "22px system-ui, sans-serif";
+    ctx.fillStyle = "#806f5a";
+    const squad = boot.squads.find((item) => item.id === boot.me.squadId);
+    ctx.fillText(`${squad ? squad.name : "还没入队"} · ${boot.me.title}`, 256, 248);
+
+    const stats = [
+      ["去过", `${boot.me.summary.visitedCount} 个地方`],
+      ["留下", `${boot.me.summary.storyCount} 条故事`],
+      ["守着", `${boot.me.summary.ownedCount} 个地点`],
+      ["拿到", `${boot.me.summary.achievementCount} 个称号`],
+    ];
+    stats.forEach(([label, value], index) => {
+      const x = 60 + (index % 2) * 320;
+      const y = 320 + Math.floor(index / 2) * 96;
+      ctx.fillStyle = "#fff9ec";
+      ctx.fillRect(x, y, 292, 76);
+      ctx.strokeStyle = "#d5bb91";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, 292, 76);
+      ctx.fillStyle = "#806f5a";
+      ctx.font = "20px system-ui, sans-serif";
+      ctx.fillText(label, x + 18, y + 30);
+      ctx.fillStyle = "#403024";
+      ctx.font = "bold 26px system-ui, sans-serif";
+      ctx.fillText(value, x + 18, y + 62);
+    });
+
+    const stamps = [...boot.me.questStamps.map((item) => item.art), ...boot.places.filter((p) => p.visited).slice(0, 8).map((p) => p.stampArt)];
+    let sx = 60;
+    let sy = 548;
+    for (const art of stamps.slice(0, 8)) {
+      try {
+        const image = await svgToImage(stampSvg(art));
+        ctx.drawImage(image, sx, sy, 76, 76);
+      } catch {
+        // 单枚印章失败不影响整张卡
+      }
+      sx += 84;
+      if (sx > 640) {
+        sx = 60;
+        sy += 88;
+      }
+    }
+
+    ctx.fillStyle = "#403024";
+    ctx.font = "bold 26px system-ui, sans-serif";
+    ctx.fillText("最近走的路", 60, 820);
+    ctx.fillStyle = "#806f5a";
+    ctx.font = "20px system-ui, sans-serif";
+    const recent = boot.places.filter((p) => p.visited).slice(0, 4).map((p) => p.name);
+    ctx.fillText(recent.length ? recent.join(" · ") : "还没开始，从南大门走起", 60, 856);
+    ctx.fillText("华中科技大学 · 真实路网与楼栋", 60, 900);
+
+    const link = document.createElement("a");
+    link.download = "华科探索-足迹卡.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    say("足迹卡已经存到你电脑上了");
+  }
+
   async function doCreateSquad(name: string) {
     if (busy) return;
     setBusy(true);
@@ -455,6 +555,14 @@ export default function GameApp() {
       {selected ? (
         <section className="place-sheet pixel-panel" aria-label={selected.name}>
           <header className="ps-head">
+            {selected.sprite ? (
+              <img
+                className="ps-hero"
+                src={`/game/assets/landmarks/${selected.sprite}.png`}
+                alt=""
+                height={72}
+              />
+            ) : null}
             <div>
               <h2>{selected.name}</h2>
               <p className="ps-blurb">
@@ -599,6 +707,9 @@ export default function GameApp() {
                     </div>
                   </section>
                 ) : null}
+                <button type="button" className="gq-action" onClick={() => void shareCard()}>
+                  生成足迹卡
+                </button>
                 <h3 className="gq-subhead">去过的地点</h3>
                 <div className="gq-stamp-grid">
                 {boot.places.filter((p) => p.visited).map((p) => (
@@ -640,6 +751,21 @@ export default function GameApp() {
                   <div><dt>守着的点</dt><dd>{boot.me.summary.ownedCount}</dd></div>
                   <div><dt>称号</dt><dd>{boot.me.summary.achievementCount}</dd></div>
                 </dl>
+                {boot.me.titleOptions.length > 1 ? (
+                  <label className="gq-field">
+                    <span>佩戴称号</span>
+                    <select
+                      value={boot.me.titlePlaceId}
+                      onChange={(event) => void doMe({ title: event.target.value })}
+                    >
+                      {boot.me.titleOptions.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
                 <div className="avatar-editor">
                   {avatarOptions ? (
                     <>

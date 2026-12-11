@@ -620,3 +620,14 @@ body:has(.game-root) {
   background: #fff1c9;
   border-color: #d9a862;
 }
+
+.ps-head {
+  align-items: flex-start;
+}
+.ps-hero {
+  width: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 0 rgba(123, 83, 58, 0.25));
+  margin-right: 10px;
+  flex: none;
+}
