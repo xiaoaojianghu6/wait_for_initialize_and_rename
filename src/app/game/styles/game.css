@@ -650,3 +650,34 @@ svg[data-zoom="1"] .vg-mini { display: none; }
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
+
+/* 小队今日路线 */
+.people-route { margin: 4px 0 14px; }
+.people-route h4 { display: flex; align-items: baseline; justify-content: space-between; }
+.people-route h4 small { font-weight: 400; color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+.people-route ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.people-route li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.people-route li.on { border-color: var(--teal); background: #eef7f2; }
+.people-route .route-index {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--coral);
+  color: #fff9ec;
+  font-size: 12px;
+  font-weight: 700;
+}
+.people-route li.on .route-index { background: var(--teal); }
+.people-route strong { display: block; font-size: 14px; color: var(--ink); }
+.people-route small { color: var(--muted); font-size: 12px; }

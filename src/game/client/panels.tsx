@@ -7,7 +7,16 @@
  */
 
 import { useState } from "react";
-import type { BingyanView, HotView, LessonView, MatchView, PeopleView, PlaceView, SquadView } from "./api";
+import type {
+  BingyanView,
+  HotView,
+  LessonView,
+  MatchView,
+  PeopleView,
+  PlaceView,
+  SquadActivityView,
+  SquadView,
+} from "./api";
 import { avatarSvg } from "./vendor";
 
 type IntelProps = {
@@ -140,11 +149,13 @@ type PeopleProps = {
   people: PeopleView[];
   squadId: string | null;
   busy: boolean;
+  activity: SquadActivityView | null;
   onJoin: (squadId: string | null) => void;
   onCreate: (name: string) => void;
+  onGo: (placeId: string) => void;
 };
 
-export function PeoplePanel({ squads, people, squadId, busy, onJoin, onCreate }: PeopleProps) {
+export function PeoplePanel({ squads, people, squadId, busy, activity, onJoin, onCreate, onGo }: PeopleProps) {
   const [name, setName] = useState("");
   return (
     <div className="people">
@@ -184,6 +195,35 @@ export function PeoplePanel({ squads, people, squadId, busy, onJoin, onCreate }:
           建队
         </button>
       </form>
+
+      {activity ? (
+        <section className="people-route" aria-label="今日小队路线">
+          <h4>
+            今日小队路线 · {activity.squad.name}
+            <small>
+              {activity.done}/{activity.total}
+            </small>
+          </h4>
+          <ol>
+            {activity.checkpoints.map((checkpoint, index) => (
+              <li key={checkpoint.placeId} className={checkpoint.members.some((m) => m.id === activity.mineId) ? "on" : ""}>
+                <span className="route-index">{index + 1}</span>
+                <div>
+                  <strong>{checkpoint.name}</strong>
+                  <small>
+                    {checkpoint.members.length
+                      ? `${checkpoint.members.map((member) => member.name).join("、")} 今天到过`
+                      : "还没人去，你可以打头阵"}
+                  </small>
+                </div>
+                <button type="button" className="gq-link" onClick={() => onGo(checkpoint.placeId)}>
+                  带我去
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
       <h4>可能同路的人</h4>
       <div className="people-list">

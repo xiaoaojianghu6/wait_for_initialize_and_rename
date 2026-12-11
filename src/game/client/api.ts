@@ -103,6 +103,21 @@ export type MeView = {
   preferences: { totalVisits: number; categories: { category: string; count: number }[] };
 };
 
+export type SquadActivityView = {
+  squad: { id: string; name: string; motto: string };
+  day: string;
+  checkpoints: {
+    placeId: string;
+    name: string;
+    x: number;
+    y: number;
+    members: { id: string; name: string; look: string; tone: string; item: string }[];
+  }[];
+  done: number;
+  total: number;
+  mineId: string;
+};
+
 export type SquadView = {
   id: string;
   name: string;
@@ -170,6 +185,7 @@ export type PeopleView = {
 };
 
 export type Bootstrap = {
+  squadActivity: SquadActivityView | null;
   places: PlaceView[];
   meta: { width: number; height: number; metersPerPixel: number; origin: { lng: number; lat: number }; kx: number; ky: number };
   me: MeView;

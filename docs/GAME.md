@@ -156,6 +156,12 @@ public/game/data/props.json            细节精灵落点（树、长椅、车�
 - 到访接口先取当天天气再落库（`server/weather.ts`，30 分钟缓存），`special_stamps` 表按 (player, day, kind) 去重。
 - `GAME_WEATHER_CODE` 环境变量可以固定天气，用于本地联调和演示。
 
+### 5.7 小队定向越野
+
+- `domain/squad-activity.ts` 的 `pickCheckpoints(places, seed, count, minGap)`：用 FNV-1a 把「小队 + 日期 + 地点」哈希成稳定排序，取 3 个 tier<=2、两两间距 140px 以上的点；间距凑不够时放宽补位，tier3 永不入选。
+- 服务端在 bootstrap 里算 `squadActivity`：同队同一天同一条路线，进度按「今天队内谁到过这个点」实时统计，不存路线。
+- 前端在档案页的小队区展示「今日小队路线」，每个点显示今天到过的队友，按钮直接发起真实步行导航。
+
 ## 6. 测试与验证
 
 - 规则层：`pnpm test`（`node:test`），覆盖到访去重、点赞重算占领者、委托状态机、头像参数、手账统计。

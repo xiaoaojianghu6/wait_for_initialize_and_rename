@@ -63,3 +63,18 @@ export function visitedByPlayer(db: DatabaseSync): Map<string, Set<string>> {
   }
   return out;
 }
+
+/** 某一天所有人的到访（小队路线算进度用） */
+export function visitsOnDay(db: DatabaseSync, day: string): Map<string, Set<string>> {
+  const rows = queryAll(db, "SELECT player_id, place_id FROM visits WHERE day = ?", day) as Array<{
+    player_id: string;
+    place_id: string;
+  }>;
+  const grouped = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const set = grouped.get(row.player_id) ?? new Set<string>();
+    set.add(row.place_id);
+    grouped.set(row.player_id, set);
+  }
+  return grouped;
+}

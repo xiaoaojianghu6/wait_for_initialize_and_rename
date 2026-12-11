@@ -866,8 +866,16 @@ export default function GameApp() {
                   people={boot.people}
                   squadId={boot.me.squadId}
                   busy={busy}
+                  activity={boot.squadActivity}
                   onJoin={(squadId) => void doMe({ squadId })}
                   onCreate={(name) => void doCreateSquad(name)}
+                  onGo={(placeId) => {
+                    const place = boot.places.find((item) => item.id === placeId);
+                    if (!place) return;
+                    setPanel("none");
+                    setSelectedId(placeId);
+                    navigateTo(toPlace(place));
+                  }}
                 />
               </div>
             ) : null}
