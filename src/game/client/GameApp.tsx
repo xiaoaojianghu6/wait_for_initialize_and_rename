@@ -408,6 +408,14 @@ export default function GameApp() {
     if (!daily || !action) return;
     setBusy(true);
     try {
+      // visit / publish 是「去这里」的提示：委托还没接才要 accept，已经接了就直接带路
+      if ((action.action === "visit" || action.action === "publish") && daily.phase !== "available") {
+        if (action.placeId) {
+          setFocus({ id: action.placeId, seq: Date.now() });
+          setPanel("none");
+        }
+        return;
+      }
       const kind = action.action === "visit" || action.action === "publish" ? "accept" : action.action;
       if (kind === "accept") {
         await api.quest(daily.id, "accept");
