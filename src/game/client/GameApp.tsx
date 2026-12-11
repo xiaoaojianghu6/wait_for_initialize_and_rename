@@ -79,6 +79,13 @@ export default function GameApp() {
   const [intel, setIntel] = useState<BingyanView | null>(null);
   const [avatarOptions, setAvatarOptions] = useState<AvatarOptionsView | null>(null);
   const [query, setQuery] = useState("");
+  const [routeView, setRouteView] = useState<{
+    coords: [number, number][];
+    meters: number;
+    minutes: number;
+    toId: string;
+    fromName: string;
+  } | null>(null);
 
   const say = useCallback((message: string) => {
     setToast(message);
@@ -122,9 +129,35 @@ export default function GameApp() {
     (place: Place) => {
       setSelectedId(place.id);
       setDetail(null);
+      setRouteView((prev) => (prev && prev.toId !== place.id ? null : prev));
       void loadDetail(place.id);
     },
     [loadDetail],
+  );
+
+  const navigateTo = useCallback(
+    async (place: Place) => {
+      openPlace(place);
+      if (!boot) return;
+      const fromId = boot.me.currentPlaceId ?? "south-gate";
+      if (fromId === place.id) {
+        setRouteView(null);
+        return;
+      }
+      try {
+        const result = await api.route(fromId, place.id);
+        const { origin, kx, ky } = boot.meta;
+        const coords = result.coords
+          .map(([lng, lat]) => [(lng - origin.lng) * kx, (origin.lat - lat) * ky] as [number, number]);
+        const fromName = boot.places.find((item) => item.id === fromId)?.name ?? "你所在的位置";
+        setRouteView({ coords, meters: result.meters, minutes: result.minutes, toId: place.id, fromName });
+        setFocus({ id: place.id, seq: Date.now() });
+      } catch (error) {
+        setRouteView(null);
+        say(error instanceof Error ? error.message : "路线暂时算不出来");
+      }
+    },
+    [boot, openPlace, say],
   );
 
   const matches = useMemo(() => {
@@ -283,11 +316,24 @@ export default function GameApp() {
         places={places}
         selectedId={selectedId}
         onSelect={openPlace}
+        route={routeView?.coords ?? null}
         questIds={[...questIds, ...(intel?.lessons ?? []).map((lesson) => lesson.placeId).filter((id): id is string => Boolean(id))]}
         owners={owners}
         meId={boot.me.id}
         focus={focus}
       />
+
+      {routeView ? (
+        <div className="route-banner pixel-panel" role="status">
+          <span className="route-line-icon" aria-hidden="true" />
+          <span>
+            从{routeView.fromName}出发 · 步行 {routeView.meters} 米 · 约 {routeView.minutes} 分钟
+          </span>
+          <button type="button" className="icon-button" aria-label="清除路线" onClick={() => setRouteView(null)}>
+            ✕
+          </button>
+        </div>
+      ) : null}
 
       <section className="search-dock" aria-label="查找地点">
         <div className="search-box pixel-panel">
@@ -377,6 +423,9 @@ export default function GameApp() {
           <div className="gq-actions">
             <button type="button" className="gq-action primary" disabled={busy} onClick={doVisit}>
               我到了
+            </button>
+            <button type="button" className="gq-action" disabled={busy} onClick={() => void navigateTo(toPlace(selected))}>
+              带我去
             </button>
             <button type="button" className="gq-action" disabled={busy || !detail?.place.visited} onClick={() => setCompose(true)}>
               写一张
@@ -488,7 +537,7 @@ export default function GameApp() {
                 onGo={(placeId) => {
                   setPanel("none");
                   const place = boot.places.find((item) => item.id === placeId);
-                  if (place) openPlace(toPlace(place));
+                  if (place) void navigateTo(toPlace(place));
                 }}
               />
             ) : null}
