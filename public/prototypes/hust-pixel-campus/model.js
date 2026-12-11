@@ -36,6 +36,22 @@
     ['mountain-first', 'mountain', 'u-shan', '山风', '走进森林的周末', '沿着小路爬上喻家山，才发现离宿舍这么近的地方，藏着这么多绿色。', 88]
   ];
 
+  const avatarOptions = {
+    look: { ginkgo: '林间采集员', runner: '夜跑搭子', lens: '湖畔摄影师', maker: '工坊发明家' },
+    tone: { peach: '浅桃色', honey: '蜜棕色', umber: '深棕色' },
+    item: { none: '空手', book: '借阅书', camera: '胶片机', leaf: '校园落叶' }
+  };
+  const defaultLook = { look: 'ginkgo', tone: 'peach', item: 'book' };
+
+  function setAvatarLook(state, choice) {
+    const saved = {};
+    for (const [key, options] of Object.entries(avatarOptions)) {
+      const value = choice && choice[key];
+      saved[key] = typeof value === 'string' && Object.prototype.hasOwnProperty.call(options, value) ? value : defaultLook[key];
+    }
+    state.avatarLook = saved;
+  }
+
   function createState() {
     var state = {
       version: 1,
@@ -51,6 +67,7 @@
       visits: [],
       achievements: [],
       equippedTitleId: '',
+      avatarLook: { ...defaultLook },
       currentPlaceId: null
     };
     state.places.forEach(function (place) { resolveOwner(state, place.id); });
@@ -277,6 +294,7 @@
         return { placeId: badge.placeId, title: place.achievement, at: badge.at };
       });
       if (badgePlaces.has(saved.equippedTitleId)) restored.equippedTitleId = saved.equippedTitleId;
+      setAvatarLook(restored, saved.avatarLook);
       // Location presence is an active-session fact, never restored from storage.
       restored.currentPlaceId = null;
       return restored;
@@ -289,6 +307,7 @@
     createState: createState, getPlace: getPlace, getStories: getStories, getOwner: getOwner,
     toggleLike: toggleLike, visitPlace: visitPlace, publishStory: publishStory, getSummary: getSummary,
     getProfilePreferences: getProfilePreferences, getEquippedTitle: getEquippedTitle, equipTitle: equipTitle,
+    avatarOptions: avatarOptions, setAvatarLook: setAvatarLook,
     serializeState: serializeState, deserializeState: deserializeState
   };
 });
