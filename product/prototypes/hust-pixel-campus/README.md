@@ -15,4 +15,8 @@
 
 点击底部「我的」可打开探索手账。点木质称号牌更换已解锁称号，点图鉴徽章看解锁条件或前往对应地点。偏好总结按主动确认的到访记录统计，同一地点同一天计一次。[手机效果图](profile-mobile.png) · [桌面效果图](profile-desktop.png)
 
+在手账里点「换头像」进入校园照相亭。先从胶片上选造型，再搭配肤色和手持物。点「拍下并使用」，校园证和地图左上角都会换上新形象。点「取消」可保留上次的照片。[手机照相亭效果图](photo-booth-mobile.png)
+
+底栏的折叠地图、靴子、信封和校园证分别打开探索、足迹、发布和个人手账。点按时按键下沉，绿色表示当前选中项。按键层次和角色分层的设计分别参考了 [NES.css](https://github.com/nostalgic-css/NES.css) 和 [Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator)。本原型的图标和头像均为原创像素图。
+
 到访和路线使用演示数据，帖子、点赞和成就保存在当前浏览器。此目录用于独立的产品评审，主应用与原型各自使用自己的视觉样式。

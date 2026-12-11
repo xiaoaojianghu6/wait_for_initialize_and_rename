@@ -132,6 +132,210 @@
   .journal-pages {padding:8px}.journal-block {padding:8px}.journal-card .stamp-label strong {font-size:12px}
 }
 </style>
+  <style>/* The four keys share a dark wooden tray, with a separate brass cap for each item. */
+.bottom-nav.gear-dock {
+  gap: 5px;
+  padding: 5px 6px 7px;
+  border: 2px solid #423e2e;
+  border-radius: 5px;
+  background: #615b43;
+  box-shadow: inset 0 2px #9b9070, inset 0 -2px #45432e, 0 3px #47432f, 0 5px 9px #32332340;
+}
+
+.gear-dock::after { display: none; }
+
+.gear-dock .nav-item {
+  --cap: #eddfb8;
+  --lip: #b99e73;
+  --gleam: #fff4ce;
+  min-width: 0;
+  min-height: 0;
+  padding: 1px 3px 2px;
+  gap: 0;
+  color: #4e4938;
+  background: var(--cap);
+  border: 1px solid #4d4938;
+  border-radius: 3px;
+  box-shadow: inset 1px 2px var(--gleam), inset -2px -2px var(--lip), 0 2px #363829;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: 1px;
+}
+
+.gear-dock .nav-item.active {
+  --cap: #b4cf9a;
+  --lip: #81a478;
+  --gleam: #d6e8b8;
+  color: #253e32;
+  font-weight: 800;
+}
+
+.gear-dock .nav-item.active::after {
+  width: 5px;
+  height: 3px;
+  top: 6px;
+  left: 6px;
+  bottom: auto;
+  background: #386648;
+  box-shadow: 0 1px #d6e8b8;
+}
+
+.gear-dock .nav-icon,
+.gear-dock .publish-nav-icon {
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  position: static;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.gear-dock .nav-item > span:last-child { margin: 0; }
+
+.gear-dock .gear-art,
+.floating-publish.gear-letter .gear-art {
+  width: 32px;
+  height: 32px;
+  transform-origin: 50% 80%;
+}
+
+.floating-publish.gear-letter {
+  background: #efd297;
+  border: 2px solid #564432;
+  border-radius: 4px;
+  color: #513d2d;
+  padding: 2px;
+  gap: 1px;
+  box-shadow: inset 2px 2px #ffeabe, inset -2px -3px #c6a36e, 0 3px #755840, 0 5px 8px #43352330;
+}
+
+.floating-publish.gear-letter small {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.gear-dock .nav-item:focus-visible,
+.floating-publish.gear-letter:focus-visible {
+  z-index: 1;
+  outline: 2px solid #fff2b3;
+  outline-offset: 1px;
+}
+
+.gear-dock .nav-item:active,
+.floating-publish.gear-letter:active {
+  box-shadow: inset 1px 2px #a88c65, inset -1px -1px #ffe8ba, 0 1px #474534;
+}
+
+@media (max-height: 600px) and (min-width: 701px) {
+  .bottom-nav.gear-dock { padding: 3px 5px 5px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gear-dock .nav-item,
+  .gear-dock .gear-art,
+  .floating-publish.gear-letter,
+  .floating-publish.gear-letter .gear-art { transition: transform 110ms ease-out; }
+
+  .gear-dock .nav-item { --tilt: -5deg; }
+  .gear-dock [data-nav="footprints"], .gear-dock [data-nav="profile"] { --tilt: 5deg; }
+  .gear-dock .nav-item:focus-visible .gear-art,
+  .floating-publish.gear-letter:focus-visible .gear-art {
+    transform: translateY(-1px) rotate(var(--tilt, -5deg));
+  }
+  @media (hover: hover) {
+    .gear-dock .nav-item:hover .gear-art,
+    .floating-publish.gear-letter:hover .gear-art {
+      transform: translateY(-1px) rotate(var(--tilt, -5deg));
+    }
+  }
+  .gear-dock .nav-item:active, .floating-publish.gear-letter:active {
+    transform: translateY(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-publish.gear-letter:hover { transform: none; }
+}
+</style>
+  <style>/* A framed portrait is also the entrance to the campus ID booth. */
+.journal-card button.journal-portrait {position:relative; padding:0 0 15px; align-items:end; justify-items:center}
+.journal-card button.journal-portrait>svg {width:100%;height:100%;min-height:0}
+.journal-portrait>span {position:absolute;bottom:0;left:0;right:0;background:#394f46;color:#fff3d6;text-align:center;font-size:10px;line-height:15px;font-weight:700;letter-spacing:1px}
+.journal-portrait:active {transform:translateY(2px)}
+.booth-card.modal-card {
+  --case:#2e524d; --ink:#2d3935; --paper:#fbefd7;
+  background:var(--paper);color:var(--ink);width:720px;max-width:100%;border:4px solid #303e36;border-radius:4px;
+  box-shadow:0 0 0 2px #a89870,0 6px 0 2px #3c4239,0 20px 54px #172c328a;
+}
+.booth-card .modal-header {padding:10px 16px;color:#fff3cf;background:var(--case);border-bottom:3px solid #253d35;box-shadow:inset 0 2px #86a394}
+.booth-card .modal-header h1 {display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:2px;color:inherit}
+.booth-card .modal-header h1::before {content:"";width:12px;height:12px;background:#f3bf74;box-shadow:inset 3px 0 #c48b52,3px 3px #203b36}
+.booth-card .modal-header button {background:#47695c;border:2px solid #263f36;color:#fff3cf;border-radius:2px}
+.booth-card .booth-body {display:grid;grid-template-columns:minmax(180px,.86fr) minmax(275px,1.3fr);align-items:center;gap:22px;padding:22px;background-color:#f2e1bd}
+.booth-proof {position:relative;min-width:0;margin:0;padding:8px 8px 0;border:2px solid #a38a62;background:#fff8e6;box-shadow:3px 4px #c7ad80;transform:rotate(-1.3deg)}
+.booth-screen {height:196px;position:relative;overflow:hidden;display:grid;align-items:end;justify-items:center;isolation:isolate;background-color:#a4c3a5;
+  background-image:repeating-linear-gradient(0deg,#fff4ce36 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,#fff4ce36 0 1px,transparent 1px 14px);
+  border:2px solid #52665a}
+.booth-screen[data-backdrop="runner"] {background-color:#ddb193}
+.booth-screen[data-backdrop="lens"] {background-color:#acc0cc}
+.booth-screen[data-backdrop="maker"] {background-color:#c6bbb0}
+.booth-character {position:absolute;inset:5px 0 0;display:flex;justify-content:center;align-items:flex-end}
+.booth-character>svg {width:auto;height:100%;max-width:100%;image-rendering:pixelated;filter:drop-shadow(3px 2px 0 #34463438)}
+.crop {position:absolute;width:12px;height:12px;border:0 solid #fff6d9;z-index:1}
+.crop.tl {top:8px;left:8px;border-width:2px 0 0 2px}.crop.tr {top:8px;right:8px;border-width:2px 2px 0 0}
+.crop.bl {bottom:8px;left:8px;border-width:0 0 2px 2px}.crop.br {bottom:8px;right:8px;border-width:0 2px 2px 0}
+.booth-proof figcaption {display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 1px;color:#4e5746}
+.booth-proof figcaption>span {font-weight:650;font-size:10px;letter-spacing:1px}.booth-proof figcaption strong {font-size:13px}
+.booth-controls {display:grid;gap:15px;min-width:0}
+.booth-controls fieldset {padding:0;margin:0;border:0;min-width:0}
+.booth-controls legend {font-size:14px;font-weight:800;letter-spacing:.5px;padding:0;margin:0 0 6px}
+.booth-controls button {border-radius:1px;font-size:12px;font-weight:650;color:#3e4136}
+.booth-film {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#353f3a;padding:9px 4px;position:relative;border:2px solid #44463c}
+.booth-film::before,.booth-film::after {content:"";position:absolute;left:3px;right:3px;height:3px;background:repeating-linear-gradient(90deg,#ccbfa0 0 5px,transparent 5px 12px)}
+.booth-film::before {top:2px}.booth-film::after {bottom:2px}
+.booth-film button {display:grid;grid-template-rows:46px auto;justify-items:stretch;min-width:0;padding:0;border:2px solid transparent;background:#596057;color:#fff3d9;line-height:1.4}
+.film-frame {display:flex;align-items:flex-end;justify-content:center;background:#c9c7a5;overflow:hidden}
+.film-frame>svg {height:95%;width:100%;image-rendering:pixelated}
+.booth-film [data-look="runner"] .film-frame {background:#d3ae8e}.booth-film [data-look="lens"] .film-frame {background:#a8b9c4}.booth-film [data-look="maker"] .film-frame {background:#c0b5a9}
+.booth-film button>span:last-child {padding:3px 0;font-size:11px}
+.booth-film button[aria-pressed="true"] {border-color:#f9ca67;background:#f9ca67;color:#3e382d}
+.booth-tones,.booth-items {display:flex;flex-wrap:wrap;gap:5px}
+.booth-tones button,.booth-items button {display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;border:1px solid #a68e69;border-bottom:3px solid #a68e69;background:#fff6dd;padding:3px 8px}
+.booth-tones [aria-pressed="true"],.booth-items [aria-pressed="true"] {background:#dce8ce;border-color:#436554;box-shadow:inset 0 0 0 1px #657f67}
+.tone-chip {width:15px;height:15px;border:1px solid #775d49;box-shadow:inset 2px 2px #ffffff45}
+.tone-peach {background:#f3c7a4}.tone-honey {background:#c98c62}.tone-umber {background:#8c5a49}
+.booth-items svg {width:22px;height:22px}
+.booth-items {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.booth-items button {flex-direction:column;gap:0;padding:4px 1px;line-height:1.4}
+.booth-footer {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 18px 14px;background:#3f5b50;color:#fff3d9;border-top:3px solid #293f35}
+.booth-footer [data-cancel-booth] {background:transparent;color:#fff1d9;font-size:14px;min-height:42px;padding:0 12px;text-decoration:underline;text-underline-offset:4px}
+.booth-shutter {display:flex;align-items:center;gap:10px;min-height:44px;background:#f1d8a4;border:2px solid #263d33;color:#323e32;padding:4px 14px;box-shadow:inset 0 2px #fff0c7,0 3px #263d33;font-size:15px;font-weight:800}
+.booth-shutter i {width:22px;height:20px;border:2px solid #743f37;border-radius:5px;background:#e48063;box-shadow:inset 2px 2px #ffc18a,inset -2px -3px #b55c4a}
+.booth-controls button:active,.booth-shutter:active {transform:translateY(2px)}
+.booth-card button:focus-visible,.journal-portrait:focus-visible {outline:3px solid #00696a;outline-offset:2px;z-index:1}
+.booth-footer button:focus-visible,.booth-film button:focus-visible {outline-color:#fffbd3}
+.booth-card.printing .booth-proof {animation:booth-print .38s ease-out both}
+@keyframes booth-print {0% {transform:rotate(-1.3deg)} 40% {transform:translateY(3px) rotate(0)} 100% {transform:translateY(-2px) rotate(-1.3deg)}}
+@media(max-width:620px) {
+  .booth-card .booth-body {grid-template-columns:1fr;gap:13px;padding:15px}
+  .booth-proof {width:190px;justify-self:center}
+  .booth-screen {height:145px}.booth-proof figcaption {padding:5px 1px}
+  .booth-controls {gap:10px}.booth-controls legend {margin-bottom:4px}
+  .booth-footer {padding:8px 12px 11px}
+}
+@media(max-width:370px) {
+  .booth-card .booth-body {padding:11px}.booth-tones button,.booth-items button {padding:3px 5px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .booth-card.printing .booth-proof {animation:none}
+  .booth-controls button:active,.booth-shutter:active,.journal-portrait:active {transform:none}
+}
+</style>
   <script>(function (root, factory) {
   'use strict';
   var api = factory();
@@ -170,6 +374,22 @@
     ['mountain-first', 'mountain', 'u-shan', '山风', '走进森林的周末', '沿着小路爬上喻家山，才发现离宿舍这么近的地方，藏着这么多绿色。', 88]
   ];
 
+  const avatarOptions = {
+    look: { ginkgo: '林间采集员', runner: '夜跑搭子', lens: '湖畔摄影师', maker: '工坊发明家' },
+    tone: { peach: '浅桃色', honey: '蜜棕色', umber: '深棕色' },
+    item: { none: '空手', book: '借阅书', camera: '胶片机', leaf: '校园落叶' }
+  };
+  const defaultLook = { look: 'ginkgo', tone: 'peach', item: 'book' };
+
+  function setAvatarLook(state, choice) {
+    const saved = {};
+    for (const [key, options] of Object.entries(avatarOptions)) {
+      const value = choice && choice[key];
+      saved[key] = typeof value === 'string' && Object.prototype.hasOwnProperty.call(options, value) ? value : defaultLook[key];
+    }
+    state.avatarLook = saved;
+  }
+
   function createState() {
     var state = {
       version: 1,
@@ -185,6 +405,7 @@
       visits: [],
       achievements: [],
       equippedTitleId: '',
+      avatarLook: { ...defaultLook },
       currentPlaceId: null
     };
     state.places.forEach(function (place) { resolveOwner(state, place.id); });
@@ -411,6 +632,7 @@
         return { placeId: badge.placeId, title: place.achievement, at: badge.at };
       });
       if (badgePlaces.has(saved.equippedTitleId)) restored.equippedTitleId = saved.equippedTitleId;
+      setAvatarLook(restored, saved.avatarLook);
       // Location presence is an active-session fact, never restored from storage.
       restored.currentPlaceId = null;
       return restored;
@@ -423,9 +645,359 @@
     createState: createState, getPlace: getPlace, getStories: getStories, getOwner: getOwner,
     toggleLike: toggleLike, visitPlace: visitPlace, publishStory: publishStory, getSummary: getSummary,
     getProfilePreferences: getProfilePreferences, getEquippedTitle: getEquippedTitle, equipTitle: equipTitle,
+    avatarOptions: avatarOptions, setAvatarLook: setAvatarLook,
     serializeState: serializeState, deserializeState: deserializeState
   };
 });
+</script>
+  <script>(() => {
+  'use strict';
+
+  const ink = '#342e39';
+  const paper = '#fff2d5';
+  const tones = {
+    peach: { skin: '#f5c6a3', shade: '#d99879', light: '#ffe2bd', blush: '#e79888', lip: '#9f5751' },
+    honey: { skin: '#dca16d', shade: '#b87956', light: '#f5bf84', blush: '#cc806e', lip: '#915047' },
+    umber: { skin: '#a46d50', shade: '#824f40', light: '#c98d68', blush: '#ae695e', lip: '#663f3e' }
+  };
+  const looks = {
+    ginkgo: { cloth: '#5d906b', seam: '#3e6454', lit: '#9db681', hair: '#4b3839', lock: '#734e43', glint: '#956a51' },
+    runner: { cloth: '#e47863', seam: '#a85050', lit: '#ffa58a', hair: '#543c3e', lock: '#815146', glint: '#a87355' },
+    lens:   { cloth: '#596485', seam: '#404967', lit: '#8793ae', hair: '#493b49', lock: '#655063', glint: '#866878' },
+    maker:  { cloth: '#42878a', seam: '#38636b', lit: '#7ab1a3', hair: '#574239', lock: '#7e5942', glint: '#aa7851' }
+  };
+
+  function layer(color, d) {
+    return '<path fill="' + color + '" d="' + d + '"/>';
+  }
+
+  // Every occupied cell is one pixel. Combine same-colour runs into one path.
+  function pixels(x, y, drawing, colors) {
+    const paths = new Map();
+    drawing.forEach((row, line) => {
+      for (let i = 0; i < row.length;) {
+        const start = i;
+        const mark = row[i++];
+        while (i < row.length && row[i] === mark) i++;
+        if (mark === '.') continue;
+        const d = 'M' + (x + start) + ' ' + (y + line) + 'h' + (i - start) + 'v1H' + (x + start) + 'z';
+        paths.set(mark, (paths.get(mark) || '') + d);
+      }
+    });
+    return Array.from(paths, ([mark, d]) => layer(colors[mark], d)).join('');
+  }
+
+  // Hairlines are drawn over the forehead so the fringe can frame each face.
+  const haircuts = {
+    ginkgo: [
+      '..........###', '.......###bbb###..##', '.....##cbbbbbbbb##b#',
+      '...##ccbbcccccbbbbb##', '..#bbbbcddccbbbbbcbbb#', '.#bbbcccccbbbbbbccccb##',
+      '.#bbccbbbbbbccbbbccbbbb#', '##bbbbbbbbcccbbbbbbbbbb#',
+      '#bbbccbbcccbbbccbbbcbb##', '#bbcbbbbb#bbbccbbbbbcb#',
+      '#bbbbbb##.##bbbbb##bbb#', '#bbbb##.....##bb#..#bb#',
+      '.#bb#.........##....#b#', '.#bb#...............#b#', '..#b#...............##', '..##'
+    ],
+    runner: [
+      '.....####', '...##bccb#..######', '..#bccbbcb##bbccbb##',
+      '.#bcbbccbbbcbbccccbb##', '.#bcbcccbbbbcccbbbbcbb#',
+      '.#bbbbb##bbbbbccbbbbcb#', '..#bbb#aabbcbbbbbcbbbb##',
+      '...##aarraabbbcccbbbbbb#', '...#arbccbrraaabbbcccbb#',
+      '..#bbbcbbbbbrraaaaabbbb#', '..#bcbbb##bbbbbrrraabbb#',
+      '..#bbb##..###bbbbbbrrab#', '..#bb#.......####bbbbbb#',
+      '..#b#............###bb#', '..#b#...............#b#', '..##................##'
+    ],
+    lens: [
+      '..........##', '.........#pp#', '......####pp####',
+      '....##pppppppppp####', '..##pppqqqqqqppppppp##', '.#pppqqqpppppppppppppp#',
+      '#pppqqppppppppppppppppp#', '#pppppppppppppppppppaaap#',
+      '#pppppppppvvvvvvvvpppaap#', '.#ppvvvvvvbbbbbbbbvvvvp#',
+      '..#vbbbbbbbccbbbbbbbbv#', '..#bbccbbbccbbccbbbbbb#',
+      '..#bbbbbb#bbbbbbb##bbb#', '..#bbbb##.##bbb##..#bb#',
+      '..#bbb#.....###.....#b#', '..#bb#..............#b#', '..#bb#..............#b#', '..#b#................#'
+    ],
+    maker: [
+      '.........#####', '......###ccbbc###', '....##bccddccbbbb##',
+      '...#bccccccbbcccbbb##', '..#bbccbbbbbccddccbbb#',
+      '.#bbccbbbbcccccbbbccbb#', '.#bbbbbbcccbbbbbbbbbbb#',
+      '.#bbbbbccbbbbbccbbbbbb#', '.#bcbbbccbbbbccccbbbcb#',
+      '.#bbbbbbbbbbb##bbbccbb#', '.#bbbb#bbbb##..#bbbbbb#',
+      '.#bb##.####.....##bbbb#', '..#b#.............##bb#', '..#b#...............#b#', '..##................##'
+    ]
+  };
+
+  function hair(look, colors) {
+    return pixels(6, look === 'maker' ? 2 : 1, haircuts[look], {
+      '#': ink, b: colors.hair, c: colors.lock, d: colors.glint,
+      p: '#715978', q: '#a18391', v: '#4c4059', a: '#f2c56a', r: '#c96158'
+    });
+  }
+
+  function face(t) {
+    const base = pixels(6, 8, [
+      '.....##############', '....#ssssssssssssss#', '...#stttttttttttttts#',
+      '...#sttttttttttttttts#', '...#sttttttttttttttts#', '...#sttttttttttttttts#',
+      '...#sttttttttttttttts#', '.###sttttttttttttttts##', '#ttssttttttttttttttts1t#',
+      '#t1ssttttttttttttttts1t#', '#t1sstttttttttttttttsst#', '.###sttttttttttttttts##',
+      '...#sttttttttttttttts#', '....#sttttttttttttts#', '....#sstttttttttttts#',
+      '.....#sstttttttttts#', '......#sstttttttts#', '.......##sssssss##', '.........#######'
+    ], { '#': ink, s: t.shade, t: t.skin, '1': t.blush });
+    return base +
+      layer(t.blush, 'M10 19h4v2h-3v-1h-1zM23 19h3v2h-3z') +
+      layer(t.shade, 'M18 18h1v2h2v1h-3z') + layer(t.light, 'M17 19h1v1h-1z');
+  }
+
+  function expression(look, t) {
+    const brows = look === 'runner' ? 'M11 14h1v-1h3v1h-3v1h-1zM21 14h4v1h-4z'
+      : 'M11 14h1v-1h4v1h-4v1h-1zM21 13h4v1h1v1h-1v-1h-4z';
+    const mouth = look === 'runner'
+      ? layer(ink, 'M15 22h7v1h-1v1h-5v-1h-1z') + layer(paper, 'M16 22h5v1h-5z')
+      : layer(t.lip, 'M15 22h1v1h4v-1h2v1h-1v1h-5v-1h-1z');
+    return layer(looks[look].hair, brows) +
+      layer(paper, 'M12 16h4v3h-4zM21 16h4v3h-4z') +
+      layer(ink, 'M12 16h4v2h-1v1h-2v-2h-1zM21 16h4v1h-1v2h-2v-2h-1z') +
+      layer('#fff9e9', 'M14 16h1v1h-1zM23 16h1v1h-1z') + mouth;
+  }
+
+  function glasses() {
+    return pixels(8, 14, [
+      '..#######....#######', '.#.......#..#.......#', '##.......####.......##',
+      '.#.......#..#.......#', '.#.......#..#.......#', '..#.....#....#.....#', '...#####......#####'
+    ], { '#': '#3b4648' }) + layer('#d9d1a3', 'M11 14h3v1h-3zM23 14h3v1h-3z');
+  }
+
+  function clothes(look, c, t) {
+    const outline = 'M13 25h10v2h4v1h3v1h2v2h2v3h1v6H1v-6h1v-3h2v-2h2v-1h3v-1h4z';
+    const jacket = 'M12 28h12v1h4v1h3v2h2v3h1v5H2v-5h1v-3h2v-2h3v-1h4z';
+    const cut = {
+      ginkgo: layer(paper, 'M13 28h10v3h-1v2h-1v3h-1v4h-4v-4h-1v-3h-1v-2h-1z') +
+        layer(c.seam, 'M12 27h2v3h2v4h1v6h-2v-5h-2v-3h-2v-2h-2v-1h3zM22 27h2v2h3v1h-2v2h-2v3h-2v5h-2v-6h1v-4h2z') +
+        layer(c.lit, 'M10 28h3v2h1v2h-2v-2h-2zM23 28h3v2h-2v2h-2v-2h1zM6 34h6v2H6z') +
+        layer('#d7ba7c', 'M9 35h1v1H9zM21 36h1v1h-1z'),
+      runner: layer(c.seam, 'M10 27h4v2h2v2h4v-2h2v-2h4v3h-3v2h-2v2h-2v6h-2v-7h-2v-2h-2v-1h-3z') +
+        layer(paper, 'M11 28h2v2h2v1h-3v-1h-1zM23 28h2v2h-1v1h-3v-1h2zM4 31h3v2H5v3H3v-3h1zM29 31h3v2h1v3h-2v-3h-2zM18 33h1v7h-1z') +
+        layer('#ffce80', 'M17 32h2v2h-2zM23 34h4v1h-4z'),
+      lens: layer(c.lit, 'M6 32h2v2H6zM23 30h3v2h-2v1h-2v-2h1z') +
+        layer(paper, 'M12 27h12v2h-2v1h-8v-1h-2z') +
+        layer('#be815a', 'M9 28h2v2h1v3h1v4h2v3h-3v-3h-1v-4h-1v-3H9z') +
+        layer(c.seam, 'M16 32h5v1h-5zM17 35h4v1h-4z'),
+      maker: layer(c.seam, 'M10 27h4v2h2v2h4v-2h2v-2h4v3h-3v3h-3v7h-2v-8h-3v-1h-3v-2h-2z') +
+        layer(c.lit, 'M10 28h3v1h2v2h-2v-1h-3zM23 28h3v2h-2v1h-2v-2h1zM6 33h7v5H7v-1H6z') +
+        layer('#f3c775', 'M8 32h1v3H8zM10 31h1v4h-1zM19 34h1v1h-1zM19 37h1v1h-1z')
+    };
+    return layer(ink, outline) + layer(c.cloth, jacket) +
+      layer(c.seam, 'M3 35h2v5H2v-3h1zM31 33h2v3h1v4h-4v-4h1z') +
+      layer(t.shade, 'M14 24h8v5h-1v1h-6v-1h-1z') +
+      layer(t.skin, 'M16 26h5v3h-1v1h-3v-1h-1z') + cut[look];
+  }
+
+  function wave(c, t) {
+    return pixels(0, 20, [
+      '...##', '.##tt###', '.#tst#tt#', '##tst#tt#', '#ttttttt#.##',
+      '#tsttttt##t#', '.#ttttttttt#', '.#tttthttt#', '..#tttttt#',
+      '...#ssst#', '...#llll#', '...#cccc##', '...#cccccc#', '....#ccccc#',
+      '....#ddcccc#', '.....#ddccc#', '......##ccc#', '........###'
+    ], { '#': ink, t: t.skin, s: t.shade, h: t.light, l: c.lit, c: c.cloth, d: c.seam });
+  }
+
+  const items = {
+    book: [
+      '..########', '.#eeeeeee#', '#eeaaaaaa##', '#aabbbaaaa#', '#abbbbaaaa#',
+      '#abaaaaaaa#', '#abaffffaa#', '#abaaaaaaa#', '#abaaattta#', '#abaaaastt#', '.#########'
+    ],
+    camera: [
+      '.......####', '..###.#bbbb#', '.###########', '#pbbbeeeebbb#', '#aaae####eaa#',
+      '#aae#ccfc#ea#', '#aae#cadc#ea#', '#aae#dccd#ea#', '#aaae####ett#', '.#####ee#stt#', '.........###'
+    ],
+    leaf: [
+      '..###.###', '.#ggg#yyg##', '#ggyygyyygg#', '#gyyyggyygg#', '.#yyyggyg##',
+      '..##yygg#', '....##g#', '......#b#', '.......#b##', '.......#ttt#', '........#st#'
+    ]
+  };
+
+  function heldItem(item, t) {
+    if (!Object.prototype.hasOwnProperty.call(items, item)) return '';
+    return pixels(item === 'leaf' ? 22 : 21, item === 'leaf' ? 28 : 29, items[item], {
+      '#': ink, a: item === 'book' ? '#ad6052' : '#495761', b: item === 'book' ? '#d58666' : '#977855',
+      p: '#f0a163', e: item === 'book' ? '#f4dfaa' : '#98a6a1', c: '#587580', d: '#334750',
+      f: paper, t: t.skin, s: t.shade, g: '#be914c', y: '#f1c959'
+    });
+  }
+
+  function sprite(options = {}, pose = 'idle') {
+    const { look: choice, tone, item } = options || {};
+    const look = Object.prototype.hasOwnProperty.call(looks, choice) ? choice : 'ginkgo';
+    const colors = looks[look];
+    const skin = Object.prototype.hasOwnProperty.call(tones, tone) ? tones[tone] : tones.peach;
+    const bob = look === 'lens' ? layer(ink, 'M9 9h18v4h2v5h1v7h1v2h-3v1h-4v-3H13v3H8v-1H6v-2h1v-8h1v-5h1z') +
+      layer(colors.hair, 'M8 17h3v9H8zM25 16h3v8h1v2h-3v-1h-1z') : '';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="40" viewBox="0 0 36 40" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
+      bob + clothes(look, colors, skin) + face(skin) + expression(look, skin) + hair(look, colors) +
+      (look === 'maker' ? glasses() : '') + (pose === 'wave' ? wave(colors, skin) : '') + heldItem(item, skin) + '</svg>';
+  }
+
+  window.CampusLooks = Object.assign(window.CampusLooks || {}, { sprite });
+})();
+</script>
+  <script>(() => {
+  'use strict';
+
+  // Each silhouette is drawn on the same 32-pixel item grid.
+  const items = {
+    explore: `
+      <path fill="#384738" d="M1 10h3V9h3V8h3V7h2v1h3v1h3v1h2V9h3V8h3V7h4v18h-3v1h-3v1h-3v1h-3v-1h-3v-1h-3v-1h-2v1H7v1H4v1H1z"/>
+      <path fill="#b3c983" d="M3 12h3v-1h3v-1h2v13H9v1H6v1H3z"/>
+      <path fill="#86a572" d="M11 10h2v1h3v1h3v13h-2v-1h-3v-1h-3z"/>
+      <path fill="#dbe1a0" d="M19 12h2v-1h3v-1h4v13h-2v1h-3v1h-4z"/>
+      <path fill="#55876c" d="M4 14h2v-2h1v2h2v2H4zm17 5h2v-2h1v2h2v2h-5z"/>
+      <path fill="#77b4b5" d="M10 11h2v4h2v2h2v3h3v2h-4v-3h-3v-3h-2z"/>
+      <path fill="#fff0af" d="M3 21h3v-2h3v-2h3v1h3v1h5v-2h4v-2h4v2h-3v2h-4v2h-7v-1h-4v1H7v2H3z"/>
+      <path fill="#5c3b37" d="M20 2h6v1h2v2h1v6h-2v3h-2v3h-3v-3h-2v-3h-2V5h1V3h1z"/>
+      <path fill="#df6455" d="M21 4h4v1h2v5h-2v3h-1v2h-1v-3h-2v-2h-1V5h1z"/>
+      <path fill="#fff5c9" d="M22 5h3v3h-3z"/>`,
+    footprints: `
+      <path fill="#62755b" d="M23 3h3v1h1v4h-1v1h-3V8h-1V5h1zm0 7h3v2h-3zm5 2h2v1h1v3h-1v1h-2v-1h-1v-3h1zm-1 6h3v2h-3z"/>
+      <path fill="#453d34" d="M6 6h10v2h2v8h2v2h4v1h3v2h2v6h-2v1h-2v1H4v-1H2V17h2V8h2z"/>
+      <path fill="#537962" d="M7 8h7v2h2v4H6v-4h1z"/>
+      <path fill="#a6b78d" d="M7 8h7v2H7z"/>
+      <path fill="#b97e46" d="M6 13h9v3h2v2h2v2h4v1h3v2h-3v1H5v-6h1z"/>
+      <path fill="#d99e61" d="M6 14h5v2H8v5H5v-3h1zm12 6h4v1h3v2h-6v-1h-1z"/>
+      <path fill="#7b5139" d="M10 14h3v2h2v2h2v2h1v2h-3v-2h-2v-2h-3z"/>
+      <path fill="#f6cf83" d="M11 13h4v2h-4zm2 4h4v2h-4z"/>
+      <path fill="#564b3c" d="M4 22h9v1h13v-1h1v4h-3v1H4z"/>
+      <path fill="#e4c394" d="M4 23h7v1h14v1H11v-1H4z"/>
+      <path fill="#313d36" d="M5 26h4v2H5zm7 1h4v2h-4zm8 0h4v2h-4z"/>`,
+    publish: `
+      <path fill="#584736" d="M2 10h20v1h3v15h-1v2H2v-1H1v-1H0V12h2z"/>
+      <path fill="#e4bd82" d="M2 12h21v13H2z"/>
+      <path fill="#fff0c6" d="M2 12h21v2h-3v2h-3v2h-3v2h-4v-2H7v-2H4v-2H2z"/>
+      <path fill="#ab744c" d="M2 14h2v2h3v2h3v2h4v-2h3v-2h3v-2h3v2h-2v2h-3v2h-3v2H9v-2H6v-2H3v-2H2zm0 9h3v-2h2v2H5v2H2zm17-2h2v2h2v2h-2v-2h-2z"/>
+      <path fill="#b64f47" d="M4 12h5v4H5v-1H4z"/><path fill="#ffbc9c" d="M5 13h2v1H5z"/>
+      <path fill="#473e31" d="M24 2h4v1h2v2h1v3h-2v2h-2v2h-2v2h-2v2h-2v2h-2v2h-3v1h-4v-4h1v-3h2v-2h2v-2h2V8h2V6h2V4h1z"/>
+      <path fill="#e9a740" d="M23 6h2v2h2v1h-2v2h-2v2h-2v2h-2v2h-2v-2h-2v-1h2v-2h2v-2h2V8h2z"/>
+      <path fill="#ffdc73" d="M23 7h2v1h-2v2h-2v2h-2v2h-2v1h-1v-2h2v-2h2V9h2V7z"/>
+      <path fill="#ffe4b0" d="M15 15h2v2h2v1h-3v1h-2v-2h1z"/>
+      <path fill="#dd8274" d="M25 4h2v1h2v2h-1v1h-2V6h-2V5h1z"/>
+      <path fill="#9aa9a3" d="M24 5h1v1h1v1h1v1h-1v1h-1V8h-1V7h-1V6h1z"/>
+      <path fill="#774b38" d="M23 19h6v2h2v7h-2v2h-7v-2h-2v-7h3z"/>
+      <path fill="#bc5346" d="M23 21h6v7h-7v-6h1z"/>
+      <path fill="#fff2c3" d="M25 21h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>`,
+    profile: `
+      <path fill="#354e4a" d="M8 1h4v2h1v2h2v2h2V5h2V3h1V1h4v4h-2v3h-2v2h-2v4h-5v-4h-2V8H9V5H8z"/>
+      <path fill="#6fada2" d="M9 2h2v2h1v2h2v2h2v2h-2V9h-2V7h-2V4H9zm12 0h2v2h-2v3h-2v2h-2v1h-1V8h2V6h2V4h1z"/>
+      <path fill="#494734" d="M4 11h10V9h5v2h8v1h2v15h-1v2H4v-1H2V13h2z"/>
+      <path fill="#fae4af" d="M4 13h23v13H4z"/>
+      <path fill="#86a496" d="M4 13h23v3H4z"/>
+      <path fill="#c6af7f" d="M4 25h23v2H4z"/>
+      <path fill="#455754" d="M14 11h4v3h-4z"/><path fill="#d6cfb5" d="M15 11h2v1h-2z"/>
+      <path fill="#c5dcd0" d="M6 17h8v8H6z"/>
+      <path fill="#775031" d="M8 17h4v1h1v2H8z"/><path fill="#d9a578" d="M9 19h3v3H9z"/>
+      <path fill="#47766d" d="M8 22h4v1h1v2H7v-2h1z"/>
+      <path fill="#6f795f" d="M16 18h9v2h-9z"/><path fill="#a48e66" d="M16 22h6v1h-6zm0 2h4v1h-4z"/>
+      <path fill="#ba5e48" d="M24 24h2v2h-2z"/>`
+  };
+
+  function itemIcon(name) {
+    return `<svg class="gear-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${items[name]}</svg>`;
+  }
+
+  window.installCampusKeys = function installCampusKeys() {
+    const dock = document.querySelector('.bottom-nav');
+    if (!dock || dock.classList.contains('gear-dock')) return;
+    dock.classList.add('gear-dock');
+
+    const updateCurrent = button => {
+      if (button.classList.contains('active')) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    };
+    const observer = new MutationObserver(records => {
+      for (const record of records) updateCurrent(record.target);
+    });
+    for (const button of dock.querySelectorAll('[data-nav]')) {
+      const icon = button.querySelector('[data-icon]');
+      if (!icon || !Object.hasOwn(items, button.dataset.nav)) continue;
+      icon.innerHTML = itemIcon(button.dataset.nav);
+      updateCurrent(button);
+      observer.observe(button, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    const floatingIcon = document.querySelector('#floating-plus');
+    if (floatingIcon) {
+      floatingIcon.innerHTML = itemIcon('publish');
+      floatingIcon.closest('button').classList.add('gear-letter');
+    }
+  };
+})();
+</script>
+  <script>'use strict';
+
+window.openCampusBooth = function ({ current, header, showModal, save, cancel }) {
+  const options = window.CampusModel.avatarOptions;
+  const sprite = window.CampusLooks.sprite;
+  const draft = { ...current };
+  const objects = {
+    none: '<path fill="#8e8573" d="M5 11h14v2H5z"/>',
+    book: '<path fill="#55453c" d="M3 3h15v2h3v16H5v-2H3z"/><path fill="#d06e4d" d="M5 5h12v12H5z"/><path fill="#f4ca82" d="M8 5h2v12H8zm-2 13h13v1H6z"/><path fill="#fff0bd" d="M12 8h4v2h-4z"/>',
+    camera: '<path fill="#3a4243" d="M2 8h5V5h6v3h7v1h2v11H2z"/><path fill="#d4b888" d="M4 9h15v3H4z"/><path fill="#709a93" d="M11 11h5v1h2v5h-2v1h-5v-1H9v-5h2z"/><path fill="#344654" d="M12 13h3v3h-3z"/><path fill="#fff1b6" d="M5 10h3v2H5z"/>',
+    leaf: '<path fill="#506346" d="M2 6h5V4h4v2h3V4h6v2h2v5h-2v2h-3v2h-5v2h-2v3H8v-4H6v-3H4v-3H2z"/><path fill="#d7ae4f" d="M4 7h5V6h2v3h3V7h5v3h-2v2h-4v2H9v-2H7v-2H5z"/>'
+  };
+  const objectIcon = id => '<svg viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">' + objects[id] + '</svg>';
+  function choices(group) {
+    return Object.entries(options[group]).map(([id, label]) => {
+      let image = '';
+      if (group === 'look') image = '<span class="film-frame">' + sprite({ look: id, tone: draft.tone, item: 'none' }) + '</span>';
+      if (group === 'tone') image = '<i class="tone-chip tone-' + id + '" aria-hidden="true"></i>';
+      if (group === 'item') image = objectIcon(id);
+      return '<button type="button" data-' + group + '="' + id + '" aria-pressed="' + (draft[group] === id) + '">' + image + '<span>' + label + '</span></button>';
+    }).join('');
+  }
+  showModal(header + `<div class="modal-body booth-body">
+    <figure class="booth-proof" aria-label="校园证件照预览"><div class="booth-screen" id="booth-preview">
+      <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+      <div class="booth-character"></div></div>
+      <figcaption><span>校园探索证</span><strong id="booth-caption"></strong></figcaption></figure>
+    <div class="booth-controls">
+      <fieldset><legend>挑一张造型试片</legend><div class="booth-film">${choices('look')}</div></fieldset>
+      <fieldset><legend>肤色</legend><div class="booth-tones">${choices('tone')}</div></fieldset>
+      <fieldset><legend>手持物</legend><div class="booth-items">${choices('item')}</div></fieldset>
+    </div></div><footer class="booth-footer"><button type="button" data-cancel-booth>取消</button>
+      <button type="button" class="booth-shutter" data-shutter><i aria-hidden="true"></i>拍下并使用</button></footer>`, 'booth', 'booth-card');
+  const card = document.querySelector('.booth-card');
+  const preview = card.querySelector('#booth-preview');
+  function renderPreview(pose) {
+    preview.dataset.backdrop = draft.look;
+    preview.querySelector('.booth-character').innerHTML = sprite(draft, pose);
+    card.querySelector('#booth-caption').textContent = options.look[draft.look];
+  }
+  renderPreview('idle');
+  let printing = false;
+  card.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-cancel-booth')) { cancel(); return; }
+    if (printing) return;
+    if (button.hasAttribute('data-shutter')) {
+      printing = true;
+      renderPreview('wave');
+      card.classList.add('printing');
+      button.disabled = true;
+      const finish = () => { if (card.isConnected) save(draft); };
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+      else window.setTimeout(finish, 390);
+      return;
+    }
+    for (const group of Object.keys(options)) {
+      const id = button.dataset[group];
+      if (!id) continue;
+      draft[group] = id;
+      card.querySelectorAll('[data-' + group + ']').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      if (group === 'tone') card.querySelectorAll('[data-look]').forEach(option => {
+        option.querySelector('.film-frame').innerHTML = sprite({ look: option.dataset.look, tone: id, item: 'none' });
+      });
+      renderPreview('idle');
+      break;
+    }
+  });
+};
 </script>
   <script>(function () {
   'use strict';
@@ -773,7 +1345,7 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
       ${owned ? `<button class="journal-action" data-equip-title="${place.id}" ${wearing ? 'disabled' : ''}>${wearing ? '正在佩戴' : '佩戴此称号'}</button>` : `<button class="journal-action" data-timeline-place="${place.id}">去${escape(place.name.replace('主校区', ''))}看看</button>`}`;
   }
   showModal(`${header}<div class="modal-body journal-scroll">
-    <div class="journal-cover"><div class="journal-id"><div class="journal-portrait">${avatar}</div>
+    <div class="journal-cover"><div class="journal-id"><button type="button" class="journal-portrait" data-open-booth aria-label="进入校园照相亭，更换头像">${avatar}<span>换头像</span></button>
       <div class="journal-identity"><h2>${escape(state.currentUser.name)}</h2><button id="journal-title-button" class="journal-title-button" aria-expanded="false" aria-controls="journal-title-picker" aria-label="更换佩戴称号">
       ${stamp('ribbon')}<span><small>佩戴称号</small><strong id="worn-title">${escape(model.getEquippedTitle(state))}</strong></span><b aria-hidden="true">▾</b></button></div>
     </div></div>
@@ -917,6 +1489,7 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
   };
   function icon(name, cls = '') { return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${iconPaths[name] || iconPaths.pin}</svg>`; }
   function avatar(seed = '') {
+    if (seed === state.currentUser.id) return window.CampusLooks.sprite(state.avatarLook);
     const hue = [...String(seed)].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
     const shirts = ['#449f9a', '#ee9ba5', '#a393cf', '#dca34e', '#78a88c'];
     return `<svg viewBox="0 0 16 19" aria-hidden="true" style="image-rendering:pixelated" shape-rendering="crispEdges"><path fill="#382d2b" d="M5 0h6v1h2v2h1v2h1v6h-2v2H3v-2H1V5h1V3h1V1h2z"/><path fill="#f4d1ad" d="M4 5h2V4h5v1h2v6h-2v2H5v-2H3V7h1z"/><path fill="#382d2b" d="M5 6h2v2H5zm5 0h2v2h-2z"/><path fill="#ee9a92" d="M4 9h2v1H4zm7 0h2v1h-2z"/><path fill="#a56855" d="M7 10h3v1H7z"/><path fill="${shirts[hue]}" d="M5 13h6v1h2v4H3v-4h2z"/><path fill="#f8deb4" d="M7 13h2v2H7z"/><path fill="#54403b" d="M4 18h3v1H4zm5 0h3v1H9z"/></svg>`;
@@ -1089,6 +1662,7 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
     requestAnimationFrame(() => focusTarget?.focus({ preventScroll: true }));
   }
   function closeModal(force = false) {
+    if (!force && modalKind === 'booth') { returnToPortrait(); return; }
     if (!force && modalKind === 'arrival' && arrivalReturnToComposer) { arrivalReturnToComposer = false; renderComposer(); return; }
     modalKind = null;
     $('#modal-layer').hidden = true;
@@ -1199,6 +1773,28 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
       state, header: modalHeader('我的探索手账'), avatar: avatar('me'), escape, showModal, persist
     });
   }
+  function returnToPortrait() {
+    openProfile();
+    requestAnimationFrame(() => $('[data-open-booth]')?.focus({ preventScroll: true }));
+  }
+  function refreshPortrait() {
+    $('#brand-avatar').innerHTML = avatar(state.currentUser.id);
+    renderPins();
+    if (selectedPlaceId) renderPlace(true);
+  }
+  function openBooth() {
+    window.openCampusBooth({
+      current: state.avatarLook, header: modalHeader('校园照相亭'), showModal,
+      cancel: returnToPortrait,
+      save(choice) {
+        M.setAvatarLook(state, choice);
+        const stored = persist();
+        refreshPortrait();
+        returnToPortrait();
+        toast(stored ? '新头像已印在你的校园证上' : '本次体验已换上新头像');
+      }
+    });
+  }
   function openInfo() {
     showModal(`${modalHeader('欢迎来到华科探索')}<div class="modal-body info-prose"><p><strong>把校园变成可以探索、可以留下故事的像素世界。</strong></p><ul><li>拖动地图，滚轮或双指缩放，点开建筑上的旗帜和故事气泡。</li><li>在图书馆，为“我的故事”送上一个赞，体验从平票到占领的变化。</li><li>体验到达地点后，可以发布图文。发布本身不会获得占领。</li><li>打开足迹，生成并保存你的今日战绩卡。</li></ul><p>当前是<strong>示例数据的交互预览</strong>。到访和路线均为演示，不获取真实位置；发布、点赞和成就仅保存在当前浏览器。</p><p>地图依据校园资料作艺术化绘制，比例与道路经过简化，不作真实导航使用。</p><p><a href="https://map.hust.edu.cn/" target="_blank" rel="noopener noreferrer">华科官方校园地图</a></p></div><footer class="modal-footer"><button class="primary-button" data-close-modal>开始我的校园冒险</button></footer>`, 'info', 'narrow');
   }
@@ -1250,6 +1846,7 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
     if (button.dataset.place) { openPlace(button.dataset.place, true, button.dataset.story); return; }
     if (button.hasAttribute('data-close-place')) { closePlace(); return; }
     if (button.hasAttribute('data-close-modal')) { closeModal(); return; }
+    if (button.hasAttribute('data-open-booth')) { openBooth(); return; }
     if (button.dataset.compose) { openComposer(button.dataset.compose); return; }
     if (button.dataset.route) { startRoute(button.dataset.route); return; }
     if (button.hasAttribute('data-end-route')) { activeRoute = null; renderRoute(); toast('行程已结束，尚未到达的地点不会计入足迹。'); return; }
@@ -1281,7 +1878,7 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
       case 'floating-publish': openComposer(); break;
       case 'generate-battlecard': makeBattleCard(); break;
       case 'download-battlecard': { if (!cardData) break; const a = document.createElement('a'); a.href = cardData; a.download = `华科探索_今日战绩_${new Date().toLocaleDateString('sv-SE')}.png`; document.body.appendChild(a); a.click(); a.remove(); toast('战绩卡已保存，愿你的校园每天都有新故事。', 'success'); break; }
-      case 'reset-preview': if (window.confirm('重新开始这份交互体验？本浏览器中的示例发布、点赞、足迹和成就将恢复初始状态。')) { state = M.createState(); draft = null; activeRoute = null; persist(); closeModal(true); closePlace(false); renderRoute(); renderPins(); fitMap(); toast('新的一次冒险，现在开始。'); } break;
+      case 'reset-preview': if (window.confirm('重新开始这份交互体验？本浏览器中的示例发布、点赞、足迹、成就和头像将恢复初始状态。')) { state = M.createState(); draft = null; activeRoute = null; persist(); closeModal(true); closePlace(false); renderRoute(); refreshPortrait(); fitMap(); toast('新的一次冒险，现在开始。'); } break;
     }
   });
   app.addEventListener('input', event => {
@@ -1347,6 +1944,7 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
   $('#floating-plus').innerHTML = icon('plus');
   Object.entries({ 'zoom-in': 'plus', 'zoom-out': 'minus', 'fit-map': 'fit', 'locate-me': 'target' }).forEach(([id, name]) => { $('#' + id).innerHTML = icon(name); });
   $$('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+  window.installCampusKeys();
   renderPins(); initializeCamera();
   if (mapImage.complete && mapImage.naturalWidth) $('#map-loading').hidden = true;
   if (saved && state.currentPlaceId === null && state.visits.length) setTimeout(() => toast('欢迎回来！足迹已保存，发布前请重新确认到访。'), 900);

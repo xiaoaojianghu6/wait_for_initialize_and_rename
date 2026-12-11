@@ -49,6 +49,7 @@
   };
   function icon(name, cls = '') { return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${iconPaths[name] || iconPaths.pin}</svg>`; }
   function avatar(seed = '') {
+    if (seed === state.currentUser.id) return window.CampusLooks.sprite(state.avatarLook);
     const hue = [...String(seed)].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
     const shirts = ['#449f9a', '#ee9ba5', '#a393cf', '#dca34e', '#78a88c'];
     return `<svg viewBox="0 0 16 19" aria-hidden="true" style="image-rendering:pixelated" shape-rendering="crispEdges"><path fill="#382d2b" d="M5 0h6v1h2v2h1v2h1v6h-2v2H3v-2H1V5h1V3h1V1h2z"/><path fill="#f4d1ad" d="M4 5h2V4h5v1h2v6h-2v2H5v-2H3V7h1z"/><path fill="#382d2b" d="M5 6h2v2H5zm5 0h2v2h-2z"/><path fill="#ee9a92" d="M4 9h2v1H4zm7 0h2v1h-2z"/><path fill="#a56855" d="M7 10h3v1H7z"/><path fill="${shirts[hue]}" d="M5 13h6v1h2v4H3v-4h2z"/><path fill="#f8deb4" d="M7 13h2v2H7z"/><path fill="#54403b" d="M4 18h3v1H4zm5 0h3v1H9z"/></svg>`;
@@ -221,6 +222,7 @@
     requestAnimationFrame(() => focusTarget?.focus({ preventScroll: true }));
   }
   function closeModal(force = false) {
+    if (!force && modalKind === 'booth') { returnToPortrait(); return; }
     if (!force && modalKind === 'arrival' && arrivalReturnToComposer) { arrivalReturnToComposer = false; renderComposer(); return; }
     modalKind = null;
     $('#modal-layer').hidden = true;
@@ -331,6 +333,28 @@
       state, header: modalHeader('我的探索手账'), avatar: avatar('me'), escape, showModal, persist
     });
   }
+  function returnToPortrait() {
+    openProfile();
+    requestAnimationFrame(() => $('[data-open-booth]')?.focus({ preventScroll: true }));
+  }
+  function refreshPortrait() {
+    $('#brand-avatar').innerHTML = avatar(state.currentUser.id);
+    renderPins();
+    if (selectedPlaceId) renderPlace(true);
+  }
+  function openBooth() {
+    window.openCampusBooth({
+      current: state.avatarLook, header: modalHeader('校园照相亭'), showModal,
+      cancel: returnToPortrait,
+      save(choice) {
+        M.setAvatarLook(state, choice);
+        const stored = persist();
+        refreshPortrait();
+        returnToPortrait();
+        toast(stored ? '新头像已印在你的校园证上' : '本次体验已换上新头像');
+      }
+    });
+  }
   function openInfo() {
     showModal(`${modalHeader('欢迎来到华科探索')}<div class="modal-body info-prose"><p><strong>把校园变成可以探索、可以留下故事的像素世界。</strong></p><ul><li>拖动地图，滚轮或双指缩放，点开建筑上的旗帜和故事气泡。</li><li>在图书馆，为“我的故事”送上一个赞，体验从平票到占领的变化。</li><li>体验到达地点后，可以发布图文。发布本身不会获得占领。</li><li>打开足迹，生成并保存你的今日战绩卡。</li></ul><p>当前是<strong>示例数据的交互预览</strong>。到访和路线均为演示，不获取真实位置；发布、点赞和成就仅保存在当前浏览器。</p><p>地图依据校园资料作艺术化绘制，比例与道路经过简化，不作真实导航使用。</p><p><a href="https://map.hust.edu.cn/" target="_blank" rel="noopener noreferrer">华科官方校园地图</a></p></div><footer class="modal-footer"><button class="primary-button" data-close-modal>开始我的校园冒险</button></footer>`, 'info', 'narrow');
   }
@@ -382,6 +406,7 @@
     if (button.dataset.place) { openPlace(button.dataset.place, true, button.dataset.story); return; }
     if (button.hasAttribute('data-close-place')) { closePlace(); return; }
     if (button.hasAttribute('data-close-modal')) { closeModal(); return; }
+    if (button.hasAttribute('data-open-booth')) { openBooth(); return; }
     if (button.dataset.compose) { openComposer(button.dataset.compose); return; }
     if (button.dataset.route) { startRoute(button.dataset.route); return; }
     if (button.hasAttribute('data-end-route')) { activeRoute = null; renderRoute(); toast('行程已结束，尚未到达的地点不会计入足迹。'); return; }
@@ -413,7 +438,7 @@
       case 'floating-publish': openComposer(); break;
       case 'generate-battlecard': makeBattleCard(); break;
       case 'download-battlecard': { if (!cardData) break; const a = document.createElement('a'); a.href = cardData; a.download = `华科探索_今日战绩_${new Date().toLocaleDateString('sv-SE')}.png`; document.body.appendChild(a); a.click(); a.remove(); toast('战绩卡已保存，愿你的校园每天都有新故事。', 'success'); break; }
-      case 'reset-preview': if (window.confirm('重新开始这份交互体验？本浏览器中的示例发布、点赞、足迹和成就将恢复初始状态。')) { state = M.createState(); draft = null; activeRoute = null; persist(); closeModal(true); closePlace(false); renderRoute(); renderPins(); fitMap(); toast('新的一次冒险，现在开始。'); } break;
+      case 'reset-preview': if (window.confirm('重新开始这份交互体验？本浏览器中的示例发布、点赞、足迹、成就和头像将恢复初始状态。')) { state = M.createState(); draft = null; activeRoute = null; persist(); closeModal(true); closePlace(false); renderRoute(); refreshPortrait(); fitMap(); toast('新的一次冒险，现在开始。'); } break;
     }
   });
   app.addEventListener('input', event => {
@@ -479,6 +504,7 @@
   $('#floating-plus').innerHTML = icon('plus');
   Object.entries({ 'zoom-in': 'plus', 'zoom-out': 'minus', 'fit-map': 'fit', 'locate-me': 'target' }).forEach(([id, name]) => { $('#' + id).innerHTML = icon(name); });
   $$('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+  window.installCampusKeys();
   renderPins(); initializeCamera();
   if (mapImage.complete && mapImage.naturalWidth) $('#map-loading').hidden = true;
   if (saved && state.currentPlaceId === null && state.visits.length) setTimeout(() => toast('欢迎回来！足迹已保存，发布前请重新确认到访。'), 900);

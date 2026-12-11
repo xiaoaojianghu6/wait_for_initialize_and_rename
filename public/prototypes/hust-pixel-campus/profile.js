@@ -60,7 +60,7 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
       ${owned ? `<button class="journal-action" data-equip-title="${place.id}" ${wearing ? 'disabled' : ''}>${wearing ? '正在佩戴' : '佩戴此称号'}</button>` : `<button class="journal-action" data-timeline-place="${place.id}">去${escape(place.name.replace('主校区', ''))}看看</button>`}`;
   }
   showModal(`${header}<div class="modal-body journal-scroll">
-    <div class="journal-cover"><div class="journal-id"><div class="journal-portrait">${avatar}</div>
+    <div class="journal-cover"><div class="journal-id"><button type="button" class="journal-portrait" data-open-booth aria-label="进入校园照相亭，更换头像">${avatar}<span>换头像</span></button>
       <div class="journal-identity"><h2>${escape(state.currentUser.name)}</h2><button id="journal-title-button" class="journal-title-button" aria-expanded="false" aria-controls="journal-title-picker" aria-label="更换佩戴称号">
       ${stamp('ribbon')}<span><small>佩戴称号</small><strong id="worn-title">${escape(model.getEquippedTitle(state))}</strong></span><b aria-hidden="true">▾</b></button></div>
     </div></div>
