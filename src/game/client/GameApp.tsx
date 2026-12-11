@@ -257,9 +257,10 @@ export default function GameApp() {
     if (!selected || busy) return;
     setBusy(true);
     try {
-      await api.visit(selected.id);
+      const result = await api.visit(selected.id);
       await Promise.all([refresh(), loadDetail(selected.id)]);
-      say(`到访记下了：${selected.name}`);
+      if (result.special) say(`${selected.name} · 盖到一枚${result.special.title}`);
+      else say(`到访记下了：${selected.name}`);
     } catch (error) {
       say(error instanceof Error ? error.message : "到访失败");
     } finally {
@@ -734,6 +735,21 @@ export default function GameApp() {
                         <div key={stamp.questId} className="gq-stamp quest">
                           <span dangerouslySetInnerHTML={{ __html: stampSvg(stamp.art) }} />
                           <small>{stamp.name}</small>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+                {boot.me.specialStamps?.length ? (
+                  <section className="gq-quest-stamps" aria-label="天气限定章">
+                    <h3>天气限定章</h3>
+                    <div className="gq-stamp-grid">
+                      {boot.me.specialStamps.map((stamp) => (
+                        <div key={`${stamp.day}-${stamp.kind}`} className="gq-stamp weather">
+                          <span dangerouslySetInnerHTML={{ __html: stampSvg(stamp.art) }} />
+                          <small>
+                            {stamp.title} · {stamp.day.slice(5)}
+                          </small>
                         </div>
                       ))}
                     </div>

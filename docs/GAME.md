@@ -150,6 +150,12 @@ public/game/data/props.json            细节精灵落点（树、长椅、车�
 
 一个 key 对应一个冰岩账号。演示时想换身份，换 key 重启即可；玩家身份与冰岩账号是两套 id，通过「改用 HUSToday 昵称」把展示名对齐。
 
+### 5.6 天气限定章
+
+- `domain/weather.ts` 的 `weatherStamp(code)` 把 open-meteo 的 weather code 映射成限定章：95+ 雷雨章、85/86 与 71–77 踏雪章、45/48 雾行章、51–67 与 80–82 听雨章，其余天气不盖。
+- 到访接口先取当天天气再落库（`server/weather.ts`，30 分钟缓存），`special_stamps` 表按 (player, day, kind) 去重。
+- `GAME_WEATHER_CODE` 环境变量可以固定天气，用于本地联调和演示。
+
 ## 6. 测试与验证
 
 - 规则层：`pnpm test`（`node:test`），覆盖到访去重、点赞重算占领者、委托状态机、头像参数、手账统计。

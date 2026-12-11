@@ -57,7 +57,8 @@ import {
   validateStoryDraft,
 } from "../../domain/story";
 import type { Achievement, AvatarItem, AvatarLook, AvatarTone, Place, Player, Story, Visit } from "../../domain/types";
-import { normalizeVisitKind, planVisit } from "../../domain/visit";
+import { localDay, normalizeVisitKind, planVisit } from "../../domain/visit";
+import { type WeatherStamp } from "../../domain/weather";
 import { getGameDatabase } from "../db";
 import { refreshOwner } from "../owner";
 import { hasAchievement, insertAchievement, listAchievements } from "../repos/achievements";
@@ -89,6 +90,7 @@ import {
   removeLike,
 } from "../repos/stories";
 import { countVisitsByPlace, insertVisit, listVisits, listVisitsAtPlace, visitedByPlayer } from "../repos/visits";
+import { insertSpecialStamp, listSpecialStamps } from "../repos/special-stamps";
 import { withTransaction } from "../sqlite";
 
 /* ------------------------------------------------------------------ */
@@ -127,6 +129,8 @@ export type MeView = PlayerBrief & {
   preferences: ProfilePreferences;
   achievements: AchievementView[];
   questStamps: QuestStamp[];
+  /** 天气限定章：下雨、下雪、起雾、打雷的当天到访才盖得到 */
+  specialStamps: { day: string; kind: string; title: string; art: string; at: string }[];
   /** 可选称号：默认称号 + 已解锁成就 */
   titleOptions: { id: string; title: string }[];
 };
@@ -307,6 +311,7 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
         const def = questById.get(claim.questId);
         return { questId: claim.questId, name: def?.name ?? claim.questId, art: def?.art ?? "ribbon", at: claim.at };
       }),
+      specialStamps: listSpecialStamps(db, player.id),
       titleOptions: [
         { id: "", title: DEFAULT_TITLE },
         ...achievements.map((achievement) => ({ id: achievement.placeId, title: achievement.title })),
@@ -457,16 +462,25 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
   }
 
   /** 到访：同地点同一天只记一次；每次到访都会把「当前所在地点」更新成这里 */
-  function visit(playerId: string, input: { placeId: string; kind?: string }): { visit: Visit; created: boolean; me: MeView; quests: QuestView[] } {
+  function visit(
+    playerId: string,
+    input: { placeId: string; kind?: string; specialStamp?: WeatherStamp | null },
+  ): { visit: Visit; created: boolean; special: (WeatherStamp & { fresh: boolean }) | null; me: MeView; quests: QuestView[] } {
     return withTransaction(db, () => {
       requirePlayer(playerId);
       const place = requirePlace(input.placeId);
       const kind = normalizeVisitKind(input.kind);
       const planned = planVisit(listVisitsAtPlace(db, playerId, place.id), place.id, nowIso(), kind);
       if (planned.created) insertVisit(db, playerId, planned.visit);
+      let special: (WeatherStamp & { fresh: boolean }) | null = null;
+      if (planned.created && input.specialStamp) {
+        const day = localDay(planned.visit.at);
+        const fresh = insertSpecialStamp(db, playerId, input.specialStamp, day, planned.visit.at);
+        special = { ...input.specialStamp, fresh };
+      }
       updateCurrentPlace(db, playerId, place.id);
       const quests = advance("visit", place.id, playerId);
-      return { visit: planned.visit, created: planned.created, me: meView(requirePlayer(playerId)), quests };
+      return { visit: planned.visit, created: planned.created, special, me: meView(requirePlayer(playerId)), quests };
     });
   }
 
