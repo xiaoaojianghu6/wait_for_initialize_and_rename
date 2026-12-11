@@ -634,3 +634,19 @@ body:has(.game-root) {
 /* 缩小时隐藏细碎植被，减少绘制节点；放大再显示 */
 svg[data-zoom="0"] .vg-mini,
 svg[data-zoom="1"] .vg-mini { display: none; }
+
+/* 顶栏天气：真实数据，拿不到就不显示 */
+.weather-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 9px;
+  border: 1.5px solid rgba(84, 64, 47, 0.45);
+  border-radius: 8px;
+  background: #fff7e4;
+  color: #6d5a44;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
