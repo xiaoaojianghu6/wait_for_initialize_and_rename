@@ -199,6 +199,8 @@ export type SessionView = {
   avatarOptions: AvatarOptionsView;
 };
 
+export type WeatherView = { temp: number; code: number; isDay: boolean; at: number; source: string };
+
 export const api = {
   bootstrap: () => request<Bootstrap>("/api/game/bootstrap"),
   place: (id: string) => request<PlaceDetail>(`/api/game/places/${encodeURIComponent(id)}`),
@@ -220,5 +222,6 @@ export const api = {
   route: (from: string, to: string) =>
     request<RouteView>(`/api/game/route?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   bingyan: () => request<BingyanView>("/api/game/bingyan"),
+  weather: () => request<WeatherView>("/api/game/weather"),
   session: () => request<SessionView>("/api/game/session"),
 };

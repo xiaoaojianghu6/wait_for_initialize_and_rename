@@ -13,11 +13,28 @@ import {
   type PlaceView,
   type QuestView,
   type StoryView,
+  type WeatherView,
 } from "./api";
 import type { Place, PlaceCategory } from "./types";
 import { IntelPanel, PeoplePanel } from "./panels";
 
 type Tab = "explore" | "footprints" | "publish" | "profile";
+
+/** 把 open-meteo 的 weather_code 折成中文，顶栏只放得下两三个字 */
+function weatherLabel(w: WeatherView): string {
+  const c = w.code;
+  if (c === 0) return w.isDay ? "晴" : "晴夜";
+  if (c <= 2) return "少云";
+  if (c === 3) return "阴";
+  if (c === 45 || c === 48) return "雾";
+  if (c >= 51 && c <= 57) return "毛毛雨";
+  if (c >= 61 && c <= 67) return "雨";
+  if (c >= 71 && c <= 77) return "雪";
+  if (c >= 80 && c <= 82) return "阵雨";
+  if (c >= 85 && c <= 86) return "阵雪";
+  if (c >= 95) return "雷雨";
+  return "多云";
+}
 
 const CATEGORY_LABELS: Record<string, string> = {
   landmark: "地标",
@@ -87,6 +104,7 @@ export default function GameApp() {
   const [toast, setToast] = useState<string | null>(null);
   const [panel, setPanel] = useState<"none" | "quest" | "footprints" | "profile" | "intel">("none");
   const [intel, setIntel] = useState<BingyanView | null>(null);
+  const [weather, setWeather] = useState<WeatherView | null>(null);
   const [avatarOptions, setAvatarOptions] = useState<AvatarOptionsView | null>(null);
   const [query, setQuery] = useState("");
   const [booth, setBooth] = useState<BoothState | null>(null);
@@ -129,6 +147,7 @@ export default function GameApp() {
       await refresh();
       if (cancelled) return;
       void api.bingyan().then(setIntel).catch(() => setIntel(null));
+      void api.weather().then(setWeather).catch(() => setWeather(null));
     })();
     return () => {
       cancelled = true;
@@ -464,6 +483,11 @@ export default function GameApp() {
           </span>
         </div>
         <div className="header-right">
+          {weather ? (
+            <span className="weather-chip" title={`校园天气 · ${weatherLabel(weather)} ${weather.temp}°`}>
+              {weatherLabel(weather)} {weather.temp}°
+            </span>
+          ) : null}
           <button type="button" className="icon-button" aria-label="我的档案" onClick={() => setPanel("profile")}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
