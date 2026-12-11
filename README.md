@@ -6,6 +6,11 @@
 游戏入口：`/game`（开发时 `http://localhost:3100/game`）。
 旧版校园地图工具仍然保留在 `/`，说明见文末「旧版工具」。
 
+![全图](docs/screenshots/v7-1-world.webp)
+![街区细节](docs/screenshots/v7-2-detail.webp)
+![地点卡](docs/screenshots/v7-zuiwan-card.webp)
+![手机](docs/screenshots/v3-4-mobile.webp)
+
 ## 这是什么
 
 HUSToday 解决了「查」的问题（课表、场馆、通知），但没有解决「走」的问题：校园里值得去的地方散落在各处，
