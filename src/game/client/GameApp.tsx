@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import GameMap from "./map/GameMap";
 import { avatarSvg, stampSvg, useVendorScripts } from "./vendor";
 import {
@@ -31,6 +32,15 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const categoryLabel = (category: string): string => CATEGORY_LABELS[category] ?? "校园一角";
+
+/** 队友照相亭需要的选项文案：id 必须和 domain/avatar.ts 的取值范围一致 */
+const AVATAR_OPTIONS = {
+  look: { ginkgo: "银杏", runner: "运动", lens: "镜头", maker: "手工" },
+  tone: { peach: "蜜桃", honey: "蜂蜜", umber: "赭石" },
+  item: { none: "空手", book: "书", camera: "相机", leaf: "叶子" },
+};
+
+type BoothState = { html: string; cls: string };
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "explore", label: "探索" },
@@ -79,6 +89,7 @@ export default function GameApp() {
   const [intel, setIntel] = useState<BingyanView | null>(null);
   const [avatarOptions, setAvatarOptions] = useState<AvatarOptionsView | null>(null);
   const [query, setQuery] = useState("");
+  const [booth, setBooth] = useState<BoothState | null>(null);
   const [routeView, setRouteView] = useState<{
     coords: [number, number][];
     meters: number;
@@ -159,6 +170,31 @@ export default function GameApp() {
     },
     [boot, openPlace, say],
   );
+
+  const openBooth = useCallback(() => {
+    if (!boot) return;
+    const w = window as unknown as {
+      openCampusBooth?: (config: Record<string, unknown>) => void;
+      CampusModel?: { avatarOptions: typeof AVATAR_OPTIONS };
+    };
+    if (!w.openCampusBooth) {
+      say("照相亭还没准备好，稍等一下再点");
+      return;
+    }
+    w.CampusModel = w.CampusModel ?? { avatarOptions: AVATAR_OPTIONS };
+    w.openCampusBooth({
+      current: { look: boot.me.look, tone: boot.me.tone, item: boot.me.item },
+      header: "照相亭",
+      // 队友的照相亭在 showModal 返回后会立刻 document.querySelector('.booth-card')，
+      // 所以这里必须同步把 DOM 挂上去
+      showModal: (html: string, _kind: string, cls: string) => flushSync(() => setBooth({ html, cls })),
+      save: (draft: { look: string; tone: string; item: string }) => {
+        setBooth(null);
+        void doMe(draft);
+      },
+      cancel: () => setBooth(null),
+    });
+  }, [boot, doMe, say]);
 
   const matches = useMemo(() => {
     const needle = query.trim();
@@ -586,6 +622,9 @@ export default function GameApp() {
                       </label>
                     </>
                   ) : null}
+                  <button type="button" className="gq-action" disabled={busy} onClick={openBooth}>
+                    去照相亭拍一张
+                  </button>
                   {intel?.me ? (
                     <button
                       type="button"
@@ -607,6 +646,12 @@ export default function GameApp() {
               </div>
             ) : null}
           </div>
+        </div>
+      ) : null}
+
+      {booth ? (
+        <div className="modal-layer" role="dialog" aria-modal="true" aria-label="照相亭">
+          <div className={`modal-card pixel-panel ${booth.cls}`} dangerouslySetInnerHTML={{ __html: booth.html }} />
         </div>
       ) : null}
 
