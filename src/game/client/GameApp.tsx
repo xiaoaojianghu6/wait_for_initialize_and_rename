@@ -727,6 +727,20 @@ export default function GameApp() {
 
             {panel === "footprints" ? (
               <>
+                {boot.notices.length ? (
+                  <section className="gq-quest-stamps" aria-label="最近">
+                    <h3>最近</h3>
+                    <ul className="gq-notices">
+                      {boot.notices.map((notice) => (
+                        <li key={notice.id}>
+                          <button type="button" className="gq-link" onClick={() => openPlace(toPlace(boot.places.find((p) => p.id === notice.placeId)!))}>
+                            {notice.text}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
                 {boot.me.questStamps.length ? (
                   <section className="gq-quest-stamps" aria-label="委托纪念章">
                     <h3>委托纪念章</h3>
