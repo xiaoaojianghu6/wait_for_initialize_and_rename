@@ -51,3 +51,15 @@ export function countVisitsByPlace(db: DatabaseSync): Map<string, number> {
   }
   return counts;
 }
+
+/** 所有玩家各自去过哪些地点：用来算「同行」推荐 */
+export function visitedByPlayer(db: DatabaseSync): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const row of queryAll(db, "SELECT player_id, place_id FROM visits")) {
+    const playerId = text(row, "player_id");
+    const set = out.get(playerId) ?? new Set<string>();
+    set.add(text(row, "place_id"));
+    out.set(playerId, set);
+  }
+  return out;
+}
