@@ -593,3 +593,15 @@ body:has(.game-root) {
     font-size: 11.5px;
   }
 }
+
+/* 队友的 profile-campus.webp 当档案页抬头 */
+.gq-profile-banner {
+  height: 84px;
+  margin: -4px -4px 12px;
+  border-radius: 7px;
+  border: 2px solid #b8975f;
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+  box-shadow: inset 0 -18px 26px #40301c33;
+}

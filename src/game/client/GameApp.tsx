@@ -580,6 +580,11 @@ export default function GameApp() {
 
             {panel === "profile" ? (
               <div className="gq-profile">
+                <div
+                  className="gq-profile-banner"
+                  style={{ backgroundImage: "url(/game/assets/profile-campus.webp)" }}
+                  aria-hidden="true"
+                />
                 <div className="gq-avatar" dangerouslySetInnerHTML={{ __html: avatarSvg({ look: boot.me.look, tone: boot.me.tone, item: boot.me.item } as Parameters<typeof avatarSvg>[0], "idle") }} />
                 <h3>{boot.me.name}</h3>
                 <p className="gq-title">{boot.me.title}</p>
