@@ -152,7 +152,9 @@ pnpm demo    # 起开发服务器（默认 3000）
 
 - 玩法、数据模型、生成管线细节：[`docs/GAME.md`](docs/GAME.md)
 - 当前状态、验证记录与已知限制：[`docs/STATUS.md`](docs/STATUS.md)
-- 演示前的待办：[`docs/TODO.md`](docs/TODO.md)
+- 演示前待办：[`docs/TODO.md`](docs/TODO.md)
+- 5 分钟演示脚本：[`docs/DEMO.md`](docs/DEMO.md)
+- 本地搭建与常见问题：[`docs/SETUP.md`](docs/SETUP.md)
 - 开发与协同规则：[`AGENTS.md`](AGENTS.md)、[`law/INFOSEMON.md`](law/INFOSEMON.md)
 
 ## 数据来源
