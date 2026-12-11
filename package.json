@@ -20,14 +20,19 @@
     "events:sync": "tsx scripts/events/sync.ts",
     "events:gazetteer": "tsx scripts/events/sync.ts --offline",
     "notes:seed": "tsx scripts/notes/seed.ts",
-    "bus:build": "tsx scripts/build-bus.ts"
+    "bus:build": "tsx scripts/build-bus.ts",
+    "game:map": "node scripts/game/build-map.mjs",
+    "db:migrate": "tsx scripts/db/migrate.ts",
+    "db:seed": "tsx scripts/db/seed.ts",
+    "db:reset": "tsx scripts/db/reset.ts"
   },
   "dependencies": {
     "maplibre-gl": "^5.1.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",

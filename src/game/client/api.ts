@@ -1,0 +1,139 @@
+/**
+ * 前端访问游戏接口的唯一入口：统一解包 {ok,data} / {ok,error}，
+ * 页面里只拿数据、只处理异常，不重复写 fetch 和错误分支。
+ */
+
+type Envelope<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
+    cache: "no-store",
+  });
+  let body: Envelope<T>;
+  try {
+    body = (await res.json()) as Envelope<T>;
+  } catch {
+    throw new Error(`接口返回的不是 JSON（${res.status}）`);
+  }
+  if (!body.ok) throw new Error(body.error?.message ?? "请求失败");
+  return body.data;
+}
+
+export type StoryView = {
+  id: string;
+  placeId: string;
+  authorId: string;
+  author: string;
+  title: string;
+  body: string;
+  image: string;
+  likes: number;
+  liked: boolean;
+  createdAt: string;
+};
+
+export type PlaceView = {
+  id: string;
+  name: string;
+  tier: number;
+  blurb: string;
+  category: string;
+  kind: string;
+  sprite: string | null;
+  source: string;
+  x: number;
+  y: number;
+  lng: number;
+  lat: number;
+  building: string | null;
+  achievement: string;
+  stampArt: string;
+  visited: boolean;
+};
+
+export type QuestStepView = {
+  type: string;
+  placeId: string | null;
+  placeName: string | null;
+  label: string;
+  done: boolean;
+  current: boolean;
+  concealed: boolean;
+};
+
+export type QuestView = {
+  id: string;
+  name: string;
+  kind: string;
+  reward: string;
+  art: string;
+  intro: string;
+  phase: "available" | "active" | "ready" | "claimed";
+  phaseLabel: string;
+  step: number;
+  total: number;
+  steps: QuestStepView[];
+  clue: string | null;
+  guessOptions: { id: string; name: string }[];
+  wrongHint: string | null;
+  next: { action: "accept" | "guess" | "visit" | "publish" | "claim"; placeId: string | null; label: string | null } | null;
+  trackerText: string;
+};
+
+export type MeView = {
+  id: string;
+  name: string;
+  look: string;
+  tone: string;
+  item: string;
+  squadId: string | null;
+  titlePlaceId: string;
+  title: string;
+  currentPlaceId: string | null;
+  demo: boolean;
+  createdAt: string;
+  summary: { visitedCount: number; storyCount: number; ownedCount: number; achievementCount: number };
+  preferences: { totalVisits: number; categories: { category: string; count: number }[] };
+};
+
+export type SquadView = {
+  id: string;
+  name: string;
+  motto: string;
+  members: { id: string; name: string; look: string; tone: string; item: string }[];
+};
+
+export type Bootstrap = {
+  places: PlaceView[];
+  meta: { width: number; height: number; metersPerPixel: number; origin: { lng: number; lat: number }; kx: number; ky: number };
+  me: MeView;
+  quests: QuestView[];
+  squads: SquadView[];
+  storiesByPlace: Record<string, { count: number; mine: StoryView[]; ownerId: string | null; ownerName: string | null; ownerLikes: number }>;
+  mail: { total: number; byPlace: Record<string, number> };
+};
+
+export type PlaceDetail = {
+  place: PlaceView & { visitCount: number; storyCount: number };
+  stories: StoryView[];
+  owner: { storyId: string; authorId: string; author: string; title: string; likes: number } | null;
+  visit: { placeId: string; at: string; day: string; kind: string } | null;
+  achievement: { placeId: string; placeName: string; title: string; art: string; at: string } | null;
+};
+
+export const api = {
+  bootstrap: () => request<Bootstrap>("/api/game/bootstrap"),
+  place: (id: string) => request<PlaceDetail>(`/api/game/places/${encodeURIComponent(id)}`),
+  visit: (placeId: string) => request<{ visit: unknown; achievement: unknown }>("/api/game/visit", { method: "POST", body: JSON.stringify({ placeId }) }),
+  publish: (placeId: string, title: string, body: string) =>
+    request<StoryView>("/api/game/stories", { method: "POST", body: JSON.stringify({ placeId, title, body }) }),
+  like: (storyId: string) => request<{ likes: number; liked: boolean }>(`/api/game/stories/${encodeURIComponent(storyId)}/like`, { method: "POST" }),
+  quest: (id: string, action: "accept" | "answer" | "claim", placeId?: string) =>
+    request<QuestView>(`/api/game/quests/${encodeURIComponent(id)}/${action}`, {
+      method: "POST",
+      body: JSON.stringify(placeId ? { placeId } : {}),
+    }),
+  me: (patch: Record<string, unknown>) => request<MeView>("/api/game/me", { method: "PATCH", body: JSON.stringify(patch) }),
+};

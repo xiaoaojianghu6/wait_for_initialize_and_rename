@@ -1,0 +1,236 @@
+/* 游戏专属样式：叠在队友原型的 style.css 之上，只补新地图层需要的东西 */
+
+body:has(.game-root) {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #c5cfc0;
+}
+
+.game-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.game-root .app-shell {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* 地图：未开发区域用队友的迷雾纹理；去掉 will-change，缩放停下来后矢量楼栋才会重新栅格化保持清晰 */
+.map-viewport {
+  background-image: url("/game/assets/unexplored.svg");
+}
+.map-world {
+  will-change: auto;
+}
+
+/* 楼栋层：按批次从地面长出来 */
+.bd-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bd-layer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bd,
+.bds {
+  opacity: 0;
+}
+.bd {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.bd.in {
+  animation: bd-pop 0.6s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.bds.in {
+  animation: bd-fade 0.45s ease-out both;
+  animation-delay: calc(var(--d, 0ms) + 240ms);
+}
+@keyframes bd-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.5);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bd-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 路线：非缩放描边，任何缩放下线宽一致 */
+.route-line-shadow {
+  stroke-width: 11px;
+}
+.route-line {
+  stroke-width: 5px;
+  stroke-dasharray: 11 8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd.in,
+  .bds.in,
+  .bd-mark.on {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
+
+/* 楼栋名 / 地标名：直接显示，按缩放等级淡入 */
+#bd-labels text.lbl {
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+}
+#bd-labels text.lbl.on {
+  opacity: 1;
+}
+#bd-labels text.lbl:hover {
+  fill: #8a3f2a;
+}
+.bd-mark {
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: auto;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.bd-mark.on {
+  animation: mark-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes mark-pop {
+  0% { opacity: 0; transform: translateY(6px) scaleY(0.4) scaleX(1.15); }
+  60% { opacity: 1; transform: translateY(0) scaleY(1.04) scaleX(0.98); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 今日委托 / 新故事 / 选中：只留一个小圆点，不挡地图 */
+.map-pins .map-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  border: 2px solid #fff5df;
+  background: #279d91;
+  box-shadow: 0 1px 0 rgba(64, 48, 36, 0.45);
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.map-pins .map-dot.quest {
+  background: #fa747a;
+  animation: dot-pulse 1.6s ease-in-out infinite;
+}
+.map-pins .map-dot.fresh {
+  background: #edb74a;
+}
+.map-pins .map-dot.sel {
+  background: #403024;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+}
+@keyframes dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 116, 122, 0.55); }
+  55% { box-shadow: 0 0 0 7px rgba(250, 116, 122, 0); }
+}
+
+/* ---------- 地点卡与玩法（接真实接口后的组件） ---------- */
+.place-sheet { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+.ps-blurb { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.gq-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.gq-tag {
+  font-size: 11px; line-height: 1; padding: 5px 7px 4px;
+  border: 2px solid var(--line); border-radius: 6px; background: #fff6e2; color: var(--brown);
+}
+.gq-tag.on { border-color: var(--teal); color: #1c6f66; background: #e9f7f2; }
+.gq-tag.owner { border-color: var(--gold); color: #8a5c12; background: #fff4d6; }
+.gq-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.gq-action {
+  font: inherit; font-size: 12px; cursor: pointer;
+  padding: 8px 13px 7px; border: 2px solid var(--brown); border-radius: 7px;
+  background: #fff8e8; color: var(--ink); box-shadow: 0 3px 0 #7b533a;
+}
+.gq-action:active { transform: translateY(2px); box-shadow: 0 1px 0 #7b533a; }
+.gq-action:disabled { opacity: .5; cursor: not-allowed; }
+.gq-action.primary { background: var(--coral); border-color: var(--coral-dark); color: #fff; box-shadow: 0 3px 0 var(--coral-dark); }
+.gq-action.primary:active { box-shadow: 0 1px 0 var(--coral-dark); }
+.gq-hint { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.gq-bar { display: block; height: 8px; border: 2px solid var(--line); border-radius: 5px; background: #f2e4c6; overflow: hidden; }
+.gq-bar i { display: block; height: 100%; background: var(--coral); }
+.gq-link {
+  font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+  border: 0; background: none; color: var(--teal); text-decoration: underline; padding: 0;
+}
+.gq-stories { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gq-story { border: 2px solid var(--line); border-radius: 7px; background: #fffaf0; padding: 8px 9px 7px; }
+.gq-story-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gq-story-head strong { font-size: 12.5px; }
+.gq-story p { margin: 4px 0 3px; font-size: 12px; line-height: 1.55; color: #4d3b2c; }
+.gq-story small { font-size: 10.5px; color: var(--muted); }
+.gq-like {
+  font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap;
+  border: 2px solid var(--line); border-radius: 6px; background: #fff; color: var(--coral-dark); padding: 3px 7px 2px;
+}
+.gq-like.on { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
+.gq-empty { font-size: 12px; color: var(--muted); border: 2px dashed var(--line); border-radius: 7px; padding: 12px; text-align: center; }
+.modal-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 36px)); max-height: min(78vh, 620px); overflow: auto; padding: 16px 18px 18px; z-index: 41; }
+.gq-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.gq-modal-head h2 { margin: 0; font-size: 16px; }
+.gq-intro { margin: 0 0 9px; font-size: 12px; line-height: 1.6; color: #4d3b2c; }
+.gq-steps { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gq-steps li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #4d3b2c; }
+.gq-step-no { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 2px solid var(--line); border-radius: 50%; font-size: 10px; background: #fff; }
+.gq-steps li.done .gq-step-no { background: var(--teal); border-color: var(--teal); color: #fff; }
+.gq-steps li.current { font-weight: 700; }
+.gq-clue { margin: 0 0 10px; font-size: 12px; line-height: 1.7; padding: 9px 10px; border: 2px dashed var(--gold); border-radius: 7px; background: #fff6dd; color: #7a5313; }
+.gq-guesses { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.gq-stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
+.gq-stamp { font: inherit; cursor: pointer; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gq-stamp span { display: block; width: 56px; height: 56px; }
+.gq-stamp svg { width: 100%; height: 100%; }
+.gq-stamp small { font-size: 10.5px; color: #4d3b2c; text-align: center; }
+.gq-profile { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gq-avatar { width: 84px; height: 96px; }
+.gq-avatar svg { width: 100%; height: 100%; }
+.gq-profile h3 { margin: 2px 0 0; font-size: 15px; }
+.gq-title { margin: 0; font-size: 12px; color: var(--teal); }
+.gq-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; margin: 10px 0 0; }
+.gq-stats div { text-align: center; border: 2px solid var(--line); border-radius: 7px; background: #fffaf0; padding: 7px 4px 6px; }
+.gq-stats dt { font-size: 10.5px; color: var(--muted); }
+.gq-stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; }
+.gq-compose { display: flex; flex-direction: column; gap: 8px; }
+.gq-field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.gq-field input, .gq-field textarea {
+  font: inherit; font-size: 12.5px; color: var(--ink); padding: 8px 9px;
+  border: 2px solid var(--line); border-radius: 7px; background: #fffdf6; resize: vertical;
+}
+.gq-field input:focus, .gq-field textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+@media (max-width: 720px) {
+  .place-sheet { top: auto; bottom: 118px; left: 12px; right: 12px; width: auto; max-height: 52vh; }
+  .quest-card { top: 96px; left: 12px; width: 208px; padding: 10px 12px; }
+  .gq-stats { grid-template-columns: repeat(2, 1fr); }
+}
