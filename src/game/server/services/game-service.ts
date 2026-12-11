@@ -85,6 +85,7 @@ import {
   hasLike,
   insertStory,
   listLikedStoryIds,
+  listLikesOnMyStories,
   listOwners,
   listStoriesByAuthor,
   listStoriesByPlace,
@@ -191,6 +192,14 @@ export type Bootstrap = {
   storiesByPlace: StoriesByPlace;
   mail: MailView;
   squadActivity: SquadActivityView | null;
+  notices: NoticeView[];
+};
+
+export type NoticeView = {
+  id: string;
+  text: string;
+  at: string;
+  placeId: string;
 };
 
 export type SquadActivityView = {
@@ -770,6 +779,14 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
       people,
       storiesByPlace,
       squadActivity: squadActivity(playerId),
+      notices: listLikesOnMyStories(db, playerId, new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()).map(
+        (notice) => ({
+          id: `${notice.storyId}:${notice.at}`,
+          text: `${notice.likerName} 喜欢了你在${notice.placeName}写的故事「${notice.title}」`,
+          at: notice.at,
+          placeId: notice.placeId,
+        }),
+      ),
       mail: { letters, byPlace, total: letters.length },
     };
   }

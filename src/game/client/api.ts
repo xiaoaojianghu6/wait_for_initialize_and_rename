@@ -186,6 +186,7 @@ export type PeopleView = {
 
 export type Bootstrap = {
   squadActivity: SquadActivityView | null;
+  notices: { id: string; text: string; at: string; placeId: string }[];
   places: PlaceView[];
   meta: { width: number; height: number; metersPerPixel: number; origin: { lng: number; lat: number }; kx: number; ky: number };
   me: MeView;

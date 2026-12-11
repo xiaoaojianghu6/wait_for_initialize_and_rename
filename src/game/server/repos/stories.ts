@@ -147,3 +147,43 @@ export function listOwners(db: DatabaseSync): OwnerRecord[] {
     likes: numberOf(row, "likes"),
   }));
 }
+
+export type StoryLikeNotice = {
+  storyId: string;
+  placeId: string;
+  placeName: string;
+  title: string;
+  likerName: string;
+  at: string;
+};
+
+/** 别人给我点过的赞，最近的在前（站内提醒用） */
+export function listLikesOnMyStories(
+  db: DatabaseSync,
+  authorId: string,
+  sinceIso: string,
+  limit = 12,
+): StoryLikeNotice[] {
+  return queryAll(
+    db,
+    `SELECT l.story_id, l.created_at, p.name AS liker_name, s.place_id, s.title, pl.name AS place_name
+       FROM story_likes l
+       JOIN stories s ON s.id = l.story_id
+       JOIN players p ON p.id = l.player_id
+       JOIN places pl ON pl.id = s.place_id
+      WHERE s.author_id = ? AND l.player_id <> ? AND l.created_at >= ?
+      ORDER BY l.created_at DESC
+      LIMIT ?`,
+    authorId,
+    authorId,
+    sinceIso,
+    limit,
+  ).map((row) => ({
+    storyId: text(row, "story_id"),
+    placeId: text(row, "place_id"),
+    placeName: text(row, "place_name"),
+    title: text(row, "title"),
+    likerName: text(row, "liker_name"),
+    at: text(row, "created_at"),
+  }));
+}

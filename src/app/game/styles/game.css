@@ -681,3 +681,8 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 .people-route li.on .route-index { background: var(--teal); }
 .people-route strong { display: block; font-size: 14px; color: var(--ink); }
 .people-route small { color: var(--muted); font-size: 12px; }
+
+/* 站内提醒 */
+.gq-notices { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.gq-notices li { font-size: 13px; line-height: 1.5; color: var(--ink); }
+.gq-notices .gq-link { text-align: left; font-size: 13px; }
