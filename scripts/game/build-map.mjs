@@ -500,7 +500,8 @@ svg.push(`<defs>` + Object.entries(veg.symbols).map(([k, v]) => `<g id="vg-${k}"
 
 const wallFill = (cat, kind) => (WALL_BY_CAT[cat] ?? WALL_BY_CAT.other)[kind === "front" ? 0 : kind === "left" ? 1 : 2];
 
-/** 墙面上的窗格：按墙的长短算行列，靠哈希决定哪扇亮着 */
+/** 墙面上的窗格：按墙的长短算行列，靠哈希决定哪扇亮着。
+ *  同一栋楼的窗合并成 2 条 path（亮窗/玻璃），否则六千多扇窗会把 DOM 拖垮。 */
 const windowsOf = (a, c, h, cat, b) => {
   const dx = c[0] - a[0];
   const dy = c[1] - a[1];
@@ -512,27 +513,40 @@ const windowsOf = (a, c, h, cat, b) => {
   const cols = Math.floor((len - 3.4) / 4.4);
   if (cols < 1) return "";
   const start = (len - cols * 4.4) / 2 + 1;
-  let out = "";
+  const at = (t, down) => [a[0] + ux * t, a[1] + uy * t + down];
+  let lit = "";
+  let glass = "";
+  let sill = "";
+  let balcony = "";
   if (cat === "dorm" && len > 16) {
     // 宿舍：阳台横带 + 栏杆点
-    out += `<path d="${pathOf([a, c, [c[0], c[1] + 6], [a[0], a[1] + 6]])}" fill="#fff6e2" fill-opacity="0.5"/>`;
-    out += `<path d="M${f1(a[0])} ${f1(a[1] + 6)}L${f1(c[0])} ${f1(c[1] + 6)}" stroke="${OUTLINE}" stroke-opacity="0.45" stroke-width="0.6"/>`;
+    balcony += `<path d="${pathOf([a, c, [c[0], c[1] + 6], [a[0], a[1] + 6]])}" fill="#fff6e2" fill-opacity="0.5"/>`;
+    balcony += `<path d="M${f1(a[0])} ${f1(a[1] + 6)}L${f1(c[0])} ${f1(c[1] + 6)}" stroke="${OUTLINE}" stroke-opacity="0.45" stroke-width="0.6"/>`;
+    let rails = "";
     for (let t = 1.5; t < len; t += 2.4) {
-      const rx = a[0] + ux * t;
-      const ry = a[1] + uy * t;
-      out += `<path d="M${f1(rx)} ${f1(ry + 3.4)}L${f1(rx)} ${f1(ry + 6)}" stroke="${OUTLINE}" stroke-opacity="0.32" stroke-width="0.5"/>`;
+      const [rx, ry] = at(t, 0);
+      rails += `M${f1(rx)} ${f1(ry + 3.4)}L${f1(rx)} ${f1(ry + 6)}`;
     }
+    balcony += `<path d="${rails}" stroke="${OUTLINE}" stroke-opacity="0.32" stroke-width="0.5"/>`;
   }
   for (let r = 0; r < rows; r++) {
     const y0 = 2.6 + r * ((h - 4) / rows);
     for (let ci = 0; ci < cols; ci++) {
       const t = start + ci * 4.4;
-      const lit = hash2(b.idx * 17 + ci, r * 31 + b.meta.batch, 131) > 0.87;
-      const p1 = [a[0] + ux * t, a[1] + uy * t + y0];
-      const p2 = [p1[0] + ux * 2.6, p1[1] + uy * 2.6];
-      out += `<path class="win" d="M${f1(p1[0])} ${f1(p1[1])}L${f1(p2[0])} ${f1(p2[1])}L${f1(p2[0])} ${f1(p2[1] + 3)}L${f1(p1[0])} ${f1(p1[1] + 3)}Z" fill="${lit ? LIT : GLASS}" fill-opacity="${lit ? 0.95 : 0.7}"/>`;
+      const [x1, y1] = at(t, y0);
+      const [x2, y2] = at(t + 2.6, y0);
+      const seg = `M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}L${f1(x2)} ${f1(y2 + 3)}L${f1(x1)} ${f1(y1 + 3)}Z`;
+      if (hash2(b.idx * 17 + ci, r * 31 + b.meta.batch, 131) > 0.87) lit += seg;
+      else glass += seg;
     }
+    const [sx1, sy1] = at(start, y0 + 3);
+    const [sx2, sy2] = at(start + cols * 4.4, y0 + 3);
+    sill += `M${f1(sx1)} ${f1(sy1)}L${f1(sx2)} ${f1(sy2)}`;
   }
+  let out = balcony;
+  if (lit) out += `<path class="win" d="${lit}" fill="${LIT}" fill-opacity="0.95"/>`;
+  if (glass) out += `<path class="win" d="${glass}" fill="${GLASS}" fill-opacity="0.7"/>`;
+  out += `<path d="${sill}" stroke="${OUTLINE}" stroke-opacity="0.22" stroke-width="0.5"/>`;
   return out;
 };
 
@@ -596,6 +610,9 @@ for (const b of drawn) {
       const mx = (w.a[0] + w.c[0]) / 2;
       const my = (w.a[1] + w.c[1]) / 2;
       body.push(`<path d="M${f1(mx - 1.6)} ${f1(my + b.h)}L${f1(mx - 1.6)} ${f1(my + b.h - 4.6)}L${f1(mx + 1.6)} ${f1(my + b.h - 4.6)}L${f1(mx + 1.6)} ${f1(my + b.h)}Z" fill="${OUTLINE}" fill-opacity="0.55"/>`);
+      // 门头雨棚 + 门前一步台阶
+      body.push(`<path d="M${f1(mx - 2.6)} ${f1(my + b.h - 4.6)}l2.6 -2.2l2.6 2.2z" fill="${roofC}" stroke="${OUTLINE}" stroke-opacity="0.5" stroke-width="0.4"/>`);
+      body.push(`<path d="M${f1(mx - 2.2)} ${f1(my + b.h)}h4.4" stroke="#fff8ea" stroke-opacity="0.55" stroke-width="0.8"/>`);
     }
   }
 
@@ -650,6 +667,21 @@ for (const b of drawn) {
         body.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="2.8" fill="#8f7f6c" stroke="${OUTLINE}" stroke-opacity="0.5" stroke-width="0.45"/>`);
         body.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="1" fill="#f6efe0" fill-opacity="0.8"/>`);
       }
+    }
+  }
+
+  // 外墙空调外机：小方块 + 阴影，近看有生活气
+  if (b.area > 40 && b.h > 8) {
+    const n = b.area > 120 ? 3 : 1;
+    for (let i = 0; i < n; i++) {
+      const hx = hash2(b.idx * 29 + i, meta.batch * 13 + i, 181);
+      const w0 = walls[Math.floor(hx * walls.length)];
+      if (!w0) continue;
+      const t = 0.2 + hx * 0.6;
+      const ax = w0.a[0] + (w0.c[0] - w0.a[0]) * t;
+      const ay = w0.a[1] + (w0.c[1] - w0.a[1]) * t + b.h * 0.45;
+      body.push(`<rect x="${f1(ax - 1.1)}" y="${f1(ay - 1)}" width="2.2" height="2" fill="#c9bfae" stroke="${OUTLINE}" stroke-opacity="0.45" stroke-width="0.35"/>`);
+      body.push(`<path d="M${f1(ax - 1.1)} ${f1(ay + 1)}h2.2" stroke="${OUTLINE}" stroke-opacity="0.3" stroke-width="0.35"/>`);
     }
   }
 

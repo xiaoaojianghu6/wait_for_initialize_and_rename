@@ -23,6 +23,15 @@ const SYMBOLS = {
 <circle cx="-3.4" cy="-14.2" r="3.1" fill="#9dc06a"/>
 <circle cx="2.4" cy="-15.2" r="3.2" fill="#a8c874"/>
 <circle cx="0.4" cy="-16.8" r="2.5" fill="#b7d287"/>`,
+  "plane-gold": `<ellipse class="vg-sh" cx="0.6" cy="0.1" rx="7.4" ry="2.1"/>
+<path d="M-1 0L-0.5 -7.6L0.6 -7.6L1 0Z" fill="#7d5a3c" stroke="#4a3424" stroke-width="0.4"/>
+<path d="M0 -6.4L-3.4 -9.4M0 -6.9L3.2 -9.6" stroke="#4a3424" stroke-width="0.7" fill="none"/>
+<circle cx="-3.2" cy="-10.4" r="4.5" fill="#b58a3c"/>
+<circle cx="3.1" cy="-10.8" r="4.3" fill="#c79c4a"/>
+<circle cx="-0.2" cy="-13.4" r="4.9" fill="#dcb45c"/>
+<circle cx="-3.4" cy="-14.2" r="3.1" fill="#eccb78"/>
+<circle cx="2.4" cy="-15.2" r="3.2" fill="#f0d489"/>
+<circle cx="0.4" cy="-16.8" r="2.5" fill="#f6e0a4"/>`,
   // 香樟：常绿，树冠更圆、更暗
   camphor: `<ellipse class="vg-sh" cx="0.6" cy="0.1" rx="6.2" ry="1.9"/>
 <path d="M-0.9 0L-0.5 -6.4L0.5 -6.4L0.9 0Z" fill="#6d4d34" stroke="#42301f" stroke-width="0.4"/>
@@ -121,7 +130,8 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
 
   const plantTree = (x, y, s, roadside = false) => {
     const h = hash(Math.round(x), Math.round(y), 71);
-    const kind = pickTree(h, roadside);
+    let kind = pickTree(h, roadside);
+    if (kind === "plane" && hash(Math.round(x), Math.round(y), 103) < 0.22) kind = "plane-gold";
     put(kind, x, y, s, 0);
     trees++;
 

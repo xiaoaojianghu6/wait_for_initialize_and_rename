@@ -142,7 +142,9 @@ body:has(.game-root) {
 }
 .map-pins .map-dot.quest {
   background: #fa747a;
-  animation: dot-pulse 1.6s ease-in-out infinite;
+  box-shadow:
+    0 0 0 3px rgba(250, 116, 122, 0.35),
+    0 1px 0 rgba(64, 48, 36, 0.45);
 }
 .map-pins .map-dot.fresh {
   background: #edb74a;
@@ -153,10 +155,7 @@ body:has(.game-root) {
   height: 10px;
   margin: -5px 0 0 -5px;
 }
-@keyframes dot-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 116, 122, 0.55); }
-  55% { box-shadow: 0 0 0 7px rgba(250, 116, 122, 0); }
-}
+/* 圆点不再做无限脉冲：任何常驻动画都会让整张地图每帧重绘，帧率掉到个位数 */
 
 /* ---------- 地点卡与玩法（接真实接口后的组件） ---------- */
 .place-sheet { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
