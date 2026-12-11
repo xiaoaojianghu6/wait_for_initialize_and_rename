@@ -11,11 +11,14 @@
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="gear-keys.css">
   <link rel="stylesheet" href="photo-booth.css">
+  <link rel="stylesheet" href="mission-scenery.css">
+  <link rel="stylesheet" href="quest-book.css">
   <script defer src="model.js"></script>
   <script defer src="avatar-sprites.js"></script>
   <script defer src="gear-keys.js"></script>
   <script defer src="photo-booth.js"></script>
   <script defer src="profile-stamps.js"></script>
+  <script defer src="quests.js"></script>
   <script defer src="profile.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -36,11 +39,12 @@
       <div class="map-loading" id="map-loading"><span class="loading-sun">✦</span>正在打开你的像素校园…</div>
     </main>
 
-    <aside class="quest-card pixel-panel" id="quest-card"><div class="quest-title"><span class="quest-spark">✦</span><b>今日探索任务</b><button class="icon-btn compact" id="dismiss-quest" aria-label="收起探索提示"></button></div><p>在熟悉的路上，发现一点新故事。</p><div class="quest-progress"><span id="quest-progress-label">到访 0 / 3 个地点</span><span class="progress-track"><i id="quest-progress-fill"></i></span></div><button class="text-button" id="quest-library">从图书馆开始</button></aside>
+    <aside class="quest-card pixel-panel" id="quest-card"><div class="quest-title"><span class="quest-spark" aria-hidden="true">✦</span><b>校园委托板</b><button class="icon-btn compact" id="dismiss-quest" aria-label="收起委托板"></button></div><p id="quest-tracker">挑一张委托，去校园里找线索。</p><div class="quest-progress"><span id="quest-progress-label">今日到访 0 / 3 个地点</span><span class="progress-track"><i id="quest-progress-fill"></i></span></div><div class="quest-actions"><button id="open-quests">翻开委托</button><button class="text-button" id="quest-library">从图书馆开始</button></div></aside>
+    <button type="button" id="quest-bookmark" aria-label="展开校园委托板" hidden>委托板</button>
 
     <div class="map-tools" aria-label="地图工具"><button id="zoom-in" class="map-tool pixel-panel" aria-label="放大地图" title="放大地图"></button><button id="zoom-out" class="map-tool pixel-panel" aria-label="缩小地图" title="缩小地图"></button><button id="fit-map" class="map-tool pixel-panel" aria-label="查看全校" title="查看全校"></button><button id="locate-me" class="map-tool pixel-panel" aria-label="查看体验到访位置" title="体验到访位置"></button></div>
 
-    <section class="search-dock" aria-label="搜索校园地点和故事"><div class="search-box pixel-panel"><span id="search-icon"></span><input id="campus-search" type="search" placeholder="搜索地点或故事" autocomplete="off" aria-label="搜索地点或故事" aria-controls="search-results" aria-expanded="false"><kbd>/</kbd></div><div id="search-results" class="search-results pixel-panel" hidden></div></section>
+    <section class="search-dock" aria-label="搜索校园地点和故事"><div class="search-box pixel-panel"><span id="search-icon"></span><input id="campus-search" type="search" placeholder="搜索地点、故事或委托" autocomplete="off" aria-label="搜索地点或故事" aria-description="也可以搜索集章、谜邮或采风任务" aria-controls="search-results" aria-expanded="false"><kbd>/</kbd></div><div id="search-results" class="search-results pixel-panel" hidden></div></section>
     <button id="discover-stories" class="discover-chip pixel-panel"><span>✦</span> 放大地图，发现故事</button>
     <div class="zoom-caption" id="zoom-caption">拖动探索 · 滚轮或双指缩放</div>
 

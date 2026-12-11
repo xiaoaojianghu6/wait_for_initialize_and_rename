@@ -69,7 +69,7 @@ window.openCampusJournal = function ({ state, header, avatar, escape, showModal,
     <div class="journal-pages"><section class="journal-block journal-atlas"><div class="atlas-title"><h2>成就图鉴</h2><small>${earned.size} / ${state.places.length} 已解锁</small></div>
       <div class="journal-tabs" role="group" aria-label="成就类别">${categories.map(c => `<button type="button" data-stamp-category="${c}" aria-pressed="${c === category}">${c}</button>`).join('')}</div>
       <div id="journal-stamps" class="journal-stamps">${gallery()}</div><div id="stamp-detail" class="stamp-detail" hidden></div>
-    </section><div class="journal-side">${preferenceMarkup()}${storyMarkup()}</div></div>
+    </section><div class="journal-side">${preferenceMarkup()}${storyMarkup()}${window.CampusQuests.album(state)}</div></div>
     <footer class="journal-footer"><button class="journal-link" data-show-info>体验说明</button><button class="journal-link" id="reset-preview">重新体验</button></footer>
   </div>`, 'profile', 'journal-card');
   const card = document.querySelector('.journal-card');
