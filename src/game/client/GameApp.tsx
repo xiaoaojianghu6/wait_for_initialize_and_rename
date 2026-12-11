@@ -248,6 +248,20 @@ export default function GameApp() {
     }
   }
 
+  async function doCreateSquad(name: string) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api.createSquad(name);
+      await refresh();
+      say(`「${name}」建好了，已经把你放进队里`);
+    } catch (error) {
+      say(error instanceof Error ? error.message : "建队没成功");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function doMe(patch: Record<string, unknown>) {
     if (busy) return;
     setBusy(true);
@@ -679,6 +693,7 @@ export default function GameApp() {
                   squadId={boot.me.squadId}
                   busy={busy}
                   onJoin={(squadId) => void doMe({ squadId })}
+                  onCreate={(name) => void doCreateSquad(name)}
                 />
               </div>
             ) : null}

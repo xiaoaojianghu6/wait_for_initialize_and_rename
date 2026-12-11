@@ -19,6 +19,11 @@
 - `place_owners` 保存「地点 → 当前占领故事」，JSON 由仓储写入，读取时 JOIN 出作者名。
 - 首次成为某个地点的占领者时，写一条 `achievements`（地点称号），称号可以佩戴。
 
+### 小队
+
+- 种子小队两个：冰岩小队、定向越野小队，可以加入和退出。
+- 也可以自己建一个（2–20 字），建队后自动入队；同队的人在「可能同路的人」里多算一层关系。
+
 ### 委托
 
 委托是静态定义 + 每人一份进度：
@@ -45,7 +50,7 @@ SQLite（Node 内置 `node:sqlite`），迁移在 `scripts/db/migrations/0001_in
 | 表 | 关键列 | 说明 |
 |----|--------|------|
 | `places` | id, seq, name, tier, blurb, category, kind, sprite, source, x, y, lng, lat, building | 由 `public/game/data/places.json` 灌入；x/y 是画布像素 |
-| `squads` | id, name, motto, emoji | 种子：冰岩小队、定向越野小队 |
+| `squads` | id, name, motto, seq | 种子：冰岩小队、定向越野小队；也可以自己建 |
 | `players` | id, name, look, tone, item, squad_id, title, current_place_id, demo | demo 玩家用来展示「别人占着」的效果 |
 | `stories` | id, place_id, author_id, title, body, image, likes, created_at | likes 是冗余计数，真值是 `story_likes` |
 | `story_likes` | story_id, player_id, created_at | 主键 (story_id, player_id) |
@@ -79,6 +84,7 @@ SQLite（Node 内置 `node:sqlite`），迁移在 `scripts/db/migrations/0001_in
 | GET | `/api/game/places/[id]` | 地点详情（故事、占领者、到访、成就、委托进度） |
 | GET | `/api/game/route?from=&to=` | 真实步行路线，复用 `src/map/graph/route.ts` 的 `planRoute` |
 | GET | `/api/game/bingyan` | 冰岩账号、今日课表、球局、热点 |
+| POST | `/api/game/squads` | 建小队（2–20 字），创建者自动入队 |
 
 ## 4. 地图生成管线
 

@@ -74,7 +74,7 @@ import {
   updatePlayerTitle,
 } from "../repos/players";
 import { getProgress, listClaimed, listProgress, markClaimed, saveProgress } from "../repos/quests";
-import { getSquad, listSquadMembers, listSquads, type SquadMember } from "../repos/squads";
+import { getSquad, insertSquad, listSquadMembers, listSquads, type SquadMember } from "../repos/squads";
 import {
   addLike,
   countStoriesByPlace,
@@ -413,6 +413,23 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
     });
   }
 
+  /** 建一个小队，并把创建者直接放进队里 */
+  function createSquad(playerId: string, name: string): { squad: { id: string; name: string; motto: string }; me: MeView } {
+    return withTransaction(db, () => {
+      requirePlayer(playerId);
+      const clean = name.trim().replace(/\s+/g, " ");
+      if (clean.length < 2) throw new GameError(ErrorCode.VALIDATION_ERROR, "小队名至少 2 个字", 400);
+      if (clean.length > 20) throw new GameError(ErrorCode.VALIDATION_ERROR, "小队名最多 20 个字", 400);
+      if (listSquads(db).some((squad) => squad.name === clean)) {
+        throw new GameError(ErrorCode.SQUAD_EXISTS, "已经有同名的小队了", 409);
+      }
+      const id = `squad-${newStoryId().slice(0, 6)}`;
+      const squad = insertSquad(db, { id, name: clean, motto: "刚开张，先走两条路" });
+      updatePlayerSquad(db, playerId, squad.id);
+      return { squad, me: meView(requirePlayer(playerId)) };
+    });
+  }
+
   function updateMe(playerId: string, patch: UpdateMeInput): { me: MeView } {
     return withTransaction(db, () => {
       const player = requirePlayer(playerId);
@@ -679,6 +696,7 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
     ensurePlayer,
     session,
     switchSession,
+    createSquad,
     updateMe,
     visit,
     publishStory,

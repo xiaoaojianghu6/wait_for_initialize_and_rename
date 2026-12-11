@@ -32,6 +32,19 @@ export function getSquad(db: DatabaseSync, id: string): Squad | null {
   return row ? toSquad(row) : null;
 }
 
+/** 新建小队；seq 排在最后，列表里不会插到种子小队前面 */
+export function insertSquad(db: DatabaseSync, input: { id: string; name: string; motto: string }): Squad {
+  const row = queryOne(db, "SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM squads");
+  const seq = Number(row?.next ?? 1);
+  db.prepare("INSERT INTO squads (id, name, motto, seq) VALUES (?, ?, ?, ?)").run(
+    input.id,
+    input.name,
+    input.motto,
+    seq,
+  );
+  return { id: input.id, name: input.name, motto: input.motto };
+}
+
 /** 所有小队的成员，按小队 id 分组 */
 export function listSquadMembers(db: DatabaseSync): Map<string, SquadMember[]> {
   const rows = queryAll(
