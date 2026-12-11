@@ -61,3 +61,7 @@ export const RouteQuerySchema = z.object({
   from: requiredString("起点").min(1, "缺少起点"),
   to: requiredString("终点").min(1, "缺少终点"),
 });
+
+export const CreateSquadSchema = z.object({
+  name: z.string({ error: "小队名必须是文字" }).trim().min(2, { error: "小队名至少 2 个字" }).max(20, { error: "小队名最多 20 个字" }),
+});

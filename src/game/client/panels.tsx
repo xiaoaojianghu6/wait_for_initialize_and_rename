@@ -141,9 +141,11 @@ type PeopleProps = {
   squadId: string | null;
   busy: boolean;
   onJoin: (squadId: string | null) => void;
+  onCreate: (name: string) => void;
 };
 
-export function PeoplePanel({ squads, people, squadId, busy, onJoin }: PeopleProps) {
+export function PeoplePanel({ squads, people, squadId, busy, onJoin, onCreate }: PeopleProps) {
+  const [name, setName] = useState("");
   return (
     <div className="people">
       <h4>小队</h4>
@@ -161,6 +163,27 @@ export function PeoplePanel({ squads, people, squadId, busy, onJoin }: PeoplePro
           </button>
         ))}
       </div>
+      <form
+        className="gq-field people-create"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const clean = name.trim();
+          if (clean.length < 2) return;
+          onCreate(clean);
+          setName("");
+        }}
+      >
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={20}
+          placeholder="自己建一个小队，比如「早八逃兵」"
+          aria-label="小队名"
+        />
+        <button type="submit" className="gq-action" disabled={busy || name.trim().length < 2}>
+          建队
+        </button>
+      </form>
 
       <h4>可能同路的人</h4>
       <div className="people-list">

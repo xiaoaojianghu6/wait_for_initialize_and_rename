@@ -210,6 +210,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(placeId ? { placeId } : {}),
     }),
+  createSquad: (name: string) =>
+    request<{ squad: { id: string; name: string; motto: string }; me: MeView }>("/api/game/squads", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
   me: (patch: Record<string, unknown>) => request<MeView>("/api/game/me", { method: "PATCH", body: JSON.stringify(patch) }),
   route: (from: string, to: string) =>
     request<RouteView>(`/api/game/route?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
