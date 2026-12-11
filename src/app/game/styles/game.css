@@ -551,3 +551,11 @@ body:has(.game-root) {
     display: none;
   }
 }
+
+.map-dot.base {
+  width: 7px;
+  height: 7px;
+  border-width: 1.5px;
+  background: #fff6e0;
+  opacity: 0.85;
+}

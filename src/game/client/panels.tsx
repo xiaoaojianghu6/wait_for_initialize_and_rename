@@ -79,7 +79,7 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
           {data.lessons.length === 0 ? (
             <p className="gq-empty">
               {data.degraded.schedule
-                ? "课表没取到，可能接口暂时不通。"
+                ? data.degraded.schedule
                 : data.day
                   ? "今天课表上是空的，去校园里逛一圈吧。"
                   : "今天不在教学周（或还没排课），去校园里逛一圈吧。"}
@@ -106,7 +106,7 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
             </div>
           ))}
           {data.matches.length === 0 ? (
-            <p className="gq-empty">{data.degraded.badminton ? "球局没取到，可能接口暂时不通。" : "现在没有可报名的球局，晚点再来看看。"}</p>
+            <p className="gq-empty">{data.degraded.badminton ?? "现在没有可报名的球局，晚点再来看看。"}</p>
           ) : null}
         </div>
       ) : null}
@@ -127,7 +127,7 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
             </div>
           ))}
           {data.posts.length === 0 ? (
-            <p className="gq-empty">{data.degraded.hot ? "新鲜事没取到，可能接口暂时不通。" : "今天还没有新动态。"}</p>
+            <p className="gq-empty">{data.degraded.hot ?? "今天还没有新动态。"}</p>
           ) : null}
         </div>
       ) : null}

@@ -150,7 +150,7 @@ export type BingyanView = {
   lessons: LessonView[];
   matches: MatchView[];
   posts: HotView[];
-  degraded: { schedule: boolean; badminton: boolean; hot: boolean };
+  degraded: { schedule: string | null; badminton: string | null; hot: string | null };
 };
 
 export type PeopleView = {

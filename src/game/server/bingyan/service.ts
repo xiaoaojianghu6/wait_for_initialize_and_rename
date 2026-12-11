@@ -5,7 +5,7 @@
  * 前端据此显示“暂时没连上”，而不是整页报错。
  */
 
-import { badmintonMatches, hasKey, hotPosts, profile, scheduleDays } from "@/bingyan/client";
+import { badmintonMatchesResult, hasKey, hotPostsResult, profile, scheduleDaysResult } from "@/bingyan/client";
 import type { Place } from "../../domain/types";
 import { hotViews, matchViews, todaySchedule, type HotView, type LessonView, type MatchView } from "./adapter";
 
@@ -17,7 +17,8 @@ export type BingyanBundle = {
   lessons: LessonView[];
   matches: MatchView[];
   posts: HotView[];
-  degraded: { schedule: boolean; badminton: boolean; hot: boolean };
+  /** 每块数据没拿到时的原因（能直接展示）；拿到了就是 null */
+  degraded: { schedule: string | null; badminton: string | null; hot: string | null };
 };
 
 /** 上海时区的今天，和游戏的 dayKey 保持一致 */
@@ -35,18 +36,19 @@ export async function loadBingyan(places: Place[]): Promise<BingyanBundle> {
     lessons: [],
     matches: [],
     posts: [],
-    degraded: { schedule: true, badminton: true, hot: true },
+    degraded: { schedule: "还没配冰岩 key", badminton: "还没配冰岩 key", hot: "还没配冰岩 key" },
   };
   if (!empty.hasKey) return empty;
 
   const [me, schedule, matches, posts] = await Promise.all([
     profile().catch(() => null),
-    scheduleDays(today, today).catch(() => null),
-    badmintonMatches().catch(() => null),
-    hotPosts().catch(() => null),
+    scheduleDaysResult(today, today).catch(() => ({ ok: false as const, error: { code: "network", message: "课表请求失败" } })),
+    badmintonMatchesResult().catch(() => ({ ok: false as const, error: { code: "network", message: "球局请求失败" } })),
+    hotPostsResult().catch(() => ({ ok: false as const, error: { code: "network", message: "新鲜事请求失败" } })),
   ]);
 
-  const parsed = schedule ? todaySchedule(schedule.days ?? [], places, today) : { day: null, lessons: [] as LessonView[] };
+  const parsed =
+    schedule.ok ? todaySchedule(schedule.data?.days ?? [], places, today) : { day: null, lessons: [] as LessonView[] };
 
   return {
     hasKey: true,
@@ -56,12 +58,12 @@ export async function loadBingyan(places: Place[]): Promise<BingyanBundle> {
     today,
     day: parsed.day,
     lessons: parsed.lessons,
-    matches: matches ? matchViews(matches.matches ?? [], places) : [],
-    posts: posts ? hotViews(posts.items ?? [], places) : [],
+    matches: matches.ok ? matchViews(matches.data?.matches ?? [], places) : [],
+    posts: posts.ok ? hotViews(posts.data?.items ?? [], places) : [],
     degraded: {
-      schedule: !schedule,
-      badminton: !matches,
-      hot: !posts,
+      schedule: schedule.ok ? null : schedule.error.message,
+      badminton: matches.ok ? null : matches.error.message,
+      hot: posts.ok ? null : posts.error.message,
     },
   };
 }
