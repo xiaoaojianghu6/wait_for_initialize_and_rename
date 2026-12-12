@@ -1,0 +1,129 @@
+/* The four keys share a dark wooden tray, with a separate brass cap for each item. */
+.bottom-nav.gear-dock {
+  gap: 5px;
+  padding: 5px 6px 7px;
+  border: 2px solid #423e2e;
+  border-radius: 5px;
+  background: #615b43;
+  box-shadow: inset 0 2px #9b9070, inset 0 -2px #45432e, 0 3px #47432f, 0 5px 9px #32332340;
+}
+
+.gear-dock::after { display: none; }
+
+.gear-dock .nav-item {
+  --cap: #eddfb8;
+  --lip: #b99e73;
+  --gleam: #fff4ce;
+  min-width: 0;
+  min-height: 0;
+  padding: 1px 3px 2px;
+  gap: 0;
+  color: #4e4938;
+  background: var(--cap);
+  border: 1px solid #4d4938;
+  border-radius: 3px;
+  box-shadow: inset 1px 2px var(--gleam), inset -2px -2px var(--lip), 0 2px #363829;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: 1px;
+}
+
+.gear-dock .nav-item.active {
+  --cap: #b4cf9a;
+  --lip: #81a478;
+  --gleam: #d6e8b8;
+  color: #253e32;
+  font-weight: 800;
+}
+
+.gear-dock .nav-item.active::after {
+  width: 5px;
+  height: 3px;
+  top: 6px;
+  left: 6px;
+  bottom: auto;
+  background: #386648;
+  box-shadow: 0 1px #d6e8b8;
+}
+
+.gear-dock .nav-icon,
+.gear-dock .publish-nav-icon {
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  position: static;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.gear-dock .nav-item > span:last-child { margin: 0; }
+
+.gear-dock .gear-art,
+.floating-publish.gear-letter .gear-art {
+  width: 32px;
+  height: 32px;
+  transform-origin: 50% 80%;
+}
+
+.floating-publish.gear-letter {
+  background: #efd297;
+  border: 2px solid #564432;
+  border-radius: 4px;
+  color: #513d2d;
+  padding: 2px;
+  gap: 1px;
+  box-shadow: inset 2px 2px #ffeabe, inset -2px -3px #c6a36e, 0 3px #755840, 0 5px 8px #43352330;
+}
+
+.floating-publish.gear-letter small {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.gear-dock .nav-item:focus-visible,
+.floating-publish.gear-letter:focus-visible {
+  z-index: 1;
+  outline: 2px solid #fff2b3;
+  outline-offset: 1px;
+}
+
+.gear-dock .nav-item:active,
+.floating-publish.gear-letter:active {
+  box-shadow: inset 1px 2px #a88c65, inset -1px -1px #ffe8ba, 0 1px #474534;
+}
+
+@media (max-height: 600px) and (min-width: 701px) {
+  .bottom-nav.gear-dock { padding: 3px 5px 5px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gear-dock .nav-item,
+  .gear-dock .gear-art,
+  .floating-publish.gear-letter,
+  .floating-publish.gear-letter .gear-art { transition: transform 110ms ease-out; }
+
+  .gear-dock .nav-item { --tilt: -5deg; }
+  .gear-dock [data-nav="footprints"], .gear-dock [data-nav="profile"] { --tilt: 5deg; }
+  .gear-dock .nav-item:focus-visible .gear-art,
+  .floating-publish.gear-letter:focus-visible .gear-art {
+    transform: translateY(-1px) rotate(var(--tilt, -5deg));
+  }
+  @media (hover: hover) {
+    .gear-dock .nav-item:hover .gear-art,
+    .floating-publish.gear-letter:hover .gear-art {
+      transform: translateY(-1px) rotate(var(--tilt, -5deg));
+    }
+  }
+  .gear-dock .nav-item:active, .floating-publish.gear-letter:active {
+    transform: translateY(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-publish.gear-letter:hover { transform: none; }
+}

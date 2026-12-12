@@ -1,0 +1,208 @@
+/* Map furniture. All illustrations are drawn on an integer pixel grid. */
+#quest-card, #quest-bookmark, .search-dock {
+  --board-ink: #513724;
+  --planks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='102' height='30' shape-rendering='crispEdges'%3E%3Cpath fill='%23976338' d='M0 0h102v30H0z'/%3E%3Cpath fill='%23af7a45' d='M0 1h102v2H0zM0 16h102v2H0z'/%3E%3Cpath fill='%2372452c' d='M0 14h102v2H0zM0 29h102v1H0z'/%3E%3Cpath fill='%23bb8752' d='M5 5h23v1H5zM28 4h15v1H28zM62 9h24v1H62zM6 22h17v1H6zM43 19h25v1H43zM81 24h17v1H81z'/%3E%3Cpath fill='%23825133' d='M1 11h9v1H1zM19 8h13V7h4v2H19zM48 12h16v1H48zM80 4h16v1H80zM14 25h17v1H14zM72 22h8v1h-8z'/%3E%3C/svg%3E");
+  --paper-fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='91' height='67' shape-rendering='crispEdges'%3E%3Cpath fill='%23a76d31' opacity='.12' d='M8 14h2v1H8zM42 9h1v1h-1zM66 28h3v1h-3zM31 42h2v1h-2zM83 54h1v2h-1zM4 59h2v1H4z'/%3E%3Cpath fill='%23fffbe0' opacity='.6' d='M22 26h3v1h-3zM72 11h2v1h-2zM52 54h2v1h-2z'/%3E%3C/svg%3E");
+  --parchment: var(--paper-fibres), linear-gradient(105deg, #f1d29a, #fbe9b6 15%, var(--campus-cream) 55%, #f7dda5);
+  --brass-pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%2360472f' d='M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1z'/%3E%3Cpath fill='%23c99a58' d='M2 1h3v1h1v2H5v1H2V4H1V2h1z'/%3E%3Cpath fill='%23ffe6a4' d='M2 1h2v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E");
+  --book-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 20' shape-rendering='crispEdges'%3E%3Cpath fill='%2349362d' d='M3 1h12v1h1v14h1v3H3v-1H1V3h2z'/%3E%3Cpath fill='%23677744' d='M3 3h11v12H3z'/%3E%3Cpath fill='%23b0b66f' d='M3 3h2v12H3zM6 3h8v1H6z'/%3E%3Cpath fill='%23c8a65e' d='M7 7h5v1H7zM7 9h3v1H7z'/%3E%3Cpath fill='%23edd4a0' d='M3 16h12v1H3z'/%3E%3Cpath fill='%23b75443' d='M10 15h3v5l-2-1-1 1z'/%3E%3C/svg%3E");
+}
+
+#quest-card {
+  isolation: isolate;
+  width: 264px;
+  padding: 15px 19px 20px;
+  color: var(--board-ink);
+  border: 2px solid #583b2a;
+  border-radius: 4px;
+  background: #98683b var(--planks);
+  box-shadow: inset 1px 2px #d1a367, inset -2px -2px #795132, 0 3px #62452e, 0 6px 8px #463a252c;
+}
+#quest-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px 7px 8px;
+  pointer-events: none;
+  background: var(--parchment);
+  box-shadow: inset 2px 1px #ffeac2, inset -2px -2px #c19554;
+  clip-path: polygon(1% 1%, 30% 1%, 30% 2%, 32% 2%, 32% 1%, 99% 1%, 99% 33%, 100% 33%, 100% 96%, 93% 96%, 93% 98%, 78% 98%, 78% 99%, 75% 99%, 75% 97%, 57% 97%, 57% 99%, 29% 99%, 29% 97%, 26% 97%, 26% 99%, 2% 99%, 2% 88%, 0 88%, 0 23%, 1% 23%);
+}
+#quest-card::after {
+  inset: 4px 6px auto;
+  height: 9px;
+  border: 0;
+  border-radius: 0;
+  background: var(--brass-pin) left center / 9px 9px no-repeat,
+              var(--brass-pin) right center / 9px 9px no-repeat;
+}
+#quest-card .quest-title { gap: 7px; font-size: 16px; letter-spacing: .04em; }
+#quest-card .quest-spark {
+  flex: none;
+  width: 24px;
+  height: 26px;
+  font-size: 0;
+  background: var(--book-art) center / contain no-repeat;
+}
+#dismiss-quest {
+  width: 29px;
+  height: 29px;
+  color: #694d31;
+  border-radius: 3px;
+}
+#dismiss-quest:hover, #dismiss-quest:focus-visible { background: #e8c389; }
+#quest-card p { color: #76593a; margin: 5px 0 10px; }
+#quest-card .quest-progress { gap: 5px; line-height: 1.4; color: #654932; }
+#quest-card .progress-track {
+  height: 8px;
+  border: 1px solid #88663f;
+  background: #dac08f;
+  box-shadow: inset 0 1px #bc9b64, 0 1px #fff5d4;
+  position: relative;
+}
+#quest-card .progress-track i { background: #7a8342; box-shadow: inset 0 2px var(--campus-grass); }
+#quest-card .progress-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent calc(33.333% - 1px), #8b774f 33.333%, transparent calc(33.333% + 1px), transparent calc(66.667% - 1px), #8b774f 66.667%, transparent calc(66.667% + 1px));
+}
+#quest-card .quest-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+#open-quests, #quest-library {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-top: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.25;
+  min-height: 28px;
+  border-radius: 2px;
+}
+#open-quests {
+  color: #fff5d0;
+  background: var(--campus-leaf);
+  border: 1px solid var(--campus-shadow);
+  box-shadow: inset 1px 1px #9ca76c, inset -1px -1px #485735, 0 2px #82704e;
+  padding: 4px 9px;
+}
+#open-quests:hover { background: #495834; }
+#quest-library {
+  background: transparent;
+  border: 0;
+  color: #785130;
+  padding: 3px 5px;
+  text-decoration: underline;
+  text-decoration-color: #bd9a62;
+  text-underline-offset: 3px;
+}
+#quest-library:hover { color: #342c20; }
+#quest-bookmark {
+  position: absolute;
+  top: 128px;
+  left: 24px;
+  z-index: 12;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px 4px 7px;
+  border: 2px solid #68482e;
+  border-radius: 3px;
+  color: #543b27;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--parchment);
+  box-shadow: inset 1px 1px #fff4ca, inset -2px -2px #cea063, 0 3px #7e5d3d;
+}
+#quest-bookmark::before { content: ""; width: 22px; height: 24px; background: var(--book-art) center / contain no-repeat; }
+
+.search-box.pixel-panel {
+  background: var(--parchment);
+  border: 2px solid #62432d;
+  border-radius: 4px;
+  box-shadow: inset 0 3px #d2a46c, inset 0 -3px #c08d56, inset 2px 0 #c5955b, inset -2px 0 #c5955b, 0 3px #765139, 0 5px 8px #463a252b;
+  gap: 9px;
+  padding-inline: 9px 12px;
+}
+.search-box::after { display: none; }
+.search-box:focus-within { outline: 2px solid var(--campus-leaf); outline-offset: 2px; }
+#search-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 31px;
+  background: #e3c18c;
+  border: 1px solid #b48a55;
+  box-shadow: inset 1px 1px #f8deb1, inset -1px -1px #c9a375;
+  border-radius: 2px;
+}
+#search-icon svg { display: none; }
+#search-icon::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' shape-rendering='crispEdges'%3E%3Cpath fill='%2351392b' d='M5 1h7v1h2v2h2v7h-1v2h-1v1h2v1h2v2h2v2h-2v1h-2v-2h-2v-2h-2v-2h-2v1H5v-1H3v-2H1V5h1V3h3z'/%3E%3Cpath fill='%23aa844e' d='M5 3h7v1h1v1h1v6h-2v2H5v-1H3V5h2z'/%3E%3Cpath fill='%23a5c8b1' d='M6 4h5v1h2v5h-2v2H6v-1H4V6h2z'/%3E%3Cpath fill='%23edf0ce' d='M6 5h4v1H7v2H5V6h1z'/%3E%3Cpath fill='%23c68c51' d='M13 13h2v2h2v2h-2v-2h-2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.search-box input { height: 100%; color: #483926; }
+.search-box input::placeholder { color: #7b6549; }
+.search-box kbd { color: #755b3f; border: 1px solid #b99766; background: #f8e6bd; border-radius: 2px; box-shadow: 0 1px #bb996a; }
+.search-results.pixel-panel {
+  padding: 7px;
+  border: 2px solid #67482e;
+  border-radius: 4px;
+  background: #f8e4b6 var(--paper-fibres);
+  box-shadow: inset 0 2px #ffeec6, inset 0 -2px #d3ac70, 0 3px #795738, 0 7px 16px #42332340;
+  scrollbar-color: #aa8354 #f2d6a6;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.search-results::after { display: none; }
+.search-result { min-height: 46px; position: relative; gap: 11px; color: #513a2a; padding: 8px 10px; border-radius: 1px; }
+.search-result + .search-result { border-top: 1px dashed #c9ad80; }
+.search-result svg { color: #52775c; width: 19px; height: 19px; }
+.search-result small { color: #796246; }
+.search-result:hover, .search-result:focus-visible { background: #ecd099; }
+.search-result:focus-visible { outline-offset: -2px; }
+.search-empty { color: #725839; }
+
+@media (min-width: 1500px) {
+  #quest-bookmark { left: 32px; top: 140px; }
+}
+@media (min-width: 1051px) and (max-width: 1150px) {
+  .search-dock { width: min(345px, calc(50vw - 225px)); }
+}
+@media (min-width: 701px) and (max-width: 1050px) {
+  .search-dock { width: min(270px, calc(50vw - 196px)); }
+  .search-box kbd { display: none; }
+  .search-results.pixel-panel { min-width: 235px; }
+}
+@media (max-width: 700px) {
+  #quest-card { width: 207px; max-width: calc(100% - 78px); padding: 10px 14px 15px; }
+  #quest-card::before { inset: 4px 4px 5px; }
+  #quest-card::after { inset: 3px 4px auto; height: 7px; background-size: 7px 7px; }
+  #quest-card .quest-title { font-size: 13px; gap: 5px; }
+  #quest-card .quest-spark { width: 19px; height: 21px; }
+  #quest-card .quest-progress { margin-top: 2px; font-size: 11px; gap: 4px; }
+  #quest-card .progress-track { height: 6px; }
+  #quest-card .quest-actions { gap: 4px; }
+  #open-quests, #quest-library { min-height: 25px; margin-top: 6px; font-size: 11px; }
+  #open-quests { padding-inline: 6px; }
+  #quest-library { padding-inline: 3px; }
+  #quest-bookmark { top: 91px; left: 13px; }
+  .search-box input { font-size: 16px; }
+  #search-icon { height: 28px; width: 29px; }
+  .search-results.pixel-panel {
+    max-height: min(45vh, 330px);
+    max-height: min(45dvh, 330px, max(96px, calc(100dvh - 166px - var(--safe-bottom))));
+  }
+  .route-active #quest-bookmark, .sheet-open #quest-bookmark { visibility: hidden; }
+}
+@media (max-height: 600px) and (min-width: 701px) {
+  #quest-card { display: block; top: 90px; }
+  #quest-bookmark { top: 90px; }
+  .search-results.pixel-panel { max-height: min(285px, 53vh); }
+}

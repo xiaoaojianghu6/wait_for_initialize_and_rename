@@ -1,0 +1,112 @@
+.modal-card.journal-card {
+  --wood: #46372e;
+  --paper: #fff3d6;
+  --green: #31554a;
+  width: 796px;
+  max-height: min(860px, calc(100dvh - 40px));
+  color: #3b3429;
+  border: 4px solid var(--wood);
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px #bd8d5e, 0 6px 0 2px #49392c, 0 16px 48px #172c2fc2;
+}
+.journal-card .modal-header {
+  background: #34594f;
+  border-bottom: 3px solid #293f36;
+  box-shadow: inset 0 2px #719183;
+  color: #fff3d6;
+  padding: 9px 17px;
+}
+.journal-card .modal-header h1 {display:flex; align-items:center; gap:12px; font-size:19px; color:inherit; letter-spacing:2px}
+.journal-card .modal-header h1::before {
+  content:""; width:13px; height:16px; background:#f6d384; border:2px solid #273c34;
+  box-shadow:inset 3px 0 #b7834f, inset 0 -3px #e7edcc, 2px 2px #243c31;
+}
+.journal-card .modal-header .icon-btn {width:30px; height:29px; color:#fff3d6; background:#42695a; border:2px solid #263e35; border-radius:2px; box-shadow:inset 1px 1px #8aa493}
+.journal-card .journal-scroll {padding:0; background:#fff3d6; scrollbar-color:#b69769 #f1dfbd}
+.journal-cover {
+  display:flex; align-items:flex-end; padding:16px 20px;
+  min-height:164px; background-color:#9cbca2; background-image:url("assets/profile-campus.webp");
+  background-size:cover; background-position:center 60%; image-rendering:pixelated;
+  border-bottom:3px solid #675339;
+}
+.journal-id { display:flex; align-items:flex-end; gap:10px; }
+.journal-portrait {
+  display:grid; place-items:end center; width:78px; height:84px; flex:none;
+  border:3px solid #443c2c; background:linear-gradient(#f3e0ad 0 67%,#c6d4aa 67% 77%,#94b49a 77%);
+  box-shadow:inset 0 0 0 3px #fff0ca, 2px 3px #45392b;
+}
+.journal-portrait svg {width:57px;height:70px;filter:drop-shadow(2px 1px #7b7056)}
+.journal-identity h2 {font-size:28px;line-height:1.1;letter-spacing:2px;margin:0 0 7px 2px;color:#fff5dd;text-shadow:2px 2px #3f362c,-1px -1px #433a2b,1px -1px #433a2b,-1px 1px #433a2b}
+.journal-title-button {display:flex;align-items:center;gap:8px;text-align:left;color:#433126;background:#f7d59d;border:2px solid #58402d;border-radius:1px;padding:4px 10px 5px 7px;box-shadow:inset 0 2px #ffebbb,inset 0 -2px #d5a46c,2px 3px #57432ed9}
+.journal-title-button>svg {width:25px;height:25px}
+.journal-title-button small,.journal-title-button strong {display:block;line-height:1.35}
+.journal-title-button small {color:#735039;font-size:11px}
+.journal-title-button strong {font-size:15px}
+.journal-title-button>b {margin-left:4px;color:#755838}
+.journal-picker {padding:14px 20px;background:#ffebc2;border-bottom:2px dashed #c5a26c}
+.title-options {display:flex;flex-wrap:wrap;gap:6px}
+.title-options button,.journal-action {color:#493b29; background:#fff2cf;border:2px solid #866840;box-shadow:0 2px #a98554;padding:6px 10px;border-radius:1px;font-weight:650}
+.title-options button[aria-pressed="true"],.journal-action {background:#426555;color:#fff4d5;border-color:#304c40;box-shadow:0 2px #788567}
+.journal-stats {display:grid; grid-template-columns:repeat(3,1fr);padding:9px 0;background:#f3dfaf;border-bottom:2px solid #b79764;box-shadow:inset 0 2px #fff2ce}
+.journal-stats>div {display:flex;justify-content:center;align-items:baseline;gap:8px;border-right:1px solid #bca070}
+.journal-stats>div:last-child {border:0}
+.journal-stats b,.atlas-title>small,.preference-bars b {font-variant-numeric:tabular-nums}
+.journal-stats b {font: bold 23px/1.2 Consolas,monospace;color:#574226}
+.journal-stats span,.atlas-title>small {font-size:12px;color:#705b3c}
+.journal-pages {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;padding:18px}
+.journal-block {min-width:0; align-self:start; padding:14px; border:2px solid #b59667; background:#fff9e8;box-shadow:2px 3px #ead4ae}
+.journal-block h2 {font-size:17px;line-height:1.3;margin:0;color:#443729;letter-spacing:1px}
+.journal-block h2 small {font-size:12px;font-weight:normal;letter-spacing:0;color:#73644c}
+.atlas-title {display:flex;align-items:center;justify-content:space-between;gap:7px}
+.journal-tabs {display:flex;gap:5px;margin:12px 0}
+.journal-tabs button {flex:1;background:#f0dfbb;color:#604c34;border:1px solid #b7996f;border-bottom:2px solid #ad8b5e;font-size:13px;font-weight:650;line-height:1.3;padding:7px 2px}
+.journal-tabs button[aria-pressed="true"] {background:#436958;color:#fff5d9;border-color:#374c39;box-shadow:inset 0 2px #78927a}
+.journal-stamps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.journal-card .journal-stamp {display:flex;flex-direction:row;align-items:center;text-align:left;gap:7px;min-height:67px;min-width:0;padding:6px;background:#f6ecd1;border:1px solid #c6ae82;border-bottom:2px solid #bca074;border-radius:1px;filter:none;opacity:1}
+.journal-card .journal-stamp.earned {background:#fff0bd;border-color:#bd8c3c}
+.journal-card .journal-stamp[aria-expanded="true"] {outline:2px solid #416958;outline-offset:0}
+.journal-card .journal-stamp:hover {background:#ffedc6}
+.stamp-picture {display:grid;place-items:center;flex:none;width:39px;height:42px;background:#e4c788;border:2px solid #886c44;box-shadow:inset 0 0 0 2px #ffe6a5}
+.stamp-picture svg {width:32px;height:32px}
+.locked .stamp-picture {background:#dcdcc2;border-color:#948e70;box-shadow:inset 0 0 0 2px #efeed8}
+.locked .stamp-picture svg {filter:saturate(.63)}
+.stamp-label strong,.stamp-label small {display:block;overflow-wrap:anywhere}
+.journal-card .stamp-label strong {font-size:13px;line-height:1.45;color:#493d2c}
+.journal-card .stamp-label small {font-size:11px;color:#6e654e;line-height:1.35;margin-top:3px}
+.stamp-detail {margin-top:12px;padding:11px 12px;border-left:4px solid #647f5e;background:#eaf0d7}
+.stamp-detail-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.stamp-detail p,.field-note,.preference-head {font-size:13px;line-height:1.6}
+.stamp-detail p {margin:6px 0 10px}
+.journal-action {font-size:13px}
+.journal-side {display:grid;gap:14px;align-content:start;min-width:0}
+.preference-block {background:#f0f1d9;border-color:#9fa57b}
+.preference-head {font-weight:650;color:#395646;margin:8px 0}
+.preference-bars {padding:0;margin:0;list-style:none;display:grid;gap:4px}
+.preference-bars li {display:flex;align-items:center;gap:7px;font-size:12px;min-height:17px}
+.preference-bars b {min-width:29px;text-align:right;color:#605c46;font-size:11px}
+.journal-meter {display:block;height:9px;flex:1;border:1px solid #b5b89a;background:#dde1c5}
+.journal-meter>i {display:block;height:100%;background:#c59650}
+.journal-meter.green i {background:#74956b}.journal-meter.coral i {background:#c78468}.journal-meter.blue i {background:#71969d}
+.journal-card .field-note {margin:9px 0 0;color:#5e6048;font-size:12px}
+.journal-stories .my-story-row {width:100%;min-width:0;border-radius:1px;background:transparent;border:0;border-top:1px dashed #bcaa85;margin-top:9px;padding:9px 0 0}
+.journal-stories .my-story-row strong {font-size:13px}
+.journal-footer {display:flex;justify-content:flex-end;gap:17px;border-top:1px solid #d1b98a;padding:8px 18px 10px}
+.journal-link {color:#65583f;font:inherit;font-size:12px;background:transparent;padding:4px 2px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px) {
+  .modal-card.journal-card {width:100%;max-height:calc(100dvh - 24px - var(--safe-bottom));border-width:3px}
+  .journal-card .modal-header {padding:8px 13px}
+  .journal-cover {min-height:133px;padding:11px 13px;background-position:62% 60%}
+  .journal-portrait {width:55px;height:65px}.journal-portrait svg {width:40px;height:50px}
+  .journal-identity h2 {font-size:23px;margin-bottom:4px}
+  .journal-title-button {padding:3px 7px;gap:5px}.journal-title-button>svg {width:22px;height:22px}
+  .journal-stats {padding:8px 0}.journal-stats>div {gap:5px}.journal-stats b {font-size:20px}
+  .journal-pages {grid-template-columns:1fr;padding:12px;gap:12px}
+  .journal-block {padding:11px}.journal-side {gap:12px}
+  .journal-stamps {gap:6px}.journal-card .journal-stamp {min-height:60px;gap:5px;padding:5px}
+  .stamp-picture {width:33px;height:36px}.stamp-picture svg {width:28px;height:28px}
+  .journal-tabs {margin:9px 0}
+}
+@media(max-width:355px) {
+  .journal-pages {padding:8px}.journal-block {padding:8px}.journal-card .stamp-label strong {font-size:12px}
+}
