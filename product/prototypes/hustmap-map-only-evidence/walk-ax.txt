@@ -1,0 +1,27 @@
+Browser tab: 3, Title: "华科校园地图", URL: "http://127.0.0.1:3201/?lng=114.421251208125&lat=30.5151743875&z=18.3".
+1 AXWebArea 华科校园地图, URL: 127.0.0.1:3201/?lng=114.421251208125&lat=30.5151743875&z=18.3
+	2 container
+		3 container
+			4 container Map
+			23 button Map marker
+			24 button Map marker
+		5 button 探索校园，打开地点与图层
+			6 text 探索校园
+			7 text 发现身边的地点
+		8 button 南大门
+		9 button 起点用我的位置
+			10 image
+		11 button 东九教学楼
+		12 button 图层
+			13 image
+		14 button 导航
+		15 button 查看
+		16 button 用户
+		17 button 开发者
+		18 button 步行
+		19 button 骑车
+		20 button 校车
+		25 text 28 分钟 2208  米
+		22 button 清空
+
+The focused UI element is 1 AXWebArea 华科校园地图, URL: 127.0.0.1:3201/?lng=114.421251208125&lat=30.5151743875&z=18.3

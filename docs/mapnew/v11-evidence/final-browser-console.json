@@ -1,0 +1,12 @@
+{
+  "origin": "http://127.0.0.1:3201",
+  "pages": [
+    "overview",
+    "main-library-pixel",
+    "east9-pixel",
+    "360x800",
+    "390x844",
+    "campus-overview"
+  ],
+  "consoleErrorsAndWarnings": []
+}

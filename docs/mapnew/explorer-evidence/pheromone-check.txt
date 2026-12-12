@@ -1,0 +1,6 @@
+=== pheromone check ===
+root: C:\Users\Caesa\.codex\worktrees\hustmap-v1\mapnew
+time: 2026-12-12T18:16:06.528618+08:00
+-- warnings（不挡提交）--
+WARN: 租约 dili-tokens 盖住 design/tokens/**。界面从这里取色。改了告诉正在写组件的人
+OK: 可通过提交（1 条提示，不代表决策正确）

@@ -1,0 +1,482 @@
+{
+  "checkedAt": "2026-12-12T10:18:40.858Z",
+  "branch": "mapnew",
+  "baseHead": "80aaadb848c775f8709767422c272d65eae26acc",
+  "campus": [
+    {
+      "path": "campus/ANNOTATIONS.md",
+      "before": "e36f1a5f20f4381d6adcf8d4232c554da87a69f7c99be721ef0e05b52fff379d",
+      "after": "e36f1a5f20f4381d6adcf8d4232c554da87a69f7c99be721ef0e05b52fff379d",
+      "unchanged": true
+    },
+    {
+      "path": "campus/annotations.yaml",
+      "before": "2c506b1a41ab6b4aedaa1fa6e236efe489d3e2a6fc8bb4c350d4708bc98c5d16",
+      "after": "2c506b1a41ab6b4aedaa1fa6e236efe489d3e2a6fc8bb4c350d4708bc98c5d16",
+      "unchanged": true
+    },
+    {
+      "path": "campus/boundary-relation.xml",
+      "before": "ef00d7635287b4ed94f799cc0ea5dd3bdc4b2ef38866447fea4b2cf621a3d49b",
+      "after": "ef00d7635287b4ed94f799cc0ea5dd3bdc4b2ef38866447fea4b2cf621a3d49b",
+      "unchanged": true
+    },
+    {
+      "path": "campus/boundary.json",
+      "before": "3a34d687405c7651425d694bf762b9005c46af09fb840a001c821ca79ce1ae93",
+      "after": "3a34d687405c7651425d694bf762b9005c46af09fb840a001c821ca79ce1ae93",
+      "unchanged": true
+    },
+    {
+      "path": "campus/buildings.json",
+      "before": "793691538deb5135810a8b24adc90b33504a941166969cf752106281e3bf6ea7",
+      "after": "793691538deb5135810a8b24adc90b33504a941166969cf752106281e3bf6ea7",
+      "unchanged": true
+    },
+    {
+      "path": "campus/bus-routes.json",
+      "before": "bf400cf5fce135f80d612e0b119078e887d32e911046921bfcd765e1d14cf9d1",
+      "after": "bf400cf5fce135f80d612e0b119078e887d32e911046921bfcd765e1d14cf9d1",
+      "unchanged": true
+    },
+    {
+      "path": "campus/bus-routes.yaml",
+      "before": "9d3f6c33eeaaab15c0531401c6a8fcb63f49330caa4435bda4cd9e58962d43ac",
+      "after": "9d3f6c33eeaaab15c0531401c6a8fcb63f49330caa4435bda4cd9e58962d43ac",
+      "unchanged": true
+    },
+    {
+      "path": "campus/cuts.json",
+      "before": "3b7b7fce2928e620ac6966bdcfd345a3540f78f53ff6551203138827e22e97ca",
+      "after": "3b7b7fce2928e620ac6966bdcfd345a3540f78f53ff6551203138827e22e97ca",
+      "unchanged": true
+    },
+    {
+      "path": "campus/edits.yaml",
+      "before": "37c1c477464528c7896fd54a4b5edba84d3131102cbc243f9d867a7fca4c6779",
+      "after": "37c1c477464528c7896fd54a4b5edba84d3131102cbc243f9d867a7fca4c6779",
+      "unchanged": true
+    },
+    {
+      "path": "campus/events.json",
+      "before": "ccacc4beae16ea2479c0c09606e51e93158bf0a9617cbeee399d72eab95278c3",
+      "after": "ccacc4beae16ea2479c0c09606e51e93158bf0a9617cbeee399d72eab95278c3",
+      "unchanged": true
+    },
+    {
+      "path": "campus/gazetteer.json",
+      "before": "19d3d632acbcc7d803364bb88bd468af2b6a168e62d756bf264f5aca0995ec52",
+      "after": "19d3d632acbcc7d803364bb88bd468af2b6a168e62d756bf264f5aca0995ec52",
+      "unchanged": true
+    },
+    {
+      "path": "campus/graph.json",
+      "before": "e8399acfc6a06711bf3067ea8049a363b0fed4b5017b67966ee9ea4b1aa1571e",
+      "after": "e8399acfc6a06711bf3067ea8049a363b0fed4b5017b67966ee9ea4b1aa1571e",
+      "unchanged": true
+    },
+    {
+      "path": "campus/group-labels.json",
+      "before": "d4a923df5e1fb2b52f6b0beb3246a2e6ee60ced89a836aec5995f26d349b896b",
+      "after": "d4a923df5e1fb2b52f6b0beb3246a2e6ee60ced89a836aec5995f26d349b896b",
+      "unchanged": true
+    },
+    {
+      "path": "campus/labels.yaml",
+      "before": "f2751c83f5a7e7ec2620c025275cd40c0a310c8f2bbbeb156267f3029417589d",
+      "after": "f2751c83f5a7e7ec2620c025275cd40c0a310c8f2bbbeb156267f3029417589d",
+      "unchanged": true
+    },
+    {
+      "path": "campus/osm.xml.gz",
+      "before": "2479fa30d69973a8ad582a397db33753a76e71320ddfd71d196784edb07d697b",
+      "after": "2479fa30d69973a8ad582a397db33753a76e71320ddfd71d196784edb07d697b",
+      "unchanged": true
+    },
+    {
+      "path": "campus/places.json",
+      "before": "e2e8b73ac0019ed127d61807640c7ef199980a3a0833c40737d3f230aebb3f3a",
+      "after": "e2e8b73ac0019ed127d61807640c7ef199980a3a0833c40737d3f230aebb3f3a",
+      "unchanged": true
+    },
+    {
+      "path": "campus/pois.yaml",
+      "before": "df41a7c00209e46e9e106d8cdd74c2102354b9a0d8e3984a67c365bbcaf8859e",
+      "after": "df41a7c00209e46e9e106d8cdd74c2102354b9a0d8e3984a67c365bbcaf8859e",
+      "unchanged": true
+    }
+  ],
+  "protectedFiles": [
+    {
+      "path": "docs/mapnew/SOURCE_AUDIT.md",
+      "before": "6066088a9028db9fbc1299eef94a4d125faac66bd63d10b3c0d41272f1502f19",
+      "after": "6066088a9028db9fbc1299eef94a4d125faac66bd63d10b3c0d41272f1502f19",
+      "unchanged": true
+    },
+    {
+      "path": "package.json",
+      "before": "e67fe273e607b281e4c90a9b2127d9c1e5b5152e095501d35e4b9132598cd8ef",
+      "after": "e67fe273e607b281e4c90a9b2127d9c1e5b5152e095501d35e4b9132598cd8ef",
+      "unchanged": true
+    },
+    {
+      "path": "pheromone/leases.yaml",
+      "before": "10715816bc77af73d9a7b60b8962c22cfa92a3568797cf2b24a3479bb96b70ab",
+      "after": "10715816bc77af73d9a7b60b8962c22cfa92a3568797cf2b24a3479bb96b70ab",
+      "unchanged": true
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "before": "72dfcaaef33796570a206b1eb05bbd6d3b424251bfe454a62f76520b45c5718d",
+      "after": "72dfcaaef33796570a206b1eb05bbd6d3b424251bfe454a62f76520b45c5718d",
+      "unchanged": true
+    },
+    {
+      "path": "src/components/TabBar.tsx",
+      "before": "86e350c9a2804878a81d31af3c58cf494d018a10990b6f21e9677e9c4b802cf8",
+      "after": "86e350c9a2804878a81d31af3c58cf494d018a10990b6f21e9677e9c4b802cf8",
+      "unchanged": true
+    }
+  ],
+  "preservedCode": [
+    {
+      "path": "src/app/api/route/route.ts",
+      "before": "3bfca8bfdeaffb501a5051064d694327f86248bd0b46884c14b0849890b5839d",
+      "after": "3bfca8bfdeaffb501a5051064d694327f86248bd0b46884c14b0849890b5839d",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/cards.tsx",
+      "before": "7d760ca1bfc4d913e0485f1c4d4b0db243fa0225ed3b0f50b1839c2b465d1b81",
+      "after": "7d760ca1bfc4d913e0485f1c4d4b0db243fa0225ed3b0f50b1839c2b465d1b81",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/client.ts",
+      "before": "57b1943680a27580b3014fe0bf88547af9677993392297a9457cf67c5dc7040f",
+      "after": "57b1943680a27580b3014fe0bf88547af9677993392297a9457cf67c5dc7040f",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/edit.tsx",
+      "before": "517cf5f8aaa4651a7e88f4f5eef41142c9c0203083629c454872c7b3634fe70d",
+      "after": "517cf5f8aaa4651a7e88f4f5eef41142c9c0203083629c454872c7b3634fe70d",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/home.tsx",
+      "before": "7b21fe1a6216e689dddbb9190c4a7fb31d474cb1dd0b71b010a264ec9676e148",
+      "after": "7b21fe1a6216e689dddbb9190c4a7fb31d474cb1dd0b71b010a264ec9676e148",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/page.tsx",
+      "before": "dd4a0c755dd9e314293023cca5485f981154cb3180e6b940d4ffaf7e63c8f78b",
+      "after": "dd4a0c755dd9e314293023cca5485f981154cb3180e6b940d4ffaf7e63c8f78b",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/people.tsx",
+      "before": "2595846a5a6316d44ca19e705b5b44b2cc7402319d6ec6e870686b2cf74777da",
+      "after": "2595846a5a6316d44ca19e705b5b44b2cc7402319d6ec6e870686b2cf74777da",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/publish.tsx",
+      "before": "10b69e94c9db174c8937de4e02600dc542ace3d790c11163457e3cbd1386c5a7",
+      "after": "10b69e94c9db174c8937de4e02600dc542ace3d790c11163457e3cbd1386c5a7",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/results.tsx",
+      "before": "599db765c1845d2075cea1ca0e49b80a1664f3f8418cb97c2da02d6464750371",
+      "after": "599db765c1845d2075cea1ca0e49b80a1664f3f8418cb97c2da02d6464750371",
+      "unchanged": true
+    },
+    {
+      "path": "src/app/match/ui.tsx",
+      "before": "fea3a7da02893701a400bf9ea20f8512842bd07e7b8b8c99a3ce391660964bf2",
+      "after": "fea3a7da02893701a400bf9ea20f8512842bd07e7b8b8c99a3ce391660964bf2",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/graph/load.ts",
+      "before": "a14ff5448e412a1c3b0674f38cedce7cd9a6c7df7b5be7f6dd603bcad6bfcfc1",
+      "after": "a14ff5448e412a1c3b0674f38cedce7cd9a6c7df7b5be7f6dd603bcad6bfcfc1",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/graph/route.ts",
+      "before": "fd8ca450283beeb2b03f0d4cc642d0f5c33ed3aa912555c2ec91ea8dd9657cb7",
+      "after": "fd8ca450283beeb2b03f0d4cc642d0f5c33ed3aa912555c2ec91ea8dd9657cb7",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/locate/geo.test.ts",
+      "before": "2bd55498dcffdb900b226ba865593a7046f26062478eececaf8227d4a5499377",
+      "after": "2bd55498dcffdb900b226ba865593a7046f26062478eececaf8227d4a5499377",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/locate/geo.ts",
+      "before": "9d58ea0d158056a21d067d8b4850f6f174794bed51e7458941199ee4ae8e85c3",
+      "after": "9d58ea0d158056a21d067d8b4850f6f174794bed51e7458941199ee4ae8e85c3",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/engine.test.ts",
+      "before": "da1bdf6cd2c363e8c1491269998ad5aca4b9c1f49b8cfbeb74b54bc2f63e4010",
+      "after": "da1bdf6cd2c363e8c1491269998ad5aca4b9c1f49b8cfbeb74b54bc2f63e4010",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/engine.ts",
+      "before": "3416490dd8128c91d132f9bb1070587896c1b90c94cdbf39c84a6957590f11d8",
+      "after": "3416490dd8128c91d132f9bb1070587896c1b90c94cdbf39c84a6957590f11d8",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/golden.test.ts",
+      "before": "c87bc50ed08ce3e0606dfc9966c084d92101ee79b9dfe151222e901b81107ef8",
+      "after": "c87bc50ed08ce3e0606dfc9966c084d92101ee79b9dfe151222e901b81107ef8",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/interest.ts",
+      "before": "91035cc422717bab44e33ecb8cb1e1b804cd26f6aa97e2cddb48fb563c2f1aaa",
+      "after": "91035cc422717bab44e33ecb8cb1e1b804cd26f6aa97e2cddb48fb563c2f1aaa",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/item.ts",
+      "before": "261a016cf0ac55123dfc49c615dbf3ad7320e22d3e526bd3b28c44d93f524703",
+      "after": "261a016cf0ac55123dfc49c615dbf3ad7320e22d3e526bd3b28c44d93f524703",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/loop.test.ts",
+      "before": "30c2ae4c2a7f0b724a53986496cf13c3bf4541df681e17f32cd9a8947a109513",
+      "after": "30c2ae4c2a7f0b724a53986496cf13c3bf4541df681e17f32cd9a8947a109513",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/people.test.ts",
+      "before": "da6c063689f0065f4f4aec8ce1dec6ff9bfebe58704b002cf49551781c99633c",
+      "after": "da6c063689f0065f4f4aec8ce1dec6ff9bfebe58704b002cf49551781c99633c",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/people.ts",
+      "before": "979318e2512f88cb704061e872e97f0e50fba4acfb437c6c2fb0b09753811710",
+      "after": "979318e2512f88cb704061e872e97f0e50fba4acfb437c6c2fb0b09753811710",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/profile.ts",
+      "before": "16998a3e72914aabfe68147ceea90b054938375d39aad9e1601a68240a5815a3",
+      "after": "16998a3e72914aabfe68147ceea90b054938375d39aad9e1601a68240a5815a3",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/relation.ts",
+      "before": "032d3e36bb4452da7f8a0d80830e0a0b9231f2f42d0a86ec912f946ce8c1b95c",
+      "after": "032d3e36bb4452da7f8a0d80830e0a0b9231f2f42d0a86ec912f946ce8c1b95c",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/scenes/index.ts",
+      "before": "feb710b3e6092e17458410fe22ce0a8e4437e2d5f08d6d08fb5ede472801d9cf",
+      "after": "feb710b3e6092e17458410fe22ce0a8e4437e2d5f08d6d08fb5ede472801d9cf",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/semantic/index.ts",
+      "before": "ff5de56fd1ed3c377acee5f582db58220ff2373671cad13939051f0342503f7a",
+      "after": "ff5de56fd1ed3c377acee5f582db58220ff2373671cad13939051f0342503f7a",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/semantic/lexical.test.ts",
+      "before": "ece3b5c30ecb9a2ca648c2e1099247405717a9adae71ec96a55096f5b050b1f3",
+      "after": "ece3b5c30ecb9a2ca648c2e1099247405717a9adae71ec96a55096f5b050b1f3",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/semantic/lexical.ts",
+      "before": "c3532f64286d5490e1db685d65906aaea5a10cb86993fe1482e1d14420961f67",
+      "after": "c3532f64286d5490e1db685d65906aaea5a10cb86993fe1482e1d14420961f67",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/semantic/server.ts",
+      "before": "05c33149c5715bcba46dc4cc752aa1278944a58617fc1492bc51ec7f3a4d251c",
+      "after": "05c33149c5715bcba46dc4cc752aa1278944a58617fc1492bc51ec7f3a4d251c",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/service.ts",
+      "before": "61927b525c935917f01daaff2105bc1a4958ad4badb6d3ddcd491177ac17f1b0",
+      "after": "61927b525c935917f01daaff2105bc1a4958ad4badb6d3ddcd491177ac17f1b0",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/store.ts",
+      "before": "477edd10b6be03893cc3d84fa17358f1a1bbc99c95c22a33bbc74d3190115ffb",
+      "after": "477edd10b6be03893cc3d84fa17358f1a1bbc99c95c22a33bbc74d3190115ffb",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/views.ts",
+      "before": "d251c8e4aa35c270188d2709d1ba1e2df1587bd23602c0521ff07a31e9ef9d09",
+      "after": "d251c8e4aa35c270188d2709d1ba1e2df1587bd23602c0521ff07a31e9ef9d09",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/walk.ts",
+      "before": "a077976decce87b68e6877c26af2a355baac587410460058a29956eb527dfda6",
+      "after": "a077976decce87b68e6877c26af2a355baac587410460058a29956eb527dfda6",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/zones.test.ts",
+      "before": "9f715625f0aef4f836719f6fa31f483ebee0285b9f08ffb08aacf62e27fd8def",
+      "after": "9f715625f0aef4f836719f6fa31f483ebee0285b9f08ffb08aacf62e27fd8def",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/zones.ts",
+      "before": "6f85377f13e3b185a2d474f67e049ac1f6ceba605af7ffa252ddd48fdda3b440",
+      "after": "6f85377f13e3b185a2d474f67e049ac1f6ceba605af7ffa252ddd48fdda3b440",
+      "unchanged": true
+    }
+  ],
+  "originalTests": [
+    {
+      "path": "src/components/panels.test.ts",
+      "before": "a4dcf612054b9097b9ff8b0e356a503927afe32e8bc1e9bb12183b925c2a11eb",
+      "after": "a4dcf612054b9097b9ff8b0e356a503927afe32e8bc1e9bb12183b925c2a11eb",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/category.test.ts",
+      "before": "abaea40416436a292ff741c501ce74f3a6534203bf89c3068c2ed0287d03ff8c",
+      "after": "abaea40416436a292ff741c501ce74f3a6534203bf89c3068c2ed0287d03ff8c",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/dev/cut.test.ts",
+      "before": "743d763e07588a155f34b1549740237abbb5c702e38b60fcc4bd5ed62f3bf46a",
+      "after": "743d763e07588a155f34b1549740237abbb5c702e38b60fcc4bd5ed62f3bf46a",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/dev/edits.test.ts",
+      "before": "b7ba8498da122197e279f7b6bd08b059eaa4600b8ece086908010cfda3217d88",
+      "after": "b7ba8498da122197e279f7b6bd08b059eaa4600b8ece086908010cfda3217d88",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/events/locate.test.ts",
+      "before": "451893869adc7fa36cdcc8c08215d9d9431a17d1c4229b994bede9797c8835a6",
+      "after": "451893869adc7fa36cdcc8c08215d9d9431a17d1c4229b994bede9797c8835a6",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/events/status.test.ts",
+      "before": "b8a619799102712a67e6f984f09c7875e4e86481ba58e849b3727a8e4fba53ac",
+      "after": "b8a619799102712a67e6f984f09c7875e4e86481ba58e849b3727a8e4fba53ac",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/labels.test.ts",
+      "before": "2cb9ee058bb91ee440ea152a381969594feb740c72c871e2173ea899e8109d15",
+      "after": "2cb9ee058bb91ee440ea152a381969594feb740c72c871e2173ea899e8109d15",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/layers/filters.test.ts",
+      "before": "829f41a4a17fb1f0fd94ec2556f83ba89813bcbf7ad1e4bdddd436f22eacf39c",
+      "after": "829f41a4a17fb1f0fd94ec2556f83ba89813bcbf7ad1e4bdddd436f22eacf39c",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/layers/palette.test.ts",
+      "before": "544752ef60ceacefb18105635e660ed03cf74c55bb3c682f4967ce8681406df0",
+      "after": "544752ef60ceacefb18105635e660ed03cf74c55bb3c682f4967ce8681406df0",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/locate/geo.test.ts",
+      "before": "2bd55498dcffdb900b226ba865593a7046f26062478eececaf8227d4a5499377",
+      "after": "2bd55498dcffdb900b226ba865593a7046f26062478eececaf8227d4a5499377",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/notes/aggregate.test.ts",
+      "before": "bc59a22c8d1bf96b2c58ad9e3e6c97fc0df1b604b86480ac66eba4766ad276f4",
+      "after": "bc59a22c8d1bf96b2c58ad9e3e6c97fc0df1b604b86480ac66eba4766ad276f4",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/personal/mycar.test.ts",
+      "before": "1e54e4b922445f4d0e454e2e554ae4ccb5798c6ab966355ef49eab9b702c7755",
+      "after": "1e54e4b922445f4d0e454e2e554ae4ccb5798c6ab966355ef49eab9b702c7755",
+      "unchanged": true
+    },
+    {
+      "path": "src/map/places/search.test.ts",
+      "before": "b9834476ab64ad2ba0b09aea88dd274d9c7fb8e07eafff5646e1e5ca677a7080",
+      "after": "b9834476ab64ad2ba0b09aea88dd274d9c7fb8e07eafff5646e1e5ca677a7080",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/engine.test.ts",
+      "before": "da1bdf6cd2c363e8c1491269998ad5aca4b9c1f49b8cfbeb74b54bc2f63e4010",
+      "after": "da1bdf6cd2c363e8c1491269998ad5aca4b9c1f49b8cfbeb74b54bc2f63e4010",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/golden.test.ts",
+      "before": "c87bc50ed08ce3e0606dfc9966c084d92101ee79b9dfe151222e901b81107ef8",
+      "after": "c87bc50ed08ce3e0606dfc9966c084d92101ee79b9dfe151222e901b81107ef8",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/loop.test.ts",
+      "before": "30c2ae4c2a7f0b724a53986496cf13c3bf4541df681e17f32cd9a8947a109513",
+      "after": "30c2ae4c2a7f0b724a53986496cf13c3bf4541df681e17f32cd9a8947a109513",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/people.test.ts",
+      "before": "da6c063689f0065f4f4aec8ce1dec6ff9bfebe58704b002cf49551781c99633c",
+      "after": "da6c063689f0065f4f4aec8ce1dec6ff9bfebe58704b002cf49551781c99633c",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/semantic/lexical.test.ts",
+      "before": "ece3b5c30ecb9a2ca648c2e1099247405717a9adae71ec96a55096f5b050b1f3",
+      "after": "ece3b5c30ecb9a2ca648c2e1099247405717a9adae71ec96a55096f5b050b1f3",
+      "unchanged": true
+    },
+    {
+      "path": "src/matching/zones.test.ts",
+      "before": "9f715625f0aef4f836719f6fa31f483ebee0285b9f08ffb08aacf62e27fd8def",
+      "after": "9f715625f0aef4f836719f6fa31f483ebee0285b9f08ffb08aacf62e27fd8def",
+      "unchanged": true
+    }
+  ],
+  "tests": 234,
+  "failures": 0,
+  "typecheckExit": 0,
+  "buildExit": 0,
+  "diffCheckExit": 0,
+  "protocolCheckExit": 0,
+  "localOnlyMotherArchives": [
+    "public/assets/hustmap/landmarks/east9.png",
+    "public/assets/hustmap/landmarks/main-library.png",
+    "public/assets/hustmap/landmarks/optics-valley-gym.png"
+  ],
+  "publicationTarget": "origin/mapnew",
+  "matchingModuleChanged": false
+}

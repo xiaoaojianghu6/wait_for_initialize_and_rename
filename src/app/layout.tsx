@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
-import TabBar from "@/components/TabBar";
 import { colors } from "@/styles/tokens";
 
 export const metadata: Metadata = {
-  title: "华科校园地图",
-  description: "校园地点检索、步行导航与供需匹配",
+  title: "华科探索 · 像素校园地图",
+  description: "校园地点探索、故事记录与步行、骑行导航",
 };
 
 export const viewport: Viewport = {
@@ -14,7 +13,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: colors.primary,
+  viewportFit: "cover",
+  themeColor: colors.game_cream,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -22,7 +22,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-CN">
       <body>
         {children}
-        <TabBar />
       </body>
     </html>
   );

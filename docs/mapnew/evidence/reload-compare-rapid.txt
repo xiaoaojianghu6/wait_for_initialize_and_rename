@@ -1,0 +1,1 @@
+{"equal":{"camera":true,"sources":true,"layers":true,"images":true,"markers":true},"camera":[114.41602799999998,30.5116599562309,15.25146741960956,0,0],"routePoints":63,"routeOrder":["route-casing","route-line"],"markers":2}
