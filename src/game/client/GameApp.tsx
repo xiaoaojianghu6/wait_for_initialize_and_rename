@@ -717,14 +717,21 @@ export default function GameApp() {
               <button type="button" className="icon-btn sheet-close" aria-label="关闭" onClick={() => setSelectedId(null)}>
                 <Icon name="close" size={17} />
               </button>
-              <span className="sheet-category">
-                {SHEET_CATEGORY_ICON[selected.category] ? (
-                  <img src={SHEET_CATEGORY_ICON[selected.category]} alt="" width={16} height={16} />
-                ) : null}
-                {selected.category === "landmark" ? "地标" : selected.category}
-              </span>
+              <span className="sheet-category">{categoryLabel(selected.category)}</span>
             </div>
-          ) : null}
+          ) : (
+            <div className="sheet-flat-head">
+              <span className="sheet-category-flat">
+                {SHEET_CATEGORY_ICON[selected.category] ? (
+                  <img src={SHEET_CATEGORY_ICON[selected.category]} alt="" width={18} height={18} />
+                ) : null}
+                {categoryLabel(selected.category)}
+              </span>
+              <button type="button" className="icon-btn sheet-close" aria-label="关闭" onClick={() => setSelectedId(null)}>
+                <Icon name="close" size={17} />
+              </button>
+            </div>
+          )}
 
           <div className="sheet-scroll">
             <div className="place-heading">
