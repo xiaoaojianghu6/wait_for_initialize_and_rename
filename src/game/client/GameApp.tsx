@@ -789,6 +789,29 @@ export default function GameApp() {
         ))}
       </nav>
 
+      {/* 她分支右下角的珊瑚色发布浮钮 */}
+      <button
+        type="button"
+        className="floating-publish"
+        aria-label="发布故事"
+        onClick={() => {
+          const cur = boot.me.currentPlaceId ? boot.places.find((p) => p.id === boot.me.currentPlaceId) : null;
+          if (cur && cur.visited) {
+            setSelectedId(cur.id);
+            setDetail(null);
+            void loadDetail(cur.id);
+            setCompose(true);
+          } else if (selected && detail?.place.visited) {
+            setCompose(true);
+          } else {
+            say("先到访一个地点，才能在那里留下故事");
+          }
+        }}
+      >
+        <Icon name="upload" />
+        <small>发布</small>
+      </button>
+
       {panel !== "none" ? (
         <div className="modal-layer" role="dialog" aria-modal="true">
           <div className="modal-card pixel-panel">

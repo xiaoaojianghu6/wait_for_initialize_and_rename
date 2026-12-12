@@ -811,3 +811,9 @@ svg[data-zoom="1"] .vg-mini { display: none; }
   object-position: center bottom;
 }
 
+
+/* 地点卡打开时遮住右下角发布浮钮，避免叠在卡上 */
+.app-shell:has(.place-sheet) .floating-publish {
+  opacity: 0;
+  pointer-events: none;
+}
