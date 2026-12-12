@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import GameMap from "./map/GameMap";
+import { Icon } from "./icons";
 import { avatarSvg, stampSvg, useVendorScripts } from "./vendor";
 import {
   api,
@@ -536,10 +537,7 @@ export default function GameApp() {
 
       <section className="search-dock" aria-label="查找地点">
         <div className="search-box pixel-panel">
-          <svg viewBox="0 0 24 24" aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4">
-            <circle cx="10.5" cy="10.5" r="6" />
-            <path d="M15 15l5 5" />
-          </svg>
+          <Icon name="search" size={15} />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -611,7 +609,11 @@ export default function GameApp() {
           <div className="gq-meta">
             {detail?.place.visited ? <span className="gq-tag on">已到访</span> : <span className="gq-tag">还没去过</span>}
             {detail?.place.visitCount ? <span className="gq-tag">来过 {detail.place.visitCount} 次</span> : null}
-            {detail?.owner ? <span className="gq-tag owner">{detail.owner.author} 守着这里</span> : null}
+            {detail?.owner ? (
+              <span className="gq-tag owner">
+                <Icon name="crown" size={13} /> {detail.owner.author} 守着这里
+              </span>
+            ) : null}
           </div>
 
           {(() => {
@@ -632,7 +634,7 @@ export default function GameApp() {
               我到了
             </button>
             <button type="button" className="gq-action" disabled={busy} onClick={() => void navigateTo(toPlace(selected))}>
-              带我去
+              <Icon name="compass" size={15} /> 带我去
             </button>
             <button type="button" className="gq-action" disabled={busy || !detail?.place.visited} onClick={() => setCompose(true)}>
               写一张
@@ -645,8 +647,8 @@ export default function GameApp() {
               <li key={story.id} className="gq-story">
                 <div className="gq-story-head">
                   <strong>{story.title}</strong>
-                  <button type="button" className={`gq-like${story.liked ? " on" : ""}`} onClick={() => void doLike(story)}>
-                    ♥ {story.likes}
+                  <button type="button" className={`gq-like${story.liked ? " on" : ""}`} onClick={() => void doLike(story)} aria-label={story.liked ? "取消喜欢" : "喜欢"}>
+                    <Icon name="heart" size={14} /> {story.likes}
                   </button>
                 </div>
                 <p>{story.body}</p>
@@ -813,6 +815,21 @@ export default function GameApp() {
                   <div><dt>守着的点</dt><dd>{boot.me.summary.ownedCount}</dd></div>
                   <div><dt>称号</dt><dd>{boot.me.summary.achievementCount}</dd></div>
                 </dl>
+                {boot.me.achievements.length ? (
+                  <section className="gq-achievements" aria-label="成就">
+                    <h3>成就</h3>
+                    <div className="gq-stamp-grid">
+                      {boot.me.achievements.map((achievement) => (
+                        <div key={achievement.placeId} className="gq-stamp trophy">
+                          <span dangerouslySetInnerHTML={{ __html: stampSvg(achievement.art) }} />
+                          <small>{achievement.title}</small>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ) : (
+                  <p className="gq-empty">还没有称号。选一个地点写下故事，被点赞最多的人会成为那里的占领者。</p>
+                )}
                 {boot.me.titleOptions.length > 1 ? (
                   <label className="gq-field">
                     <span>佩戴称号</span>

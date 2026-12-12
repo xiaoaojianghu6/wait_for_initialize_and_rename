@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/game/client/icons";
 import type { Cam, MapMeta, Place } from "../types";
 import { useCamera } from "./useCamera";
 
@@ -54,6 +55,7 @@ export default function GameMap({
     useCamera(world);
 
   const [terrainOk, setTerrainOk] = useState(false);
+  const [vegOk, setVegOk] = useState(0);
   const [svgText, setSvgText] = useState<string | null>(null);
   const [bdOk, setBdOk] = useState(false);
   const [props, setProps] = useState<PropItem[]>([]);
@@ -237,7 +239,7 @@ export default function GameMap({
     return out;
   }, [places, cam, size.w, size.h, questSet, freshSet, selectedId, fit]);
 
-  const loading = !terrainOk || !bdOk || !ready;
+  const loading = !terrainOk || vegOk < 2 || !bdOk || !ready;
 
   const pick = (p: Place) => {
     if (movedRef.current) return;
@@ -280,6 +282,17 @@ export default function GameMap({
           onLoad={() => setTerrainOk(true)}
           style={{ width: world.w, height: world.h }}
         />
+        <img
+          className="veg-layer veg-back"
+          src="/game/assets/map/veg-back.png"
+          width={world.w}
+          height={world.h}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          onLoad={() => setVegOk((n) => n + 1)}
+          style={{ width: world.w, height: world.h }}
+        />
         <div className={`props-layer${zoomLevel >= 2 ? " on" : ""}`} aria-hidden="true">
           {props.map((prop) => (
             <img
@@ -293,6 +306,17 @@ export default function GameMap({
           ))}
         </div>
         <div className="bd-layer" ref={bdRef} onClick={onLayerClick} />
+        <img
+          className="veg-layer veg-front"
+          src="/game/assets/map/veg-front.png"
+          width={world.w}
+          height={world.h}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          onLoad={() => setVegOk((n) => n + 1)}
+          style={{ width: world.w, height: world.h }}
+        />
 
         {route && route.length > 1 ? (
           <svg className="route-layer" viewBox={`0 0 ${world.w} ${world.h}`} aria-hidden="true">
@@ -331,19 +355,13 @@ export default function GameMap({
 
       <div className="map-tools" aria-label="地图工具">
         <button type="button" className="map-tool pixel-panel" aria-label="放大地图" title="放大地图" onClick={() => zoomBy(1.35)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+          <Icon name="plus" size={16} />
         </button>
         <button type="button" className="map-tool pixel-panel" aria-label="缩小地图" title="缩小地图" onClick={() => zoomBy(1 / 1.35)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <path d="M5 12h14" />
-          </svg>
+          <Icon name="minus" size={16} />
         </button>
         <button type="button" className="map-tool pixel-panel" aria-label="查看全校" title="查看全校" onClick={fitAll}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-          </svg>
+          <Icon name="fit" size={16} />
         </button>
       </div>
       <div className="zoom-caption">拖动探索 · 滚轮或双指缩放 · 放大看楼栋长出来</div>

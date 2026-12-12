@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readOsm, collectAreas, collectLines, collectTaggedNodes } from "./lib/osm.mjs";
 import { buildVegetation } from "./lib/veg.mjs";
+import { renderVegetation } from "./lib/veg-raster.mjs";
 import { Raster, Mask, hex, mix, hash2, valueNoise } from "./lib/raster.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -496,7 +497,7 @@ svg.push(`<defs><pattern id="tiles" width="6" height="3.4" patternUnits="userSpa
 // 植被符号：一棵树/一丛灌木只定义一次，实例用 <use> 引用，文件才不会爆
 // 雾团不加动画：SVG 里任何动画都会让整张图每帧重绘，帧率掉一半
 svg.push(`<style>.vg-sh{fill:rgba(58,44,30,.16)} #fog-banks image{opacity:.5}</style>`);
-svg.push(`<defs>` + Object.entries(veg.symbols).map(([k, v]) => `<g id="vg-${k}">${v}</g>`).join("") + `</defs>`);
+
 
 const wallFill = (cat, kind) => (WALL_BY_CAT[cat] ?? WALL_BY_CAT.other)[kind === "front" ? 0 : kind === "left" ? 1 : 2];
 
@@ -544,14 +545,15 @@ const windowsOf = (a, c, h, cat, b) => {
     sill += `M${f1(sx1)} ${f1(sy1)}L${f1(sx2)} ${f1(sy2)}`;
   }
   let out = balcony;
-  if (lit) out += `<path class="win" d="${lit}" fill="${LIT}" fill-opacity="0.95"/>`;
-  if (glass) out += `<path class="win" d="${glass}" fill="${GLASS}" fill-opacity="0.7"/>`;
-  out += `<path d="${sill}" stroke="${OUTLINE}" stroke-opacity="0.22" stroke-width="0.5"/>`;
+  if (lit) out += `<path class="win bd-detail" d="${lit}" fill="${LIT}" fill-opacity="0.95"/>`;
+  if (glass) out += `<path class="win bd-detail" d="${glass}" fill="${GLASS}" fill-opacity="0.7"/>`;
+  out += `<path class="bd-detail" d="${sill}" stroke="${OUTLINE}" stroke-opacity="0.22" stroke-width="0.5"/>`;
   return out;
 };
 
 const batchCount = [0, 0, 0, 0];
 const bdItems = [];
+const bdBoxes = [];
 for (const b of drawn) {
   const body = [];
   const ring = b.ring;
@@ -631,6 +633,7 @@ for (const b of drawn) {
 
   // 屋脊：沿最长的那条边，凸多边形的楼才画
   const bb = bboxOf(ring);
+  bdBoxes.push({ x0: bb.x0, y0: bb.y0, x1: bb.x1, y1: bb.y1 });
   const bboxArea = Math.max(1, (bb.x1 - bb.x0) * (bb.y1 - bb.y0));
   if (b.area > 60 && b.area / bboxArea > 0.66) {
     let best = null;
@@ -664,7 +667,7 @@ for (const b of drawn) {
       if (i === 0 && b.area > 200) {
         body.push(`<rect x="${f1(ux - 2.6)}" y="${f1(uy - 2.2)}" width="5.2" height="4.4" fill="${wallFill(paint, "front")}" stroke="${OUTLINE}" stroke-opacity="0.6" stroke-width="0.5"/>`);
       } else {
-        body.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="2.8" fill="#8f7f6c" stroke="${OUTLINE}" stroke-opacity="0.5" stroke-width="0.45"/>`);
+        body.push(`<rect class="bd-detail" x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="2.8" fill="#8f7f6c" stroke="${OUTLINE}" stroke-opacity="0.5" stroke-width="0.45"/>`);
         body.push(`<rect x="${f1(ux - 1.7)}" y="${f1(uy - 1.4)}" width="3.4" height="1" fill="#f6efe0" fill-opacity="0.8"/>`);
       }
     }
@@ -691,11 +694,19 @@ for (const b of drawn) {
   bdItems.push({ y: b.maxY, v: body.join("") });
 }
 
-// 8.6 把植被和楼栋按 y 合并：前面的（y 小）先画，后面的压上来，形成真实的遮挡
-const worldItems = [...bdItems, ...veg.items];
-worldItems.sort((a, b) => a.y - b.y);
+// 8.6 植被改成两张位图（楼后 / 楼前），SVG 里只留楼、地标和标签，节点数从 1.1 万降到 1 千
+const vegImages = renderVegetation(
+  veg.items.map((it) => ({ kind: it.kind, x: it.px, y: it.py, s: it.sc })),
+  bdBoxes,
+  Math.round(IW / SS),
+  Math.round(IH / SS),
+);
+fs.writeFileSync(path.join(OUT_MAP, "veg-back.png"), vegImages.back);
+fs.writeFileSync(path.join(OUT_MAP, "veg-front.png"), vegImages.front);
+const vegKb = (f) => `${Math.round(fs.statSync(f).size / 1024)}KB`;
+console.log(`植被位图：back ${vegKb(path.join(OUT_MAP, "veg-back.png"))} · front ${vegKb(path.join(OUT_MAP, "veg-front.png"))}`);
 svg.push(`<g id="world">`);
-for (const it of worldItems) svg.push(it.v);
+for (const it of bdItems) svg.push(it.v);
 svg.push(`</g>`);
 
 // 地点算完后再补地标与文字标签，最后统一写出

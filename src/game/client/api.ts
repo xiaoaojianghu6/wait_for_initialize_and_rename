@@ -97,6 +97,7 @@ export type MeView = {
   demo: boolean;
   createdAt: string;
   summary: { visitedCount: number; storyCount: number; ownedCount: number; achievementCount: number };
+  achievements: { placeId: string; placeName: string; title: string; art: string; at: string }[];
   questStamps: { questId: string; name: string; art: string; at: string }[];
   specialStamps: { day: string; kind: string; title: string; art: string; at: string }[];
   titleOptions: { id: string; title: string }[];

@@ -49,7 +49,8 @@ HUSToday 解决了「查」的问题（课表、场馆、通知），但没有�
 ```bash
 pnpm i
 pnpm db:reset        # 建库、迁移、灌入地点/故事/信件种子
-pnpm dev --port 3100 # 起开发服务器
+pnpm dev --port 3100        # 开发模式：改代码即时生效，但首次编译会白一下
+pnpm preview                # 演示模式：先 build 再以生产模式跑在 3100，首屏不闪 # 起开发服务器
 ```
 
 打开 <http://localhost:3100/game>。

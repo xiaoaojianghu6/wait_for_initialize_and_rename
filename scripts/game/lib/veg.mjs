@@ -125,7 +125,14 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
     const vx = round(x / SS);
     const vy = round(y / SS);
     const c = cls ? ` class="${cls}"` : "";
-    items.push({ y: vy + z * 0.001, v: `<use${c} href="#vg-${kind}" transform="translate(${vx} ${vy}) scale(${round(s)})"/>` });
+    items.push({
+      y: vy + z * 0.001,
+      kind,
+      px: vx,
+      py: vy,
+      sc: round(s),
+      v: `<use${c} href="#vg-${kind}" transform="translate(${vx} ${vy}) scale(${round(s)})"/>`,
+    });
   };
 
   const plantTree = (x, y, s, roadside = false) => {

@@ -24,7 +24,8 @@
     "game:map": "node scripts/game/build-map.mjs",
     "db:migrate": "tsx scripts/db/migrate.ts",
     "db:seed": "tsx scripts/db/seed.ts",
-    "db:reset": "tsx scripts/db/reset.ts"
+    "db:reset": "tsx scripts/db/reset.ts",
+    "preview": "next build && next start -p 3100"
   },
   "dependencies": {
     "maplibre-gl": "^5.1.0",
