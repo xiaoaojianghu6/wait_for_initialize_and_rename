@@ -1,0 +1,1123 @@
+/* 游戏专属样式：叠在队友原型的 style.css 之上，只补新地图层需要的东西 */
+
+body:has(.game-root) {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #c5cfc0;
+  /* 手机上禁掉下拉刷新/回弹，免得拖地图时整页跟着动 */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+.game-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.game-root .app-shell {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* 地图：未开发区域用队友的迷雾纹理；去掉 will-change，缩放停下来后矢量楼栋才会重新栅格化保持清晰 */
+.map-viewport {
+  background-image: url("/game/assets/unexplored.svg");
+  /* 手机上双指缩放交给我们的手势处理，不要触发浏览器的页面缩放/滚动（iOS 无视 user-scalable=no） */
+  touch-action: none;
+}
+.map-world {
+  /* 拖动/缩放全程只有一个 transform 属性在变：明确提示合成器提升为独立层，避免每帧重排大 SVG */
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* 楼栋层：主体按批次栅格化成 PNG（缩放不再触发 590 组 SVG 重光栅化），
+   交互 SVG（命中区/标签/地标）叠在上面。批次图从地面长出来、缩回去淡出。 */
+.bd-batches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bd-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease-out;
+  will-change: opacity;
+}
+.bd-img.in {
+  opacity: 1;
+  animation: bd-img-pop 0.7s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+@keyframes bd-img-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(9px) scale(0.985);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.bd-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bd-layer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bd,
+.bds {
+  opacity: 0;
+}
+.bd {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.bd.in {
+  animation: bd-pop 0.6s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.bds.in {
+  animation: bd-fade 0.45s ease-out both;
+  animation-delay: calc(var(--d, 0ms) + 240ms);
+}
+@keyframes bd-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.5);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bd-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 路线：非缩放描边，任何缩放下线宽一致 */
+.route-line-shadow {
+  stroke-width: 11px;
+}
+.route-line {
+  stroke-width: 5px;
+  stroke-dasharray: 11 8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd.in,
+  .bds.in,
+  .bd-mark.on {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
+
+/* 楼栋名 / 地标名：直接显示，按缩放等级淡入 */
+#bd-labels text.lbl {
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none; /* 不可见的标签不挡楼身点击；.on 显示时才恢复可点 */
+  user-select: none;
+}
+#bd-labels text.lbl.on {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#bd-labels text.lbl.on {
+  opacity: 1;
+}
+#bd-labels text.lbl:hover {
+  fill: #8a3f2a;
+}
+.bd-mark {
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: auto;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.bd-mark.on {
+  animation: mark-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes mark-pop {
+  0% { opacity: 0; transform: translateY(6px) scaleY(0.4) scaleX(1.15); }
+  60% { opacity: 1; transform: translateY(0) scaleY(1.04) scaleX(0.98); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 今日委托 / 新故事 / 选中：只留一个小圆点，不挡地图 */
+.map-pins .map-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  border: 2px solid #fff5df;
+  background: #279d91;
+  box-shadow: 0 1px 0 rgba(64, 48, 36, 0.45);
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.map-pins .map-dot.quest {
+  background: #fa747a;
+  box-shadow:
+    0 0 0 3px rgba(250, 116, 122, 0.35),
+    0 1px 0 rgba(64, 48, 36, 0.45);
+}
+.map-pins .map-dot.fresh {
+  background: #edb74a;
+}
+.map-pins .map-dot.sel {
+  background: #403024;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+}
+/* 圆点不再做无限脉冲：任何常驻动画都会让整张地图每帧重绘，帧率掉到个位数 */
+
+/* ---------- 地点卡与玩法（接真实接口后的组件） ---------- */
+.place-sheet { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+.ps-blurb { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.gq-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.gq-tag {
+  font-size: 11px; line-height: 1; padding: 5px 7px 4px;
+  border: 2px solid var(--line); border-radius: 6px; background: #fff6e2; color: var(--brown);
+}
+.gq-tag.on { border-color: var(--teal); color: #1c6f66; background: #e9f7f2; }
+.gq-tag.owner { border-color: var(--gold); color: #8a5c12; background: #fff4d6; }
+.gq-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.gq-action {
+  font: inherit; font-size: 12px; cursor: pointer;
+  padding: 8px 13px 7px; border: 2px solid var(--brown); border-radius: 7px;
+  background: #fff8e8; color: var(--ink); box-shadow: 0 3px 0 #7b533a;
+}
+.gq-action:active { transform: translateY(2px); box-shadow: 0 1px 0 #7b533a; }
+.gq-action:disabled { opacity: .5; cursor: not-allowed; }
+.gq-action.primary { background: var(--coral); border-color: var(--coral-dark); color: #fff; box-shadow: 0 3px 0 var(--coral-dark); }
+.gq-action.primary:active { box-shadow: 0 1px 0 var(--coral-dark); }
+.gq-hint { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.gq-bar { display: block; height: 8px; border: 2px solid var(--line); border-radius: 5px; background: #f2e4c6; overflow: hidden; }
+.gq-bar i { display: block; height: 100%; background: var(--coral); }
+.gq-link {
+  font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+  border: 0; background: none; color: var(--teal); text-decoration: underline; padding: 0;
+}
+.gq-stories { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gq-story { border: 2px solid var(--line); border-radius: 7px; background: #fffaf0; padding: 8px 9px 7px; }
+.gq-story-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gq-story-head strong { font-size: 12.5px; }
+.gq-story p { margin: 4px 0 3px; font-size: 12px; line-height: 1.55; color: #4d3b2c; }
+.gq-story small { font-size: 10.5px; color: var(--muted); }
+.gq-like {
+  font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap;
+  border: 2px solid var(--line); border-radius: 6px; background: #fff; color: var(--coral-dark); padding: 3px 7px 2px;
+}
+.gq-like.on { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
+.gq-empty { font-size: 12px; color: var(--muted); border: 2px dashed var(--line); border-radius: 7px; padding: 12px; text-align: center; }
+.modal-card { width: min(620px, calc(100vw - 36px)); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; overflow: hidden; padding: 0; z-index: 41; }
+.modal-header { padding: 10px 16px; background: #fff2ce; }
+.gq-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.gq-modal-head h2 { margin: 0; font-size: 16px; }
+.gq-intro { margin: 0 0 9px; font-size: 12px; line-height: 1.6; color: #4d3b2c; }
+.gq-steps { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gq-steps li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #4d3b2c; }
+.gq-step-no { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 2px solid var(--line); border-radius: 50%; font-size: 10px; background: #fff; }
+.gq-steps li.done .gq-step-no { background: var(--teal); border-color: var(--teal); color: #fff; }
+.gq-steps li.current { font-weight: 700; }
+.gq-clue { margin: 0 0 10px; font-size: 12px; line-height: 1.7; padding: 9px 10px; border: 2px dashed var(--gold); border-radius: 7px; background: #fff6dd; color: #7a5313; }
+.gq-guesses { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.gq-stamp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
+.gq-stamp { font: inherit; cursor: pointer; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gq-stamp span { display: block; width: 56px; height: 56px; }
+.gq-stamp svg { width: 100%; height: 100%; }
+.gq-stamp small { font-size: 10.5px; color: #4d3b2c; text-align: center; }
+.gq-profile { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gq-avatar { width: 84px; height: 96px; }
+.gq-avatar svg { width: 100%; height: 100%; }
+.gq-profile h3 { margin: 2px 0 0; font-size: 15px; }
+.gq-title { margin: 0; font-size: 12px; color: var(--teal); }
+.gq-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; margin: 10px 0 0; }
+.gq-stats div { text-align: center; border: 2px solid var(--line); border-radius: 7px; background: #fffaf0; padding: 7px 4px 6px; }
+.gq-stats dt { font-size: 10.5px; color: var(--muted); }
+.gq-stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; }
+.gq-compose { display: flex; flex-direction: column; gap: 8px; }
+.gq-field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.gq-field input, .gq-field textarea {
+  font: inherit; font-size: 12.5px; color: var(--ink); padding: 8px 9px;
+  border: 2px solid var(--line); border-radius: 7px; background: #fffdf6; resize: vertical;
+}
+.gq-field input:focus, .gq-field textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+@media (max-width: 720px) {
+  /* 手机端地点卡：她 700px 断点的全宽贴底模态（不再自制浮卡） */
+  .quest-card { left: 12px; width: 208px; padding: 10px 12px; }
+  .gq-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- 校园情报：她的 discover-chip 形态（搜索框上方） ---------- */
+.app-shell .discover-chip {
+  /* 还原她的 bottom:103（我们桌面搜索框已回到 bottom:34） */
+  left: 25px;
+}
+.intel-strip { display: none; }
+.intel-chip {
+  border: 2px solid var(--brown);
+  border-radius: 8px;
+  background: var(--paper, #fff9ec);
+  color: var(--ink, #403024);
+  padding: 5px 9px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: 0 2px 0 rgba(123, 83, 58, 0.55);
+  cursor: pointer;
+}
+.intel-chip b {
+  color: var(--coral-dark, #bc4c54);
+  margin-right: 2px;
+}
+.intel-chip:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(123, 83, 58, 0.55);
+}
+
+/* ---------- 情报面板 ---------- */
+.intel-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+.intel-tab {
+  flex: 1;
+  border: 2px solid var(--line, #d5bb91);
+  border-radius: 8px;
+  background: #fffdf4;
+  color: var(--muted, #806f5a);
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+.intel-tab b {
+  color: var(--coral-dark, #bc4c54);
+}
+.intel-tab.on {
+  border-color: var(--brown);
+  background: #ffeec9;
+  color: var(--ink, #403024);
+}
+.intel-list {
+  display: grid;
+  gap: 8px;
+  max-height: min(56vh, 460px);
+  overflow: auto;
+}
+.intel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px dashed var(--line, #d5bb91);
+  padding-bottom: 7px;
+}
+.intel-row strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink, #403024);
+}
+.intel-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted, #806f5a);
+  line-height: 1.5;
+}
+
+/* ---------- 小队与同行 ---------- */
+.people {
+  margin-top: 14px;
+  border-top: 2px dashed var(--line, #d5bb91);
+  padding-top: 10px;
+}
+.people h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted, #806f5a);
+  letter-spacing: 0.08em;
+}
+.people-squads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.gq-tag.squad {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.gq-tag.squad small {
+  opacity: 0.75;
+}
+.people-list {
+  display: grid;
+  gap: 8px;
+}
+.people-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.people-row strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink, #403024);
+}
+.people-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #806f5a);
+}
+.people-avatar {
+  width: 34px;
+  height: 40px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: none;
+}
+.people-avatar svg {
+  width: 30px;
+  height: 38px;
+}
+
+/* ---------- 档案里的头像编辑 ---------- */
+.avatar-editor {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.avatar-editor .gq-field {
+  margin: 0;
+}
+.avatar-editor select {
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
+  border: 2px solid var(--line, #d5bb91);
+  border-radius: 8px;
+  background: #fffdf4;
+  color: var(--ink, #403024);
+}
+.avatar-editor > .gq-action {
+  grid-column: 1 / -1;
+}
+.place-intel {
+  margin-top: 4px;
+}
+
+@media (max-width: 720px) {
+  .intel-strip {
+    top: 104px;
+    left: 12px;
+    gap: 6px;
+  }
+  .avatar-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 队友的 gear-keys 图标 ---------- */
+.bottom-nav .nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.bottom-nav .nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bottom-nav .nav-icon svg {
+  width: 25px;
+  height: 25px;
+}
+.bottom-nav .nav-text {
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* ---------- 高倍细节层：生成的树与道具 ---------- */
+.props-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.props-layer .prop {
+  position: absolute;
+  transform: translate(-50%, -86%);
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  will-change: opacity;
+}
+.props-layer.on .prop {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .props-layer .prop {
+    transition: none;
+  }
+}
+
+/* ---------- 搜索：还原她的位置（bottom 34 / 宽 345） ---------- */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  color: var(--muted, #806f5a);
+}
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink, #403024);
+  outline: none;
+}
+.search-box input::placeholder {
+  color: var(--muted, #806f5a);
+  opacity: 0.75;
+}
+.search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--muted, #806f5a);
+  cursor: pointer;
+  font: inherit;
+  padding: 0 2px;
+}
+.search-results {
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+  max-height: 260px;
+  overflow: auto;
+}
+.search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 6px 7px;
+  border-radius: 7px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink, #403024);
+  cursor: pointer;
+}
+.search-result:hover,
+.search-result:focus-visible {
+  background: #ffefc9;
+  outline: none;
+}
+.search-result strong {
+  display: block;
+  font-size: 12.5px;
+}
+.search-result small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--muted, #806f5a);
+}
+.search-empty {
+  margin: 4px 6px 8px;
+  font-size: 11.5px;
+  color: var(--muted, #806f5a);
+}
+/* 手机上保留搜索（她的手机版式搜索在底栏上方） */
+@media (max-width: 720px) {
+  .search-dock {
+    bottom: calc(99px + var(--safe-bottom, 0px));
+    left: 13px;
+    right: 13px;
+    width: auto;
+    z-index: 16;
+  }
+  .search-dock .search-results {
+    bottom: 55px;
+    max-height: 45vh;
+  }
+}
+
+/* ---------- 路线提示 ---------- */
+.route-banner {
+  position: absolute;
+  top: 172px;
+  left: 24px;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: var(--ink, #403024);
+  max-width: 340px;
+}
+.route-banner .icon-button {
+  margin-left: auto;
+}
+.route-line-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px dashed #bc4c54;
+  flex: none;
+}
+@media (max-width: 720px) {
+  .route-banner {
+    top: 150px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    font-size: 11.5px;
+  }
+}
+
+/* 队友的 profile-campus.webp 当档案页抬头 */
+.gq-profile-banner {
+  height: 84px;
+  margin: -4px -4px 12px;
+  border-radius: 7px;
+  border: 2px solid #b8975f;
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+  box-shadow: inset 0 -18px 26px #40301c33;
+}
+
+.gq-quest-stamps {
+  margin-bottom: 14px;
+}
+.gq-quest-stamps h3,
+.gq-subhead {
+  font-size: 13px;
+  margin: 0 0 8px;
+  color: #7b5f3f;
+  letter-spacing: 1px;
+}
+.gq-stamp.quest span {
+  background: #fff1c9;
+  border-color: #d9a862;
+}
+
+.ps-head {
+  align-items: flex-start;
+}
+.ps-hero {
+  width: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 0 rgba(123, 83, 58, 0.25));
+  margin-right: 10px;
+  flex: none;
+}
+
+/* 缩小时隐藏细碎植被，减少绘制节点；放大再显示 */
+svg[data-zoom="0"] .vg-mini,
+svg[data-zoom="1"] .vg-mini { display: none; }
+
+/* 顶栏天气：真实数据，拿不到就不显示 */
+.weather-chip { display: none; } /* 换回她的 .weather 形态 */
+
+/* 小队今日路线 */
+.people-route { margin: 4px 0 14px; }
+.people-route h4 { display: flex; align-items: baseline; justify-content: space-between; }
+.people-route h4 small { font-weight: 400; color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+.people-route ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.people-route li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.people-route li.on { border-color: var(--teal); background: #eef7f2; }
+.people-route .route-index {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--coral);
+  color: #fff9ec;
+  font-size: 12px;
+  font-weight: 700;
+}
+.people-route li.on .route-index { background: var(--teal); }
+.people-route strong { display: block; font-size: 14px; color: var(--ink); }
+.people-route small { color: var(--muted); font-size: 12px; }
+
+/* 站内提醒 */
+.gq-notices { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.gq-notices li { font-size: 13px; line-height: 1.5; color: var(--ink); }
+.gq-notices .gq-link { text-align: left; font-size: 13px; }
+
+/* 植被位图：楼后一层、楼前一层，pixelated 放大保持颗粒感 */
+.veg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.veg-back { z-index: 1; }
+.veg-front { z-index: 6; }
+.bd-layer { z-index: 3; }
+.props-layer { z-index: 7; }
+
+/* 成就墙 */
+.gq-achievements { margin: 10px 0 4px; }
+.gq-achievements h3 { font-size: 14px; margin: 0 0 6px; color: var(--brown); letter-spacing: .04em; }
+.gq-stamp.trophy { border-color: var(--gold); background: #fff8e6; }
+.gq-stamp.trophy small { color: var(--brown); }
+
+/* 低倍视角不画窗户/窗台/空调这类细节，拖动缩放更跟手 */
+.bd-layer svg[data-zoom="0"] .bd-detail,
+.bd-layer svg[data-zoom="1"] .bd-detail { display: none; }
+
+/* ---- 地标命中区：不可见，点击直接开卡（用户明确要求：不要画圈） ---- */
+#footprints [data-footprint],
+#bd-hits [data-footprint] {
+  fill: transparent;
+  stroke: none;
+  pointer-events: fill;
+  cursor: pointer;
+}
+#footprints [data-footprint]:hover,
+#bd-hits [data-footprint]:hover { fill: transparent; }
+#footprints [data-footprint].is-focused,
+#bd-hits [data-footprint].is-focused { fill: transparent; stroke: none; }
+
+/* ---- 故事气泡（队友 story-bubbles 的延续）：放大到楼栋级别才出现 ---- */
+.map-world .story-anchor { display: block; }
+.map-world .note-token { image-rendering: pixelated; }
+
+/* ---- 楼前树在低倍时让位给建筑，放大再淡入 ---- */
+.map-world[data-zoom="0"] .veg-front { opacity: 0; }
+.map-world .veg-front { transition: opacity 0.4s ease; }
+
+/* ---- 手账：图鉴里的插画小图（stamp-picture 原本只给 svg 定尺寸） ---- */
+.journal-card .stamp-picture img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.journal-card .journal-stamp.locked .stamp-picture img { filter: saturate(0.5) opacity(0.72); }
+.journal-card .journal-portrait svg { width: 57px; height: 70px; }
+.journal-card .journal-title-button > span:first-child svg { width: 25px; height: 25px; }
+
+/* —— 队友图标与吉祥物接入 —— */
+.intel-tabs .intel-tab img {
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
+}
+.intel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.intel-row > div {
+  position: relative;
+  padding-left: 34px;
+  min-width: 0;
+}
+.intel-row .intel-icon {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+.mascot-block {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.mascot-block img {
+  width: 64px;
+  height: 100px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex: none;
+}
+.mascot-block p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0;
+}
+.bubble-author {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 地点卡大图：透明底精灵立在草地色的 hero 上，完整立像不被裁头 */
+.sheet-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+
+/* 地点卡打开时遮住右下角发布浮钮，避免叠在卡上 */
+.app-shell:has(.place-sheet) .floating-publish {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* pics 等距楼栋插画贴在地形上，按批次随楼一起弹出 */
+
+/* 课表页的“今天要去哪里”摘要 */
+.intel-today {
+  background: #fff6dd;
+  border: 1px solid #d9c08c;
+  border-radius: 7px;
+  padding: 11px 13px;
+  margin-bottom: 13px;
+}
+.intel-today-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b512c;
+}
+.intel-today-title small {
+  font-weight: 400;
+  color: #9b8266;
+  margin-left: 4px;
+}
+.intel-today-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.intel-today-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fffdf4;
+  border: 1.5px solid #b9a074;
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-size: 12.5px;
+  color: var(--ink, #403024);
+}
+.intel-today-chip i {
+  font-style: normal;
+  font-weight: 700;
+  color: #fff;
+  background: var(--teal, #279d91);
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+}
+.intel-today-chip:hover {
+  background: #f7ecd0;
+}
+
+.sheet-category img {
+  image-rendering: pixelated;
+}
+
+/* 手机上情报条与委托卡上下错开，不再叠在一起 */
+@media (max-width: 700px) {
+  .intel-strip {
+    top: 96px;
+    left: 12px;
+    right: auto;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+
+/* 地点卡里的冰岩热点信息卡（沿用 pixel-panel 质感） */
+.place-intel-cards { display: flex; flex-direction: column; gap: 8px; }
+.hot-card { padding: 9px 12px 8px; font-size: 12px; line-height: 1.5; }
+.hot-card b { display: block; font-size: 13px; color: #403024; margin-bottom: 2px; }
+.hot-card span { display: block; color: #806f5a; }
+.hot-card small { display: block; margin-top: 4px; color: #bc4c54; }
+
+/* ---------- 无 hero 图的地点卡：图标贴在名字旁，不再铺绿色封面 ---------- */
+.sheet-flat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 17px 0;
+}
+.sheet-category-flat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  color: #69523a;
+}
+.sheet-category-flat img {
+  image-rendering: pixelated;
+}
+
+/* ---------- 她的地图故事气泡（story-anchor / story-bubble / note-token） ---------- */
+.map-world .story-anchor {
+  display: block;
+}
+.map-world[data-zoom="0"] .story-anchor {
+  display: none;
+}
+.note-token {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.note-token .token-ink {
+  fill: #3b3042;
+}
+.note-token .token-fill {
+  fill: #e8b64c;
+}
+.note-token .token-detail {
+  fill: #fff3d9;
+}
+.note-caption {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: #8b7b65;
+  border-top: 1px dashed #d9c59f;
+  padding-top: 5px;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 全局-1：tailwind preflight 把 h1-h6 抹成 inherit，还原她的 700 */
+h1, h2, h3 { font-weight: 700; }
+
+/* 种子故事挂的是真实校园照片，保持平滑渲染而不是像素放大 */
+.story-card .story-photo{image-rendering:auto;height:150px}
+@media (max-width: 700px) {
+  .story-card .story-photo{height:108px}
+}
+
+/* 手账两栏各自成列，块在栏内纵向排列，高度不齐也留白最少 */
+.journal-scroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.journal-pages{align-items:start}
+.journal-col{display:grid;gap:16px;align-content:start;min-width:0}
+@media (max-width:700px){
+  .journal-pages{display:flex;flex-direction:column}
+  .journal-col{order:2}
+  .journal-pages>.journal-side{order:1}
+}
+
+/* 导航横幅出现时收起委托卡（沿用她移动端的 route-active 规则，桌面同样生效） */
+.route-active #quest-card,
+.route-active .quest-card,
+.sheet-open #quest-card,
+.sheet-open .quest-card {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- 情报面板对齐与样式统一（m05640） ---------- */
+/* chip 与搜索 dock 同左同宽，堆成整齐一列 */
+.app-shell .discover-chip {
+  left: 24px;
+  width: min(345px, calc(100vw - 48px));
+}
+@media (min-width: 1500px) {
+  .app-shell .discover-chip {
+    left: 32px;
+    width: min(345px, calc(100vw - 64px));
+  }
+}
+@media (max-width: 1050px) and (min-width: 701px) {
+  .app-shell .discover-chip {
+    width: 270px;
+  }
+}
+@media (max-width: 700px) {
+  .app-shell .discover-chip {
+    left: 13px;
+    right: 13px;
+    width: auto;
+  }
+}
+
+/* tab 用她的委托页签语言：奶油底 + 激活深绿 */
+.intel-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px solid #a58456;
+  border-radius: 6px;
+  background: #fff8e6;
+  color: #6b533a;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 6px;
+  box-shadow: 0 2px 0 #b99a6e;
+}
+.intel-tab img {
+  image-rendering: pixelated;
+}
+.intel-tab b {
+  color: #a24a31;
+  font-size: 12px;
+}
+.intel-tab.on {
+  border-color: #3c5b3f;
+  background: #4f7d6a;
+  color: #fff6e2;
+  box-shadow: 0 2px 0 #33543f;
+}
+.intel-tab.on b {
+  color: #ffe08a;
+}
+.intel-tab:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #b99a6e;
+}
+
+/* 行卡片用她的 story-card 语言 */
+.intel-row {
+  align-items: flex-start;
+  background: #fffbf0;
+  border: 1px solid #d9c29c;
+  border-radius: 7px;
+  padding: 12px;
+  margin: 0;
+  box-shadow: 0 2px 0 #e3d0ae;
+}
+.intel-row strong {
+  font-size: 14px;
+}
+.intel-row small {
+  font-size: 12px;
+  color: #967f60;
+}
+.intel-row .mini-button {
+  flex: none;
+  font-size: 12px;
+  padding: 5px 8px;
+}
+
+/* 顶栏开发者开关：显式入口，激活时金色 */
+.dev-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 12px;
+  border: 2px solid var(--line, #d5bb91);
+  border-radius: 9px;
+  background: var(--paper, #fff9ec);
+  color: var(--muted, #806f5a);
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(123, 83, 58, 0.35);
+}
+.dev-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.dev-toggle b {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.dev-toggle.active {
+  border-color: var(--gold, #edb74a);
+  background: #fff3d6;
+  color: #9a6a1f;
+}
+.dev-toggle:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* 开发者：删除按钮（危险色）与未命名楼命中区 */
+.text-button.dev-danger {
+  color: #b04a3a;
+}
+#bd-hits polygon.hit-un {
+  cursor: pointer;
+  /* SVG 默认 fill 是黑——不给 transparent 整栋楼就是一坨黑块（用户截图抓到过） */
+  fill: transparent;
+  stroke: none;
+}
+/* 基础规则只放行 [data-footprint]，未命名楼要在开发者模式单独放行 */
+svg[data-dev="1"] #bd-hits polygon.hit-un {
+  pointer-events: visiblePainted;
+  /* 开发者模式下给一点金色虚线框，方便找到可命名的楼；普通模式完全隐形 */
+  fill: rgba(237, 183, 74, 0.14);
+  stroke: rgba(176, 74, 58, 0.55);
+  stroke-width: 0.5;
+  stroke-dasharray: 2.4 1.8;
+}
+svg[data-dev="0"] #bd-hits polygon.hit-un,
+svg:not([data-dev]) #bd-hits polygon.hit-un {
+  pointer-events: none;
+  cursor: default;
+}

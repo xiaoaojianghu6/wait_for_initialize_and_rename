@@ -26,6 +26,8 @@ const TABS = [
 
 export default function TabBar() {
   const pathname = usePathname();
+  // 游戏是独立界面，自己有底部导航，不叠旧的地利 TabBar
+  if (pathname.startsWith("/game")) return null;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-text/10 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <div className="mx-auto flex h-16 max-w-[28rem]">

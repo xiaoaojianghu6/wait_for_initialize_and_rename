@@ -132,6 +132,7 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
           // 球场、跑道这类铺装地面：淡绿，和楼区分开
           "fill-color": CATEGORY_COLORS.sports,
           "fill-opacity": 0.9,
+          "fill-antialias": false,
         },
       },
       {
@@ -141,20 +142,22 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         // 校园轮廓从填色里排除，具体条件见 filters.ts
         filter: buildingFillFilter(null) as never,
         paint: {
-          // 按功能分类上色：宿舍暖黄、教学蓝、学院紫、食堂橙……
+          // 按原有八类取温暖砂岩、灰绿与陶土色，不改变建筑几何或分类。
           "fill-color": categoryColorExpr as never,
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.9, 16, 1],
+          "fill-opacity": 1,
+          "fill-antialias": false,
         },
       },
       {
         id: "buildings-outline",
         type: "line",
         source: "buildings",
+        layout: { "line-cap": "butt", "line-join": "miter" },
         paint: {
           // 描边不只是勾线：浅色填充靠这条线把楼的轮廓钉出来，白楼才不会糊在底图上
           "line-color": categoryLineExpr as never,
-          "line-opacity": 0.95,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 16, 1, 18, 1.4],
+          "line-opacity": 1,
+          "line-width": ["step", ["zoom"], 1, 15, 2, 18, 3],
         },
       },
       // 楼名分四层画：labelTier 由 campus/labels.yaml 决定，13 / 15 / 17 / 19 级依次出现。
@@ -174,11 +177,12 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "line",
         source: "ways",
         filter: ["==", ["get", "ride"], true],
+        layout: { "line-cap": "butt", "line-join": "bevel" },
         paint: {
           // 骑行可走的路：实线
-          "line-color": colors.text,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.6, 19, 4.5],
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.4, 17, 0.62],
+          "line-color": colors.map_road_ride,
+          "line-width": ["step", ["zoom"], 2, 17, 4, 19, 6],
+          "line-opacity": 1,
         },
       },
       {
@@ -186,11 +190,12 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         type: "line",
         source: "ways",
         filter: ["==", ["get", "ride"], false],
+        layout: { "line-cap": "butt", "line-join": "bevel" },
         paint: {
           // 只能步行的：虚线。一眼能看出哪里骑车过不去
-          "line-color": colors.text,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.6, 19, 4.5],
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.5, 17, 0.72],
+          "line-color": colors.map_road_foot,
+          "line-width": ["step", ["zoom"], 2, 17, 3, 19, 4],
+          "line-opacity": 1,
           "line-dasharray": [2, 2],
         },
       },
@@ -271,8 +276,8 @@ export const CAMPUS_LAYERS: LayerSpec[] = [
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 2.6, 17, 4.6, 19, 6.6],
           "circle-color": poiColorExpr as never,
-          "circle-stroke-color": colors.primary_fg,
-          "circle-stroke-width": 2,
+          "circle-stroke-color": colors.map_label,
+          "circle-stroke-width": 1,
           "circle-opacity": 0.92,
         },
       },

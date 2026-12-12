@@ -22,6 +22,18 @@ import {
 } from "@/map/layers/filters";
 import { CATEGORIES, POI_CATEGORIES, type Category, type PoiCategory } from "@/map/category";
 import { colors } from "@/styles/tokens";
+import { MapExploreEntry } from "@/components/map-art/MapExploreEntry";
+import { ExplorerShell } from "@/components/map-explore/ExplorerShell";
+import { buildExplorePlaces, resolveExplorePlace } from "@/map/explore/places";
+import type { ExplorePlace } from "@/map/explore/model";
+import { PoiArtFilters } from "@/components/map-art/PoiArtFilters";
+import "@/components/map-art/map-game.css";
+import { type ArtPoiCategory } from "@/map/art/asset-registry";
+import { installLandmarkLayer, LANDMARK_INTERACTIVE_LAYER_IDS } from "@/map/art/landmark-layer";
+import { installPixelTextures, syncPixelTextures } from "@/map/art/pixel-textures";
+import { createArtLayerManager } from "@/map/art/art-layer-manager";
+import { applyPixelPalette } from "@/map/art/palette";
+import { createPoiIconLayer, registerPoiImages, syncPoiArtFilter, POI_ART_INTERACTIVE_LAYER_IDS } from "@/map/art/poi-icons";
 import { DEFAULT_CATEGORIES, type Annotation } from "@/map/annotate/schema";
 import { cutRegion, type LngLat } from "@/map/dev/cut";
 import { LABEL_MIN_ZOOM, LABEL_STEPS, tierIndexForZoom, type LabelTier } from "@/map/labels";
@@ -86,8 +98,8 @@ function fmtMeters(m?: number): string | null {
  * 新加面板必须带上这两个类之一，否则内容一多就会被裁到屏幕外
  * （src/components/panels.test.ts 会检查）。
  */
-const PANEL_SCROLL = "max-h-[calc(100dvh-14rem)] overflow-y-auto";
-const CARD_SCROLL = "max-h-[calc(100dvh-20rem)] overflow-y-auto";
+const PANEL_SCROLL = "max-h-[calc(100dvh-10rem-var(--map-safe-bottom))] overflow-y-auto";
+const CARD_SCROLL = "max-h-[calc(100dvh-16rem-var(--map-safe-bottom))] overflow-y-auto";
 
 export default function MapView() {
   const container = useRef<HTMLDivElement>(null);
@@ -100,7 +112,17 @@ export default function MapView() {
   const [mapError, setMapError] = useState<string | null>(null);
   // 地图图层全部就绪。深链预设的路线可能比地图加载先到，
   // 画路线/标记的 effect 要等这个标志，不然先到的路线画不出来。
-  const [mapReady, setMapReady] = useState(false);
+  // A revision replays live source data and filters after every style installation.
+  const [mapReady, setMapReady] = useState(0);
+  const fittedRoute = useRef<Route | null>(null);
+  const landmarkArt = useRef<ReturnType<typeof installLandmarkLayer> | null>(null);
+  const loadedPoiArt = useRef<ReadonlySet<ArtPoiCategory>>(new Set());
+  const [poiFilter, setPoiFilter] = useState<ArtPoiCategory | null>(null);
+  const [explorerActive, setExplorerActive] = useState(true);
+  const [explorePlaces, setExplorePlaces] = useState<ExplorePlace[]>([]);
+  const exploreCatalogueReady = useRef(false);
+  const [exploreLoadError, setExploreLoadError] = useState<string | null>(null);
+  const [exploreSelection, setExploreSelection] = useState<{ placeId: string; nonce: number } | null>(null);
 
   const [start, setStart] = useState<Pt | null>(null);
   const [end, setEnd] = useState<Pt | null>(null);
@@ -144,7 +166,7 @@ export default function MapView() {
 
   // 顶层四个模式：导航 / 查看 / 用户 / 开发者。每个模式自己占一块界面，
   // 不再把各种功能全塞进弹窗里互相打架。
-  const [uiMode, setUiMode] = useState<"nav" | "view" | "user" | "dev">("nav");
+  const [uiMode, setUiMode] = useState<"nav" | "view" | "user" | "dev">("view");
   // 三种出行方式对应三套路网：步行=全部，骑车=只留能骑的实线，校车=只留三条线路
   const [travel, setTravel] = useState<"walk" | "ride" | "bus">("walk");
   // 开发者模式：在地图上点两个点画一条线，把线以上、两点之间的区域从校园数据里裁掉
@@ -267,6 +289,9 @@ export default function MapView() {
     }[]
   >([]);
 
+  const currentArtState = useRef({ buildingVisible: true, buildingCategory: null as string | null, devUnnamed: false });
+  currentArtState.current = { buildingVisible: visible.buildings !== false, buildingCategory: catFilter, devUnnamed };
+
   // ---- 地图初始化 ----
   useEffect(() => {
     setMyCar(loadMyCar(window.localStorage));
@@ -276,6 +301,7 @@ export default function MapView() {
     if (!container.current || map.current) return;
     let cancelled = false;
     let instance: maplibregl.Map | null = null;
+    let artManager: ReturnType<typeof createArtLayerManager> | undefined;
 
     (async () => {
       let bd: Boundary;
@@ -321,184 +347,230 @@ export default function MapView() {
         (window as unknown as { __map?: maplibregl.Map }).__map = m;
       }
 
-      m.on("load", async () => {
-        for (const l of m.getStyle().layers) {
-          if (l.type === "fill" && l.id.includes("building")) {
-            m.setLayoutProperty(l.id, "visibility", "none");
-          }
-        }
-
-        await Promise.all(
-          allLayers().map(async (spec) => {
-            try {
-              const data = await fetch(spec.dataUrl).then((r) => r.json());
-              m.addSource(spec.id, { type: "geojson", data });
-              for (const layer of spec.layers) {
-                m.addLayer({
-                  ...layer,
-                  layout: {
-                    ...layer.layout,
-                    visibility: visible[spec.id] === false ? "none" : "visible",
-                  },
-                });
-              }
-            } catch (err) {
-              console.warn(`图层 ${spec.id} 加载失败`, err);
+      artManager = createArtLayerManager(m, {
+        install: async ({ signal, isCurrent }) => {
+          const sourceData: Record<string, unknown> = {};
+          const addSource = (id: string, source: maplibregl.SourceSpecification) => {
+            if (isCurrent() && !m.getSource(id)) m.addSource(id, source);
+          };
+          const addLayer = (layer: maplibregl.LayerSpecification) => {
+            if (isCurrent() && !m.getLayer(layer.id)) m.addLayer(layer);
+          };
+          for (const l of m.getStyle().layers) {
+            if (l.type === "fill" && l.id.includes("building")) {
+              m.setLayoutProperty(l.id, "visibility", "none");
             }
-          }),
-        );
+          }
 
-        // 地点留言的热度：人多的地方才有光圈，热门一个地点只有一圈
-        m.addSource("notes", {
-          type: "geojson",
-          data: { type: "FeatureCollection", features: [] },
-        });
-        m.addLayer({
-          id: "notes-heat",
-          type: "circle",
-          source: "notes",
-          paint: {
-            "circle-radius": ["interpolate", ["linear"], ["get", "voices"], 1, 14, 6, 34],
-            // 中性色：留言有就用一圈淡底提示，不靠颜色抢注意力
-            "circle-color": colors.primary,
-            "circle-opacity": 0.12,
-            "circle-blur": 0.6,
-          },
-        });
+          await Promise.all(
+            allLayers().map(async (spec) => {
+              try {
+                const data = await fetch(spec.dataUrl, { signal }).then((r) => {
+                  if (!r.ok) throw new Error(`${spec.id}: HTTP ${r.status}`);
+                  return r.json();
+                });
+                if (!isCurrent()) return;
+                sourceData[spec.id] = data;
+                addSource(spec.id, { type: "geojson", data });
+                for (const layer of spec.layers) {
+                  addLayer({
+                    ...layer,
+                    layout: {
+                      ...layer.layout,
+                      visibility: visible[spec.id] === false ? "none" : "visible",
+                    },
+                  });
+                }
+              } catch (err) {
+                if (isCurrent()) console.warn(`图层 ${spec.id} 加载失败`, err);
+              }
+            }),
+          );
 
-        m.addSource("annotations", {
-          type: "geojson",
-          data: { type: "FeatureCollection", features: [] },
-        });
-        m.addLayer({
-          id: "annotations-circle",
-          type: "circle",
-          source: "annotations",
-          paint: {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 4, 17, 7, 19, 10],
-            "circle-color": colors.danger,
-            "circle-stroke-color": colors.primary_fg,
-            "circle-stroke-width": 2,
-          },
-        });
-        m.addLayer({
-          id: "annotations-label",
-          type: "symbol",
-          source: "annotations",
-          minzoom: 15,
-          layout: {
-            "text-field": ["get", "name"],
-            "text-font": ["Noto Sans Regular"],
-            "text-size": 12,
-            "text-offset": [0, 1.4],
-            "text-anchor": "top",
-            "text-allow-overlap": false,
-          },
-          paint: {
-            "text-color": colors.danger,
-            "text-halo-color": colors.primary_fg,
-            "text-halo-width": 1.8,
-          },
-        });
+          if (!isCurrent()) return;
 
-        // 校外遮罩：整个世界减去校园，填成底色。
-        // 洞的环绕方向必须和外环相反，否则 MapLibre 会把洞当独立多边形。
-        const world: [number, number][] = [
-          [-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85],
-        ];
-        const hole = signedArea(world) > 0 === signedArea(bd.ring) > 0
-          ? [...bd.ring].reverse()
-          : bd.ring;
-        m.addSource("mask", {
-          type: "geojson",
-          data: {
-            type: "Feature",
-            properties: {},
-            geometry: { type: "Polygon", coordinates: [world, hole] },
-          },
-        });
-        m.addLayer({
-          id: "mask-fill",
-          type: "fill",
-          source: "mask",
-          paint: { "fill-color": colors.surface, "fill-opacity": 1 },
-        });
-        // 校内图层必须盖在遮罩之上。
-        for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
-                          "buildings-label", "buildings-label-1", "buildings-label-2", "buildings-label-3",
-                          "ways-ride", "ways-foot",
-                          "bus-line", "bus-stop", "bus-stop-label",
-                          "pois-circle", "pois-label", "groups-label",
-                          "events-halo", "events-circle", "events-label",
-                          "notes-heat",
-                          "annotations-circle", "annotations-label"]) {
-          if (m.getLayer(id)) m.moveLayer(id);
-        }
+          // 地点留言的热度：人多的地方才有光圈，热门一个地点只有一圈
+          addSource("notes", {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+          });
+          addLayer({
+            id: "notes-heat",
+            type: "circle",
+            source: "notes",
+            paint: {
+              "circle-radius": ["interpolate", ["linear"], ["get", "voices"], 1, 14, 6, 34],
+              // 中性色：留言有就用一圈淡底提示，不靠颜色抢注意力
+              "circle-color": colors.primary,
+              "circle-opacity": 0.12,
+              "circle-blur": 0.6,
+            },
+          });
 
-        // 开发者模式的裁切线预览：红线 + 半透明区域
-        m.addSource("dev-line", {
-          type: "geojson",
-          data: { type: "FeatureCollection", features: [] },
-        });
-        m.addSource("dev-region", {
-          type: "geojson",
-          data: { type: "FeatureCollection", features: [] },
-        });
-        // 框选用的矩形
-        m.addSource("dev-box", {
-          type: "geojson",
-          data: { type: "FeatureCollection", features: [] },
-        });
-        m.addLayer({
-          id: "dev-box-fill",
-          type: "fill",
-          source: "dev-box",
-          paint: { "fill-color": colors.primary, "fill-opacity": 0.12 },
-        });
-        m.addLayer({
-          id: "dev-box-line",
-          type: "line",
-          source: "dev-box",
-          paint: { "line-color": colors.primary, "line-width": 1, "line-dasharray": [4, 3] },
-        });
-        m.addLayer({
-          id: "dev-region-fill",
-          type: "fill",
-          source: "dev-region",
-          paint: { "fill-color": colors.danger, "fill-opacity": 0.15 },
-        });
-        m.addLayer({
-          id: "dev-region-outline",
-          type: "line",
-          source: "dev-region",
-          paint: { "line-color": colors.danger, "line-width": 1, "line-dasharray": [3, 3] },
-        });
-        m.addLayer({
-          id: "dev-cutline",
-          type: "line",
-          source: "dev-line",
-          filter: ["==", ["geometry-type"], "LineString"],
-          paint: { "line-color": colors.danger, "line-width": 2, "line-dasharray": [6, 4] },
-        });
-        m.addLayer({
-          id: "dev-points",
-          type: "circle",
-          source: "dev-line",
-          filter: ["==", ["geometry-type"], "Point"],
-          paint: {
-            "circle-radius": 5,
-            "circle-color": colors.danger,
-            "circle-stroke-width": 2,
-            "circle-stroke-color": colors.primary_fg,
-          },
-        });
+          addSource("annotations", {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+          });
+          addLayer({
+            id: "annotations-circle",
+            type: "circle",
+            source: "annotations",
+            paint: {
+              "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 4, 17, 7, 19, 10],
+              "circle-color": colors.danger,
+              "circle-stroke-color": colors.primary_fg,
+              "circle-stroke-width": 2,
+            },
+          });
+          addLayer({
+            id: "annotations-label",
+            type: "symbol",
+            source: "annotations",
+            minzoom: 15,
+            layout: {
+              "text-field": ["get", "name"],
+              "text-font": ["Noto Sans Regular"],
+              "text-size": 12,
+              "text-offset": [0, 1.4],
+              "text-anchor": "top",
+              "text-allow-overlap": false,
+            },
+            paint: {
+              "text-color": colors.danger,
+              "text-halo-color": colors.primary_fg,
+              "text-halo-width": 1.8,
+            },
+          });
 
-        m.addSource("route", {
-          type: "geojson",
-          data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
-        });
-        for (const layer of ROUTE_LAYERS) m.addLayer(layer);
-        setMapReady(true);
+          // 校外遮罩：整个世界减去校园，填成底色。
+          // 洞的环绕方向必须和外环相反，否则 MapLibre 会把洞当独立多边形。
+          const world: [number, number][] = [
+            [-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85],
+          ];
+          const hole = signedArea(world) > 0 === signedArea(bd.ring) > 0
+            ? [...bd.ring].reverse()
+            : bd.ring;
+          addSource("mask", {
+            type: "geojson",
+            data: {
+              type: "Feature",
+              properties: {},
+              geometry: { type: "Polygon", coordinates: [world, hole] },
+            },
+          });
+          addLayer({
+            id: "mask-fill",
+            type: "fill",
+            source: "mask",
+            paint: { "fill-color": colors.surface, "fill-opacity": 1 },
+          });
+          // 校内图层必须盖在遮罩之上。
+          for (const id of ["buildings-ground", "buildings-fill", "buildings-outline",
+                            "buildings-label", "buildings-label-1", "buildings-label-2", "buildings-label-3",
+                            "ways-ride", "ways-foot",
+                            "bus-line", "bus-stop", "bus-stop-label",
+                            "pois-circle", "pois-label", "groups-label",
+                            "events-halo", "events-circle", "events-label",
+                            "notes-heat",
+                            "annotations-circle", "annotations-label"]) {
+            if (m.getLayer(id)) m.moveLayer(id);
+          }
+
+          // 开发者模式的裁切线预览：红线 + 半透明区域
+          addSource("dev-line", {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+          });
+          addSource("dev-region", {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+          });
+          // 框选用的矩形
+          addSource("dev-box", {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+          });
+          addLayer({
+            id: "dev-box-fill",
+            type: "fill",
+            source: "dev-box",
+            paint: { "fill-color": colors.primary, "fill-opacity": 0.12 },
+          });
+          addLayer({
+            id: "dev-box-line",
+            type: "line",
+            source: "dev-box",
+            paint: { "line-color": colors.primary, "line-width": 1, "line-dasharray": [4, 3] },
+          });
+          addLayer({
+            id: "dev-region-fill",
+            type: "fill",
+            source: "dev-region",
+            paint: { "fill-color": colors.danger, "fill-opacity": 0.15 },
+          });
+          addLayer({
+            id: "dev-region-outline",
+            type: "line",
+            source: "dev-region",
+            paint: { "line-color": colors.danger, "line-width": 1, "line-dasharray": [3, 3] },
+          });
+          addLayer({
+            id: "dev-cutline",
+            type: "line",
+            source: "dev-line",
+            filter: ["==", ["geometry-type"], "LineString"],
+            paint: { "line-color": colors.danger, "line-width": 2, "line-dasharray": [6, 4] },
+          });
+          addLayer({
+            id: "dev-points",
+            type: "circle",
+            source: "dev-line",
+            filter: ["==", ["geometry-type"], "Point"],
+            paint: {
+              "circle-radius": 5,
+              "circle-color": colors.danger,
+              "circle-stroke-width": 2,
+              "circle-stroke-color": colors.primary_fg,
+            },
+          });
+
+          addSource("route", {
+            type: "geojson",
+            data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } },
+          });
+          for (const layer of ROUTE_LAYERS) addLayer(layer);
+          applyPixelPalette(m);
+          installPixelTextures(m);
+          const loadedIcons = await registerPoiImages(m, { isCurrent });
+          if (!isCurrent()) return;
+          loadedPoiArt.current = loadedIcons;
+          const poiIcons = createPoiIconLayer(loadedIcons);
+          if (poiIcons && m.getSource("pois")) {
+            addLayer(poiIcons);
+            // Artwork never covers the navigation route or its casing.
+            m.moveLayer(poiIcons.id, "route-casing");
+          }
+          const destinations = buildExplorePlaces(sourceData.pois);
+          if (destinations.length) {
+            // Exploration shares existing destinations, not the reference prototype's image coordinates.
+            exploreCatalogueReady.current = true;
+            setExplorePlaces((current) => current.length ? current : destinations);
+            setExploreLoadError(null);
+          } else if (!exploreCatalogueReady.current) {
+            setExplorerActive(false);
+            setUiMode("view");
+            setExploreLoadError("探索地点暂时未能加载，已保留原地图工具。请重新加载后再试。");
+          }
+          if (sourceData.buildings && sourceData.pois) {
+            landmarkArt.current = installLandmarkLayer(m, {
+              buildings: sourceData.buildings as Parameters<typeof installLandmarkLayer>[1]["buildings"],
+              places: sourceData.pois as Parameters<typeof installLandmarkLayer>[1]["places"],
+              isCurrent, signal, initialState: currentArtState.current,
+            });
+          }
+        },
+        onReady: () => { if (!cancelled) setMapReady((revision) => revision + 1); },
+        onError: (err) => console.warn("地图样式恢复失败", err),
       });
 
       map.current = m;
@@ -506,6 +578,9 @@ export default function MapView() {
 
     return () => {
       cancelled = true;
+      artManager?.dispose();
+      landmarkArt.current?.dispose();
+      landmarkArt.current = null;
       instance?.remove();
       map.current = null;
     };
@@ -516,6 +591,7 @@ export default function MapView() {
     if (!start || !end) {
       setRoute(null);
       setError(null);
+      setRouting(false);
       return;
     }
     let cancelled = false;
@@ -551,6 +627,10 @@ export default function MapView() {
     if (!m) return;
     const onClick = (ev: maplibregl.MapMouseEvent) => {
       const { lng, lat } = ev.lngLat;
+      const hitsIn = (ids: readonly string[]) => {
+        const layers = ids.filter((id) => m.getLayer(id));
+        return layers.length ? m.queryRenderedFeatures(ev.point, { layers }) : [];
+      };
       if (devMode && devTab === "cut") {
         // 第三个点开始重新起一条线
         setDevPts((prev) => (prev.length >= 2 ? [[lng, lat]] : [...prev, [lng, lat]]));
@@ -567,7 +647,7 @@ export default function MapView() {
       }
       if (devMode && devTab === "place") {
         // 地点页只管「点」：充电桩、快递点、校车站…楼在建筑页，两边不混在一起
-        const poi = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
+        const poi = hitsIn([...POI_ART_INTERACTIVE_LAYER_IDS, "pois-circle"]);
         if (!poi.length) {
           setDevSel(null);
           return;
@@ -597,7 +677,7 @@ export default function MapView() {
       }
       if (devMode && devTab === "building") {
         // 建筑页只管「楼」：点轮廓选中，改名/归类/所属/备注、隐藏删除、调楼名层级
-        const b = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
+        const b = hitsIn(["buildings-fill"]);
         const hit = b.find((f) => String((f.properties as Record<string, unknown>).id) !== CAMPUS_OUTLINE_ID);
         if (!hit) {
           setDevSel(null);
@@ -627,7 +707,7 @@ export default function MapView() {
       }
       if (!boundary || !pointInPolygon([lng, lat], boundary.ring)) return;
       // 命中活动点 → 活动卡（比楼与生活点优先：活动是「现在有事」）
-      const evHits = m.queryRenderedFeatures(ev.point, { layers: ["events-circle"] });
+      const evHits = hitsIn(["events-circle"]);
       if (evHits.length) {
         const raw = evHits[0].properties as Record<string, unknown>;
         const found = events.find((e) => e.id === raw.id) ?? (raw as unknown as EventItem);
@@ -642,7 +722,7 @@ export default function MapView() {
         return;
       }
       // 命中生活点 → 信息卡（带来源与可信度说明）
-      const poiHits = m.queryRenderedFeatures(ev.point, { layers: ["pois-circle"] });
+      const poiHits = hitsIn([...POI_ART_INTERACTIVE_LAYER_IDS, "pois-circle"]);
       if (poiHits.length) {
         const p = poiHits[0].properties as Record<string, unknown>;
         const [plng, plat] = (poiHits[0].geometry as { coordinates: [number, number] }).coordinates;
@@ -657,8 +737,17 @@ export default function MapView() {
         });
         return;
       }
+      // Illustration position is decorative; navigation continues to use the original destination.
+      const landmarkHits = hitsIn(LANDMARK_INTERACTIVE_LAYER_IDS);
+      if (landmarkHits.length) {
+        const p = landmarkHits[0].properties;
+        setCardTab(null);
+        setCard({ id: p.id, name: p.name, category: p.category || "public",
+          lng: Number(p.navLng), lat: Number(p.navLat), note: p.note, source: p.source });
+        return;
+      }
       // 命中建筑 → 信息卡（不直接设终点，卡上有「到这里」）
-      const hits = m.queryRenderedFeatures(ev.point, { layers: ["buildings-fill"] });
+      const hits = hitsIn(["buildings-fill"]);
       if (hits.length) {
         const p = hits[0].properties as Record<string, unknown>;
         setCardTab(null);
@@ -1230,9 +1319,8 @@ export default function MapView() {
         [Math.max(startPoint.x, e.point.x) + PAD, Math.max(startPoint.y, e.point.y) + PAD],
       ];
       // 地点页只框「点」；建筑页只框「楼」——两个页各管一类，免得误删。
-      const hits = m.queryRenderedFeatures(box, {
-        layers: onlyBuilding ? ["buildings-fill"] : ["pois-circle"],
-      });
+      const hitLayers = (onlyBuilding ? ["buildings-fill"] : [...POI_ART_INTERACTIVE_LAYER_IDS, "pois-circle"]).filter((id) => m.getLayer(id));
+      const hits = hitLayers.length ? m.queryRenderedFeatures(box, { layers: hitLayers }) : [];
       const picked = new Map<string, { id: string; name: string }>();
       for (const f of hits) {
         const props = f.properties as Record<string, unknown>;
@@ -1342,11 +1430,13 @@ export default function MapView() {
       properties: {},
       geometry: { type: "LineString", coordinates: route?.coords ?? [] },
     });
-    if (route && route.coords.length > 1) {
+    if (!route) fittedRoute.current = null;
+    if (route && route.coords.length > 1 && route !== fittedRoute.current) {
+      fittedRoute.current = route;
       const b = new maplibregl.LngLatBounds(route.coords[0], route.coords[0]);
       for (const c of route.coords) b.extend(c);
       m.fitBounds(b, {
-        padding: { top: 120, bottom: 300, left: 48, right: 48 },
+        padding: { top: 120, bottom: 236, left: 48, right: 48 },
         duration: 600,
       });
     }
@@ -1379,7 +1469,7 @@ export default function MapView() {
   // 步行=全部；骑车筛掉只能步行的虚线；校车只留三条线路，路网与点位全收。
   useEffect(() => {
     const m = map.current;
-    if (!m || !m.isStyleLoaded()) return;
+    if (!m || !mapReady) return;
     const bus = travel === "bus";
     const WAYS_FOOT = "ways-foot";
     const WAYS_RIDE = "ways-ride";
@@ -1396,7 +1486,12 @@ export default function MapView() {
         m.setLayoutProperty(layer.id, "visibility", want ? "visible" : "none");
       }
     }
-  }, [visible, travel, mapReady]);
+    for (const id of POI_ART_INTERACTIVE_LAYER_IDS) {
+      if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", visible.pois !== false && !bus ? "visible" : "none");
+    }
+    syncPixelTextures(m, { buildingVisible: visible.buildings !== false, category: catFilter, devUnnamed, waysVisible: visible.ways !== false, travel });
+    landmarkArt.current?.sync({ buildingVisible: visible.buildings !== false, buildingCategory: catFilter, devUnnamed });
+  }, [visible, travel, catFilter, devUnnamed, mapReady]);
 
   // 人和层的身份：同一份 localStorage（readViewer 会顺手生成一个），
   // 再拿 /api/profiles 换出信息卡里的名字——地图这边不再另立一套身份。
@@ -1436,6 +1531,8 @@ export default function MapView() {
   useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get("form");
     if (raw === "1") {
+      setExplorerActive(false);
+      setUiMode("dev");
       setDevMode(true);
       setDevForm(true);
     }
@@ -1443,7 +1540,11 @@ export default function MapView() {
 
   // 支持 ?events=1 直接展开活动面板：演示和核对时省一次点击
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("events") === "1") setShowEvents(true);
+    if (new URLSearchParams(window.location.search).get("events") === "1") {
+      setExplorerActive(false);
+      setUiMode("view");
+      setShowEvents(true);
+    }
   }, []);
 
   // 支持 ?cat=college 直接带筛选打开：演示、核对颜色、给同事发链接都用得上
@@ -1462,10 +1563,16 @@ export default function MapView() {
     m.setLayerZoomRange("pois-label", results.length > 0 ? 0 : 16, 24);
   }, [results.length, mapReady]);
 
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady) return;
+    syncPoiArtFilter(m, loadedPoiArt.current, poiFilter);
+  }, [poiFilter, mapReady]);
+
   // ---- 分类筛选 ----
   useEffect(() => {
     const m = map.current;
-    if (!m || !m.isStyleLoaded()) return;
+    if (!m || !mapReady) return;
     const byCat = catFilter ? ["==", ["get", "category"], catFilter] : null;
     const setF = (id: string, f: unknown) => {
       if (m.getLayer(id)) m.setFilter(id, f as maplibregl.FilterSpecification | undefined);
@@ -1509,6 +1616,27 @@ export default function MapView() {
       .catch(() => {});
   }, []);
 
+  // Existing point/building hit testing remains the single source of map selections.
+  useEffect(() => {
+    if (!explorerActive || !card || !explorePlaces.length) return;
+    const place = resolveExplorePlace(card, explorePlaces);
+    if (place) {
+      setExploreSelection({ placeId: place.id, nonce: Date.now() });
+      setCard(null);
+    } else {
+      // Uncatalogued polygons keep their original detail card and provenance.
+      setExplorerActive(false);
+      setUiMode("view");
+    }
+  }, [card, explorePlaces, explorerActive]);
+
+  useEffect(() => {
+    if (explorerActive && (evSel || noteSel || draft)) {
+      setExplorerActive(false);
+      setUiMode("view");
+    }
+  }, [explorerActive, evSel, noteSel, draft]);
+
   // 演示深链：?from=南大门&to=南二舍电动车充电棚 打开就预设好起终点，
   // pnpm demo 给的链接走这里，评委不用自己搜。
   useEffect(() => {
@@ -1546,6 +1674,8 @@ export default function MapView() {
       })().catch(() => {});
     }
     if (!from && !to) return;
+    setExplorerActive(false);
+    setUiMode("nav");
     const resolve = async (q: string): Promise<Pt | null> => {
       // 本机记的车位不在 /api/places 里，深链里要单独认
       if (matchesMyCar(q)) {
@@ -1706,13 +1836,85 @@ export default function MapView() {
 
   const snapMax = route ? Math.max(route.snapFrom, route.snapTo) : 0;
 
+  const openMapTools = (mode: "nav" | "view" | "user" | "dev") => {
+    setExplorerActive(false);
+    setUiMode(mode);
+    setDevMode(mode === "dev");
+    setPanel(null);
+    setShowLayers(mode === "view");
+    setShowEvents(false);
+    setShowCar(false);
+    setShowList(false);
+    setAnnotating(false);
+    setCard(null);
+    setEvSel(null);
+    setNoteSel(null);
+    setDraft(null);
+    setDevForm(false);
+  };
+
+  const returnToExplore = () => {
+    if (!exploreCatalogueReady.current) {
+      setExploreLoadError("探索地点尚未加载，请重新加载页面。原地图工具仍可使用。");
+      return;
+    }
+    setExplorerActive(true);
+    setUiMode("view");
+    setDevMode(false);
+    setDevForm(false);
+    setAnnotating(false);
+    setDraft(null);
+    setCard(null);
+    setEvSel(null);
+    setNoteSel(null);
+    setShowEvents(false);
+    setShowCar(false);
+    setShowList(false);
+    setPanel(null);
+    setShowLayers(false);
+    setStart(null);
+    setEnd(null);
+    setRoute(null);
+    setError(null);
+  };
+
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-surface">
+    <div className="hustmap-game relative h-dvh w-full overflow-hidden bg-surface">
       {/* MapLibre 的 .maplibregl-map 是无层 CSS，优先级高于 Tailwind 的
           @layer utilities，会盖掉 absolute。定位交给外层。 */}
       <div className="absolute inset-0">
         <div ref={container} className="h-full w-full" />
       </div>
+
+      <ExplorerShell
+        map={map.current}
+        readyRevision={mapReady}
+        places={explorePlaces}
+        active={explorerActive}
+        selectionRequest={exploreSelection}
+        locating={locating}
+        locationError={error}
+        onLocate={() => locate("start")}
+        onFit={() => {
+          if (!boundary) return;
+          map.current?.fitBounds([[boundary.view[0], boundary.view[1]], [boundary.view[2], boundary.view[3]]], {
+            padding: { top: 110, bottom: 130, left: 24, right: 24 }, duration: 500,
+          });
+        }}
+        onMapTools={openMapTools}
+        onNavigate={(place) => {
+          openMapTools("nav");
+          setEnd({ lng: place.coordinates[0], lat: place.coordinates[1], label: place.name });
+          if (!start) setPanel("start");
+          setQuery("");
+        }}
+      />
+
+      {!explorerActive && <>
+      {exploreLoadError && <div role="status" className="absolute inset-x-md top-md z-40 max-h-[25dvh] overflow-y-auto rounded-md bg-surface p-sm text-sm text-text shadow-sm">
+        {exploreLoadError} <button className="underline" onClick={() => window.location.reload()}>重新加载</button>
+      </div>}
+      <MapExploreEntry navigation={uiMode === "nav"} onExplore={returnToExplore} />
 
       {/* 顶部：起终点两个入口——只有导航模式才有，其它模式把纵向空间让出来 */}
       {uiMode === "nav" && (
@@ -1795,7 +1997,7 @@ export default function MapView() {
       )}
 
       {/* 右侧工具：按模式只留下这一级用得上的那几个，不再一屏挂七个 */}
-      <div className="absolute bottom-52 right-md z-20 flex flex-col gap-sm">
+      <div className="absolute bottom-[calc(9rem+var(--map-safe-bottom))] right-md z-20 flex flex-col gap-sm">
         {uiMode === "view" && (
           <button
             onClick={() => {
@@ -1949,7 +2151,7 @@ export default function MapView() {
           { key: "unknown", title: "没写时间的帖子", rows: rows.filter((r) => r.status === "unknown") },
         ].filter((g) => g.rows.length > 0);
         return (
-          <div className={`absolute bottom-52 right-16 z-30 w-[24rem] rounded-lg bg-surface shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
+          <div className={`absolute bottom-[calc(9rem+var(--map-safe-bottom))] right-16 z-30 w-[24rem] rounded-lg bg-surface shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
             <div className="px-sm pb-xs pt-sm">
               <p className="text-xs text-text/50">活动与热帖 · {events.length} 条</p>
               {events.length === 0 && <p className="text-[11px] text-text/40">先跑 pnpm events:sync</p>}
@@ -2021,7 +2223,7 @@ export default function MapView() {
 
       {/* 我的车：只记在这台设备，不联网 */}
       {showCar && (
-        <div className={`absolute bottom-52 right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
+        <div className={`absolute bottom-[calc(9rem+var(--map-safe-bottom))] right-16 z-30 w-[22rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <p className="px-sm pb-xs text-xs text-text/50">我的车 · 只记在这台设备</p>
           {myCar ? (
             <>
@@ -2076,7 +2278,7 @@ export default function MapView() {
       {/* 开发者模式的功能选择：跟「步行/骑车/校车」同一层级的一排大按钮，
           不再塞进面板里的几个小标签 */}
       {uiMode === "dev" && (
-        <div className="absolute inset-x-0 bottom-[8.5rem] z-20 max-h-[20dvh] overflow-y-auto rounded-t-xl bg-surface px-md pb-md pt-md shadow-lg">
+        <div className="absolute inset-x-0 bottom-[calc(4.5rem+var(--map-safe-bottom))] z-20 max-h-[20dvh] overflow-y-auto rounded-t-xl bg-surface px-md pb-md pt-md shadow-lg">
           <div className="mx-auto flex max-w-[40rem] gap-xs rounded-lg bg-text/5 p-xs">
             {([
               ["cut", `裁剪${devWhere?.saved ? ` ${devWhere.saved}` : ""}`],
@@ -2111,7 +2313,7 @@ export default function MapView() {
 
       {/* 开发者模式面板：只剩当前这一页的内容 */}
       {devMode && (
-        <div className={`absolute bottom-[15rem] right-16 z-30 w-[26rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
+        <div className={`absolute bottom-[calc(11rem+var(--map-safe-bottom))] right-16 z-30 w-[26rem] rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 max-h-[calc(100dvh-12rem-var(--map-safe-bottom))] overflow-y-auto`}>
           <div className="flex items-baseline justify-between px-sm pb-xs">
             <p className="text-xs text-text/50">
               开发者模式{devQueue.length ? ` · 待保存 ${devQueue.length}` : ""}
@@ -2992,7 +3194,7 @@ export default function MapView() {
       )}
 
       {showLayers && (
-        <div className={`absolute bottom-52 right-16 z-30 w-44 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
+        <div className={`absolute bottom-[calc(9rem+var(--map-safe-bottom))] right-16 z-30 w-44 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <p className="px-sm pb-xs text-xs text-text/50">图层</p>
           {allLayers().map((spec) => (
             <label
@@ -3008,6 +3210,7 @@ export default function MapView() {
               <span className="text-sm text-text">{spec.label}</span>
             </label>
           ))}
+          <PoiArtFilters value={poiFilter} onChange={setPoiFilter} />
           <p className="px-sm pb-xs pt-sm text-xs text-text/50">建筑分类（点一下只看这类）</p>
           <div className="flex flex-wrap gap-xs px-sm pb-sm">
             {CATEGORIES.map((c) => (
@@ -3034,7 +3237,7 @@ export default function MapView() {
 
       {/* 标注列表：确认与删除 */}
       {showList && (
-        <div className={`absolute bottom-52 right-16 z-30 w-64 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
+        <div className={`absolute bottom-[calc(9rem+var(--map-safe-bottom))] right-16 z-30 w-64 rounded-lg bg-surface p-sm shadow-lg ring-1 ring-text/10 ${PANEL_SCROLL}`}>
           <p className="px-sm pb-xs text-xs text-text/50">标注（{annotations.length}）</p>
           {annotations.length === 0 && (
             <p className="px-sm py-sm text-sm text-text/40">还没有标注。点右侧图钉添加。</p>
@@ -3419,7 +3622,7 @@ export default function MapView() {
 
       {/* 鼠标经纬度读数 */}
       {cursor && (
-        <div className="absolute bottom-[8.5rem] right-md z-10 rounded-md bg-surface/90 px-sm py-xs text-xs tabular-nums text-text/50 ring-1 ring-text/10">
+        <div className="absolute bottom-[calc(4.5rem+var(--map-safe-bottom))] right-md z-10 rounded-md bg-surface/90 px-sm py-xs text-xs tabular-nums text-text/50 ring-1 ring-text/10">
           {cursor.lng.toFixed(5)}, {cursor.lat.toFixed(5)}
         </div>
       )}
@@ -3472,18 +3675,18 @@ export default function MapView() {
       {/* 底部结果面板：只有导航模式才有；三种出行方式是三套路网 */}
       {/* 查看模式：没有起终点、没有我的位置，点到一个地方就看那里的信息、活动、留言 */}
       {uiMode === "view" && (
-        <div className="absolute inset-x-md bottom-[8.5rem] z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
+        <div className="absolute inset-x-md bottom-[calc(4.5rem+var(--map-safe-bottom))] z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
           查看模式：点地图上的楼或点看这地方的信息、正在办的活动、别人留的话。右上角能看全部活动。
         </div>
       )}
       {uiMode === "user" && (
-        <div className="absolute inset-x-md bottom-[8.5rem] z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
+        <div className="absolute inset-x-md bottom-[calc(4.5rem+var(--map-safe-bottom))] z-20 rounded-lg bg-surface/95 px-md py-sm text-sm text-text/60 shadow-sm ring-1 ring-text/10 backdrop-blur">
           用户模式：记我的车、在地点贴一句话、给地图补标注。
         </div>
       )}
 
       {/* 四个模式：跟「步行/骑车/校车」同一层级的切换，不是塞进弹窗的小标签 */}
-      <div className="absolute inset-x-0 bottom-16 z-30 border-t border-text/10 bg-surface/95 backdrop-blur">
+      <div className="map-mode-bar absolute inset-x-0 bottom-0 z-30 border-t border-text/10 bg-surface/95 pb-[var(--map-safe-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-[34rem]">
           {([
             ["nav", "导航"],
@@ -3523,7 +3726,7 @@ export default function MapView() {
       </div>
 
       {uiMode === "nav" && (
-      <div className="absolute inset-x-0 bottom-[8.5rem] z-20 max-h-[42dvh] overflow-y-auto rounded-t-xl bg-surface px-md pb-md pt-md shadow-lg">
+      <div className="absolute inset-x-0 bottom-[calc(4.5rem+var(--map-safe-bottom))] z-20 max-h-[42dvh] overflow-y-auto rounded-t-xl bg-surface px-md pb-md pt-md shadow-lg">
         <div className="flex gap-xs rounded-lg bg-text/5 p-xs">
           {([
             ["walk", "步行"],
@@ -3532,7 +3735,10 @@ export default function MapView() {
           ] as const).map(([key, label]) => (
             <button
               key={key}
-              onClick={() => setTravel(key)}
+              onClick={() => {
+                setTravel(key);
+                if (key !== "bus") setMode(key);
+              }}
               className={`flex-1 rounded-md py-sm text-base ${
                 travel === key ? "bg-text text-primary-fg shadow-sm" : "text-text/60"
               }`}
@@ -3596,6 +3802,7 @@ export default function MapView() {
         )}
       </div>
       )}
+      </>}
     </div>
   );
 }

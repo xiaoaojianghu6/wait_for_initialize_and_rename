@@ -1,0 +1,66 @@
+packet_id: gdc-20261212-003
+schema_version: "1.1"
+status: active
+created_at: "2026-12-12T18:07:37+08:00"
+timezone: Asia/Shanghai
+author: {human: Caesa, agent_tool: codex}
+supersedes: gdc-20261212-002
+goal: "依据用户HTML参考接入探索、故事、足迹与手帐，并在真实GIS地图中验收后推送mapnew。"
+decision:
+  what: "默认独立ExplorerShell，原地图工具和导航通过回调保留，不渲染MATCH栏。577个真实点逐一保留，精选7个语义绑定及真实醉晚亭形成8个图鉴，8条种子故事全部标演示。模型/草稿/图片只用独立浏览器存储，发布需当天主动确认而非GPS到场。读写共享条数上限，坏档不覆写，容量失败明确未保存。三栋PNG与4种材质继续使用真实几何，导航不采用展示点。用户已授权完成后自动提交推送origin/mapnew，不推main。"
+  why: "最新请求要求参考其功能块与风格，取代仅做美术且不提交的旧阶段限制。原型静态整图、百分比位置、模拟定位和折线路线不能替换现有GIS/A*；交互可以迁为明确的本机体验。"
+assumptions:
+  - {id: A1, claim: "默认探索界面与旧chrome互斥，旧导航、图层、我的车、开发工具及深链仍可访问。", status: believed}
+  - {id: A2, claim: "577目的地保留原坐标，排序或数字重编号不使故事漂移，不按重复建筑关联合并点。", status: believed}
+  - {id: A3, claim: "状态仅本浏览器，坏档保留、配额及条数限制一致；主动到访不等于GPS验证或实际抵达。", status: believed}
+  - {id: A4, claim: "design/tokens为设计色真源，TS/CSS是生成物，参考封面只作插画，整张静态校园图不替换地图。", status: believed}
+  - {id: A5, claim: "校园/路网/A*/依赖锁/其他Agent租约不改，只提交并推送mapnew地图工作。", status: believed}
+evidence:
+  files:
+    - {path: design/source/hust-explorer-reference-20261212.html, role: exists, note: "用户原字节参考，不是运行时空间数据。"}
+    - {path: design/source/hust-explorer-reference-20261212.md, role: exists}
+    - {path: design/tokens/base.tokens.yaml, role: exists, note: "设计真源，watch路径。"}
+    - {path: src/styles/tokens.ts, role: exists, note: "生成物。"}
+    - {path: src/styles/tokens.css, role: exists, note: "生成物。"}
+    - {path: src/components/map-explore/ExplorerShell.tsx, role: exists}
+    - {path: src/components/map-explore/explorer.css, role: exists}
+    - {path: src/components/MapView.tsx, role: exists}
+    - {path: src/map/explore/model.ts, role: exists}
+    - {path: src/map/explore/store.ts, role: exists}
+    - {path: src/map/explore/places.ts, role: exists}
+    - {path: src/map/explore/places.test.ts, role: exists, note: "577点导航一致与反序/重编号测试。"}
+    - {path: docs/mapnew/V1.1_EXPLORER_UPDATE.md, role: exists}
+    - {path: docs/mapnew/V1.1_ASSET_MANIFEST.json, role: exists}
+  commits: []
+  prs: []
+progress:
+  done:
+    - "探索功能块、照片/草稿、足迹PNG、手帐及地图回调已落地，真实测试和截图以当前交付记录为准。"
+    - "采用奶油木框/珊瑚发布/青绿交互及4种像素材质；地标显示时抑制重复建筑装饰，隐藏失败恢复。"
+    - "用户授权验收后自动commit/push到mapnew，无需再次审批，不合并main。"
+  not_done:
+    - "真实多人后端、账户认证、跨设备同步、GPS到场验证、站外通知均未实现。"
+    - "真机、DPR2/3、FPS及长期稳定性未实测，普通楼宇不是逐栋像素立面。"
+known_mismatches:
+  - "旧阶段不提交限制被用户最新明确授权取代，旧记录保留为历史。"
+  - "参考11地点13故事；当前只绑定有真实资料者，8图鉴8演示故事，没有伪造我的初始经历。"
+risks:
+  - "浏览器清理站点数据会丢失本机记录，容量有限；不能当作真实多人社区。"
+  - "原建筑关联重复或切分，适配器不修写源数据，只保留每点自身目的地。"
+  - "底图仍依赖在线样式和瓦片，陌生元数据安全跳过。"
+next_agent:
+  must_read: [AGENTS.md, law/UPLOAD.md, docs/mapnew/V1.1_EXPLORER_UPDATE.md, docs/mapnew/V1.1_ASSET_MANIFEST.json]
+  must_verify_against_code:
+    - assumption_id: A1
+      how: "核对默认Shell/旧chrome互斥、form/events深链与返回探索清旧卡片状态；原导航可用。"
+      check: {kind: absent, path: src/app/layout.tsx, pattern: TabBar}
+    - assumption_id: A2
+      how: "运行577点与反序测试，核对OSM切分ID保留，导航回调只用coordinates不用displayCoordinates。"
+    - assumption_id: A3
+      how: "核对读写容量一致、坏档不覆盖，实测草稿刷新、到访、照片发布、点赞称号与存储提示。"
+    - assumption_id: A4
+      how: "检查旧硬编码颜色/间距及令牌引用，生成tokens和材质验证一致；不引入静态图坐标。"
+      check: {kind: contains, path: src/components/map-explore/explorer.css, pattern: 'var\(--token-color-game-'}
+    - assumption_id: A5
+      how: "比较17校园文件和保护文件SHA；审查staged范围，只推origin/mapnew，大母版使用pics外链。"
+notes_for_humans: "入口http://127.0.0.1:3201，固定pnpm10.28.2；QA使用独立3205 origin和临时目录。本地母版不删且不重复发布。"

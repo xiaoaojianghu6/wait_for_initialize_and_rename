@@ -15,6 +15,43 @@ const BASE = "https://open-api.bingyan.net/v1";
 const CACHE = new Map<string, { at: number; value: unknown }>();
 const TTL_MS = 5 * 60 * 1000;
 
+/** 带失败原因的返回：错误信息来自冰岩自己的错误体，直接可以展示给用户 */
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
+
+async function getResult<T>(path: string): Promise<ApiResult<T>> {
+  const key = process.env.BINGYAN_API_KEY;
+  if (!key) return { ok: false, error: { code: "no_key", message: "还没配冰岩 key" } };
+
+  const now = Date.now();
+  const hit = CACHE.get(path);
+  if (hit && now - hit.at < TTL_MS) return hit.value as ApiResult<T>;
+
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    const text = await res.text();
+    let parsed: unknown = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!res.ok) {
+      const message =
+        (parsed as { error?: { message?: string } } | null)?.error?.message ??
+        (res.status === 404 ? "接口没有找到" : res.status === 503 ? "背后的校园服务暂时不可用" : `冰岩接口返回 ${res.status}`);
+      return { ok: false, error: { code: String(res.status), message } };
+    }
+    const value: ApiResult<T> = { ok: true, data: parsed as T };
+    CACHE.set(path, { at: now, value });
+    return value;
+  } catch {
+    return { ok: false, error: { code: "network", message: "连不上冰岩，稍后再试" } };
+  }
+}
+
 async function get<T>(path: string): Promise<T | null> {
   const key = process.env.BINGYAN_API_KEY;
   if (!key) return null;
@@ -59,6 +96,23 @@ export type ScheduleDay = {
   lessons: Lesson[];
   events: { name: string; content?: string; start_time?: string; end_time?: string }[];
 };
+
+/** 带原因的课表：没同步课表时冰岩会返回 404 和一句可展示的说明 */
+export function scheduleDaysResult(from?: string, to?: string): Promise<ApiResult<{ days: ScheduleDay[] }>> {
+  const q = new URLSearchParams();
+  if (from) q.set("from", from);
+  if (to) q.set("to", to);
+  const qs = q.toString();
+  return getResult(`/schedule/days${qs ? `?${qs}` : ""}`);
+}
+
+export function badmintonMatchesResult(page = 1, pageSize = 20): Promise<ApiResult<{ matches: BadmintonMatch[]; has_more: boolean; note?: string }>> {
+  return getResult(`/badminton/matches?page=${page}&page_size=${pageSize}`);
+}
+
+export function hotPostsResult(page = 1, pageSize = 20): Promise<ApiResult<{ items: HotPost[]; has_more: boolean }>> {
+  return getResult(`/hot/posts?page=${page}&page_size=${pageSize}`);
+}
 
 /** 每日课表。不传日期只看今天，一次最多 200 天 */
 export function scheduleDays(from?: string, to?: string): Promise<{ days: ScheduleDay[] } | null> {

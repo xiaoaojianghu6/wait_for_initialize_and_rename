@@ -1,0 +1,63 @@
+
+> hust-campus-map@0.1.0 build C:\Users\Caesa\.codex\worktrees\hustmap-v1\mapnew
+> next build
+
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+ ⚠ Compiled with warnings in 3.1s
+
+./src/matching/semantic/server.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./src/matching/semantic/server.ts
+./src/app/api/interests/random/route.ts
+
+ ✓ Compiled successfully in 6.4s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/21) ...
+   Generating static pages (5/21)
+   Generating static pages (10/21)
+   Generating static pages (15/21)
+ ✓ Generating static pages (21/21)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                     307 kB         409 kB
+├ ○ /_not-found                            995 B         103 kB
+├ ƒ /api/annotations                       177 B         103 kB
+├ ƒ /api/annotations/[id]                  177 B         103 kB
+├ ƒ /api/annotations/[id]/confirm          177 B         103 kB
+├ ƒ /api/boundary                          177 B         103 kB
+├ ƒ /api/buildings                         177 B         103 kB
+├ ƒ /api/bus                               177 B         103 kB
+├ ƒ /api/dev/cut                           177 B         103 kB
+├ ƒ /api/dev/edit                          177 B         103 kB
+├ ƒ /api/events                            177 B         103 kB
+├ ƒ /api/group-labels                      177 B         103 kB
+├ ƒ /api/health                            177 B         103 kB
+├ ƒ /api/interests                         177 B         103 kB
+├ ƒ /api/interests/[id]/decide             177 B         103 kB
+├ ƒ /api/interests/random                  177 B         103 kB
+├ ƒ /api/items                             177 B         103 kB
+├ ƒ /api/items/[id]/state                  177 B         103 kB
+├ ƒ /api/match                             177 B         103 kB
+├ ƒ /api/notes                             177 B         103 kB
+├ ƒ /api/people                            177 B         103 kB
+├ ƒ /api/places                            177 B         103 kB
+├ ƒ /api/places/all                        177 B         103 kB
+├ ƒ /api/profiles                          177 B         103 kB
+├ ƒ /api/route                               0 B            0 B
+├ ƒ /api/ways                              177 B         103 kB
+└ ○ /match                               15.2 kB         118 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/477-d68b9e2eb89c4a61.js       46.1 kB
+  ├ chunks/a8a5e680-e3cf99849b836c7d.js  54.2 kB
+  └ other shared chunks (total)          2.03 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
