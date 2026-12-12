@@ -103,6 +103,8 @@ export type MeView = {
   titleOptions: { id: string; title: string }[];
   preferences: { totalVisits: number; categories: { category: string; count: number }[] };
   myStories: MyStoryView[];
+  /** 今天的到访时间线（足迹页用） */
+  todayVisits: { placeId: string; placeName: string; at: string }[];
 };
 
 export type MyStoryView = {
@@ -248,8 +250,8 @@ export const api = {
       "/api/game/visit",
       { method: "POST", body: JSON.stringify({ placeId }) },
     ),
-  publish: (placeId: string, title: string, body: string) =>
-    request<StoryView>("/api/game/stories", { method: "POST", body: JSON.stringify({ placeId, title, body }) }),
+  publish: (placeId: string, title: string, body: string, image = "") =>
+    request<StoryView>("/api/game/stories", { method: "POST", body: JSON.stringify({ placeId, title, body, image }) }),
   like: (storyId: string) => request<{ likes: number; liked: boolean }>(`/api/game/stories/${encodeURIComponent(storyId)}/like`, { method: "POST" }),
   quest: (id: string, action: "accept" | "answer" | "claim", placeId?: string) =>
     request<QuestView>(`/api/game/quests/${encodeURIComponent(id)}/${action}`, {
