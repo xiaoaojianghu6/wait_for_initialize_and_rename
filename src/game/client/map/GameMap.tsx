@@ -411,7 +411,7 @@ export default function GameMap({
           <Icon name="fit" size={16} />
         </button>
       </div>
-      <div className="zoom-caption">拖动探索 · 滚轮或双指缩放 · 放大看楼栋长出来</div>
+      <div className="zoom-caption">拖动探索 · 放大看楼栋长出来</div>
     </div>
   );
 }

@@ -585,8 +585,9 @@ export default function GameApp() {
         </div>
         <div className="header-right">
           {weather ? (
-            <span className="weather-chip" title={`校园天气 · ${weatherLabel(weather)} ${weather.temp}°`}>
-              {weatherLabel(weather)} {weather.temp}°
+            <span className="weather" title={`校园天气 · ${weatherLabel(weather)} ${weather.temp}°`}>
+              <Icon name="sun" />
+              <b>{weatherLabel(weather)} {weather.temp}°</b>
             </span>
           ) : null}
           <button type="button" className="icon-button" aria-label="我的档案" onClick={() => setPanel("profile")}>
