@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160" shape-rendering="crispEdges">
+  <rect width="240" height="160" fill="#c2d9e6"/>
+  <!-- Two banks cross the edges at matching heights so pans reveal an unbroken sea of mist. -->
+  <path fill="#b4cfde" d="M0 33h13v-3h18v-4h12v-4h23v3h13v4h12v3h22v4h18v5h-20v3H83v3H56v3H23v-3H0zM240 33h-19v3h-14v4h-16v4h15v3h34z"/>
+  <path fill="#cfe2eb" d="M0 33h13v-3h18v-4h12v-4h23v3h13v4h12v3h22v3H82v-3H69v-3H50v3H36v3H17v2H0zM240 33h-19v3h-14v4h-9v2h16v-2h12v-3h14z"/>
+  <path fill="#e1eef3" d="M42 25h7v-3h12v2h7v2H51v2h-9z"/>
+  <path fill="#b9d1e0" d="M81 102h16v-4h12v-6h15v-5h18v2h12v-4h13v2h8v5h13v6h9v3h18v4h11v3h-27v4h-35v3h-27v-2h-25v-4H89v-3h-8z"/>
+  <path fill="#d3e4eb" d="M81 101h16v-4h12v-6h15v-5h18v2h12v-4h13v2h8v5h13v6h9v3h18v4h-23v2h-27v2h-26v-3h-18v-2h-14v3H81z"/>
+  <path fill="#e1eef3" d="M108 96h5v-5h12v-5h15v2h4v2h-16v4h-13v4h-7zm41-6h6v-5h12v2h6v3h-8v-1h-8v3h-8z"/>
+  <path fill="#cee1ea" d="M14 132h9v-2h24v2h10v2H38v2H14zm145-103h10v-2h19v2h8v2h-37z"/>
+</svg>
