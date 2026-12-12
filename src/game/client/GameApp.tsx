@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import GameMap from "./map/GameMap";
+import RouteWalker, { type WalkerProgress } from "./map/RouteWalker";
+import { locateFailureMessage, useGeolocation } from "./useGeolocation";
+import { ARRIVE_RADIUS_M, distanceMeters, isFreshFix, MAX_ACCURACY_M, type GeoFix } from "@/game/domain/geo";
 import { Icon, type IconName } from "./icons";
 import { avatarSvg, stampSvg, useVendorScripts } from "./vendor";
 import { placeTitle } from "../domain/place";
@@ -104,6 +107,22 @@ function haversineMeters(a: { lng: number; lat: number }, b: { lng: number; lat:
   return Math.round(2 * R * Math.asin(Math.sqrt(h)));
 }
 
+type GameMeta = Bootstrap["meta"];
+
+/** 设备定位换算成地图像素（和 build-map 的投影一致） */
+function fixToPx(fix: GeoFix, meta: GameMeta) {
+  return { x: (fix.lng - meta.origin.lng) * meta.kx, y: (meta.origin.lat - fix.lat) * meta.ky };
+}
+
+/** 精度够、没过期、落在校园附近的定位才拿来用；桌面浏览器按 IP 给出的几公里精度直接丢弃 */
+function usableFix(fix: GeoFix | null, meta: GameMeta | undefined): GeoFix | null {
+  if (!fix || !meta || !isFreshFix(fix) || !(fix.accuracy <= MAX_ACCURACY_M)) return null;
+  const { x, y } = fixToPx(fix, meta);
+  const slack = 600;
+  if (x < -slack || y < -slack || x > meta.width + slack || y > meta.height + slack) return null;
+  return fix;
+}
+
 function toPlace(p: PlaceView): Place {
   const tier = p.tier === 1 ? 1 : p.tier === 2 ? 2 : 3;
   return {
@@ -156,6 +175,10 @@ export default function GameApp() {
     toId: string;
     fromName: string;
   } | null>(null);
+  const [routeLive, setRouteLive] = useState(false);
+  const [walkerProgress, setWalkerProgress] = useState<WalkerProgress | null>(null);
+  const geo = useGeolocation();
+  const [focusPoint, setFocusPoint] = useState<{ x: number; y: number; seq: number } | null>(null);
 
   const say = useCallback((message: string) => {
     setToast(message);
@@ -330,29 +353,107 @@ export default function GameApp() {
     }
   }
 
+  const clearRoute = useCallback(() => {
+    setRouteView(null);
+    setRouteLive(false);
+    setWalkerProgress(null);
+  }, []);
+
+  /** 点「定位」：拿一次设备位置，把镜头带过去，并告诉你离哪个地点最近 */
+  const onLocate = useCallback(async () => {
+    const result = await geo.locate();
+    if (!("fix" in result)) {
+      say(locateFailureMessage(result.error));
+      return;
+    }
+    if (!boot) return;
+    const fix = usableFix(result.fix, boot.meta);
+    if (!fix) {
+      const km = result.fix.accuracy >= 1000 ? `${(result.fix.accuracy / 1000).toFixed(0)} 公里` : `${Math.round(result.fix.accuracy)} 米`;
+      say(`定位精度只有约 ${km}，这次先不采用`);
+      return;
+    }
+    const { x, y } = fixToPx(fix, boot.meta);
+    setFocusPoint({ x, y, seq: Date.now() });
+    let nearest: { name: string; meters: number } | null = null;
+    for (const p of boot.places) {
+      const meters = distanceMeters(fix, p);
+      if (!nearest || meters < nearest.meters) nearest = { name: p.name, meters };
+    }
+    if (nearest) {
+      say(
+        nearest.meters <= 150
+          ? `已定位 · 你就在${nearest.name}旁边（约 ${Math.round(nearest.meters)} 米）`
+          : `已定位 · 离你最近的是${nearest.name}（约 ${nearest.meters >= 1000 ? `${(nearest.meters / 1000).toFixed(1)} 公里` : `${Math.round(nearest.meters)} 米`}）`,
+      );
+    }
+  }, [boot, geo.locate, say]);
+
   const navigateTo = useCallback(
     async (place: Place) => {
       openPlace(place);
       if (!boot) return;
       const fromId = boot.me.currentPlaceId ?? "south-gate";
+      const toPx = (coords: [number, number][]) =>
+        coords.map(([lng, lat]) => {
+          const px = fixToPx({ lng, lat, accuracy: 0, at: 0 }, boot.meta);
+          return [px.x, px.y] as [number, number];
+        });
+      const show = (coords: [number, number][], meters: number, minutes: number, fromName: string, live: boolean) => {
+        setRouteView({ coords, meters, minutes, toId: place.id, fromName });
+        setRouteLive(live);
+        setFocus({ id: place.id, seq: Date.now() });
+      };
+      // 已经有可用的实时定位：直接从真实位置出发，并持续跟随
+      const live = usableFix(geo.fix, boot.meta);
+      if (live) {
+        if (distanceMeters(live, place) <= ARRIVE_RADIUS_M) {
+          clearRoute();
+          say(`你已经在${place.name}了`);
+          return;
+        }
+        try {
+          const result = await api.routeFromPoint(live.lng, live.lat, place.id);
+          show(toPx(result.coords), result.meters, result.minutes, "你的位置", true);
+          geo.startWatch();
+          return;
+        } catch {
+          // 从真实位置走不通就退回到从所在地点出发
+        }
+      }
       if (fromId === place.id) {
-        setRouteView(null);
+        clearRoute();
+        say(`你已经在${place.name}了`);
         return;
       }
       try {
         const result = await api.route(fromId, place.id);
-        const { origin, kx, ky } = boot.meta;
-        const coords = result.coords
-          .map(([lng, lat]) => [(lng - origin.lng) * kx, (origin.lat - lat) * ky] as [number, number]);
-        const fromName = boot.places.find((item) => item.id === fromId)?.name ?? "你所在的位置";
-        setRouteView({ coords, meters: result.meters, minutes: result.minutes, toId: place.id, fromName });
-        setFocus({ id: place.id, seq: Date.now() });
+        show(toPx(result.coords), result.meters, result.minutes, boot.places.find((item) => item.id === fromId)?.name ?? "你所在的位置", false);
       } catch (error) {
-        setRouteView(null);
+        clearRoute();
         say(error instanceof Error ? error.message : "路线暂时算不出来");
+        return;
+      }
+      // 还没定位过：顺手问一次；拿到了就把路线升级成从真实位置出发（不打断当前的预览）
+      if (geo.status === "idle" || geo.status === "requesting") {
+        void geo.locate().then((asked) => {
+          if (!("fix" in asked) || !usableFix(asked.fix, boot.meta)) return;
+          void api
+            .routeFromPoint(asked.fix.lng, asked.fix.lat, place.id)
+            .then((up) => {
+              setRouteView((prev) =>
+                prev && prev.toId === place.id
+                  ? { coords: toPx(up.coords), meters: up.meters, minutes: up.minutes, toId: place.id, fromName: "你的位置" }
+                  : prev,
+              );
+              setRouteLive(true);
+              geo.startWatch();
+            })
+            .catch(() => {});
+        });
       }
     },
-    [boot, openPlace, say],
+    [boot, openPlace, say, geo.fix, geo.status, geo.locate, geo.startWatch, clearRoute],
   );
 
   const openBooth = useCallback(() => {
@@ -380,6 +481,11 @@ export default function GameApp() {
     });
   }, [boot, doMe, say]);
 
+  // 路线一清掉就停止跟随，别在后台一直耗电
+  useEffect(() => {
+    if (!routeView && geo.watching) geo.stopWatch();
+  }, [routeView, geo.watching, geo.stopWatch]);
+
   const matches = useMemo(() => {
     const needle = query.trim();
     if (!needle) return [];
@@ -398,14 +504,18 @@ export default function GameApp() {
   const questIds = useMemo(() => (daily ? daily.steps.filter((s) => !s.done && s.placeId).map((s) => s.placeId as string) : []), [daily]);
   const psDistance = useCallback(
     (place: PlaceView): string => {
-      const from = boot
-        ? boot.places.find((p) => p.id === boot.me.currentPlaceId) ?? boot.places.find((p) => p.id === "south-gate")
-        : undefined;
+      // 有可用的设备定位就按真实位置算距离，否则按「我到了」记录的所在地点
+      const live = usableFix(geo.fix, boot?.meta);
+      const from = live
+        ? live
+        : boot
+          ? boot.places.find((p) => p.id === boot.me.currentPlaceId) ?? boot.places.find((p) => p.id === "south-gate")
+          : undefined;
       if (!from) return "";
-      const m = haversineMeters(from, place);
+      const m = Math.round(haversineMeters(from, place));
       return m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${m}m`;
     },
-    [boot],
+    [boot, geo.fix],
   );
 
   const owners = useMemo(() => {
@@ -432,6 +542,27 @@ export default function GameApp() {
     }
   }
 
+  const liveFix = usableFix(geo.fix, boot?.meta);
+  const geoDot = useMemo(() => (boot && liveFix ? fixToPx(liveFix, boot.meta) : null), [boot, liveFix]);
+  // 导航中的松鼠：实时模式下跟着真实定位走；否则（桌面、未授权）走预览动画
+  const walkerTarget = useMemo(() => boot?.places.find((p) => p.id === routeView?.toId) ?? null, [boot, routeView?.toId]);
+  const walkerFix = routeView && routeLive && isFreshFix(geo.fix) ? geo.fix : null;
+  const walker = routeView && boot && walkerTarget ? (
+    <RouteWalker
+      coords={routeView.coords}
+      meters={routeView.meters}
+      minutes={routeView.minutes}
+      meta={boot.meta}
+      to={{ lng: walkerTarget.lng, lat: walkerTarget.lat }}
+      fix={walkerFix}
+      onArrive={() => {
+        say(`到啦：${walkerTarget.name}，盖个章吧`);
+        setSelectedId(walkerTarget.id);
+      }}
+      onProgress={setWalkerProgress}
+    />
+  ) : null;
+
   const brand = useMemo(
     () =>
       boot && vendor
@@ -444,9 +575,12 @@ export default function GameApp() {
     if (!selected || busy) return;
     setBusy(true);
     try {
-      const result = await api.visit(selected.id);
+      // 带上设备定位，由服务端核验是不是真的站在这里
+      const live = usableFix(geo.fix, boot?.meta);
+      const result = await api.visit(selected.id, live ? { lng: live.lng, lat: live.lat, accuracy: live.accuracy } : undefined);
       await Promise.all([refresh(), loadDetail(selected.id)]);
-      if (result.special) say(`${selected.name} · 盖到一枚${result.special.title}`);
+      if (result.geo?.onsite) say(`${selected.name} · 已确认你在现场`);
+      else if (result.special) say(`${selected.name} · 盖到一枚${result.special.title}`);
       else say(`到访记下了：${selected.name}`);
     } catch (error) {
       say(error instanceof Error ? error.message : "到访失败");
@@ -744,15 +878,27 @@ export default function GameApp() {
           setDevCreateName("");
           setDevCreate({ bid, cat });
         }}
+        geoPoint={geoDot}
+        onLocate={() => void onLocate()}
+        geoBusy={geo.status === "requesting"}
+        focusPoint={focusPoint}
+        walker={walker}
       />
 
       {routeView ? (
         <div className="route-banner pixel-panel" role="status">
           <span className="route-line-icon" aria-hidden="true" />
           <span>
-            从{routeView.fromName}出发 · 步行 {routeView.meters} 米 · 约 {routeView.minutes} 分钟
+            {routeLive ? "从你的位置出发" : `从${routeView.fromName}出发`} · 步行 {routeView.meters} 米 · 约 {routeView.minutes} 分钟
+            {walkerProgress
+              ? walkerProgress.mode === "live"
+                ? walkerProgress.remaining > 0
+                  ? ` · 还剩约 ${walkerProgress.remaining} 米`
+                  : " · 已到终点附近"
+                : " · 松鼠在前面带路"
+              : ""}
           </span>
-          <button type="button" className="icon-button" aria-label="清除路线" onClick={() => setRouteView(null)}>
+          <button type="button" className="icon-button" aria-label="清除路线" onClick={clearRoute}>
             ✕
           </button>
         </div>

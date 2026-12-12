@@ -15,6 +15,7 @@ import { localDay, planVisit } from "./visit";
 import { resolveOwner, shouldAwardAchievement, toggleLike } from "./story";
 import { weatherStamp, weatherIconName, weatherLabel } from "./weather";
 import { pickCheckpoints } from "./squad-activity";
+import { ARRIVE_RADIUS_M, distanceMeters, isFreshFix, judgeOnsite, parseGeoInput } from "./geo";
 
 const PLACES: PlaceRef[] = [
   { id: "southgate", name: "南大门" },
@@ -181,4 +182,47 @@ test("weatherLabel：open-meteo code 折成中文", () => {
   assert.equal(weatherLabel(51, true), "毛毛雨");
   assert.equal(weatherLabel(0, false), "晴夜");
   assert.equal(weatherLabel(3, true), "阴");
+});
+
+test("现场核验：距离和精度都够才算人在现场", () => {
+  const library = { lng: 114.4219, lat: 30.5135 };
+  assert.equal(judgeOnsite(library, { ...library, accuracy: 15, at: 0 }).onsite, true);
+  // 往东 0.0006° 约 58 米，仍在 100 米内
+  const near = { lng: library.lng + 0.0006, lat: library.lat, accuracy: 20, at: 0 };
+  const nearVerdict = judgeOnsite(library, near);
+  assert.equal(nearVerdict.onsite, true);
+  assert.ok(nearVerdict.meters > 50 && nearVerdict.meters < 65);
+  // 往东 0.002° 约 192 米，超出阈值
+  const far = judgeOnsite(library, { lng: library.lng + 0.002, lat: library.lat, accuracy: 20, at: 0 });
+  assert.equal(far.onsite, false);
+  assert.ok(far.meters > 180 && far.meters < 205);
+  // 精度圈几百米（桌面按 IP 定位）时不下结论
+  assert.equal(judgeOnsite(library, { ...library, accuracy: 5000, at: 0 }).onsite, false);
+});
+
+test("定位输入：经纬度成对且合法才接受", () => {
+  assert.equal(parseGeoInput({}), null);
+  const fix = parseGeoInput({ lng: 114.4, lat: 30.5, accuracy: 12 });
+  assert.ok(fix);
+  assert.equal(fix.lng, 114.4);
+  assert.equal(fix.accuracy, 12);
+  assert.throws(() => parseGeoInput({ lng: 114.4 }), /无效/);
+  assert.throws(() => parseGeoInput({ lng: 200, lat: 30.5 }), /无效/);
+  assert.throws(() => parseGeoInput({ lng: 114.4, lat: 95 }), /无效/);
+});
+
+test("定位结果 30 秒内算新鲜，过期或为空都不算", () => {
+  const now = 1_000_000;
+  const base = { lng: 114.4, lat: 30.5, accuracy: 5 };
+  assert.equal(isFreshFix({ ...base, at: now - 10_000 }, now), true);
+  assert.equal(isFreshFix({ ...base, at: now - 40_000 }, now), false);
+  assert.equal(isFreshFix(null, now), false);
+});
+
+test("到达提示的距离阈值约等于校园里两栋楼的间距", () => {
+  const gate = { lng: 114.408, lat: 30.5102 };
+  const steps = { lng: 114.4084, lat: 30.5102 }; // 往东 0.0004° 约 38 米
+  const far = { lng: 114.4092, lat: 30.5102 }; // 往东 0.0012° 约 115 米
+  assert.ok(distanceMeters(gate, steps) <= ARRIVE_RADIUS_M);
+  assert.ok(distanceMeters(gate, far) > ARRIVE_RADIUS_M);
 });

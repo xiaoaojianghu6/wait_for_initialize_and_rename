@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/game/client/icons";
 import type { Cam, MapMeta, Place } from "../types";
 import { useCamera } from "./useCamera";
@@ -30,6 +30,15 @@ export type GameMapProps = {
   /** 开发者模式：点击未命名建筑弹出命名弹窗 */
   devMode?: boolean;
   onDevCreate?: (bid: string, cat: string) => void;
+  /** 设备定位在地图上的位置（世界像素），画成她的 location-dot */
+  geoPoint?: { x: number; y: number } | null;
+  /** 点「定位」按钮 */
+  onLocate?: () => void;
+  geoBusy?: boolean;
+  /** 程序化飞到一个世界坐标点：seq 变化时触发（定位后把镜头带过去） */
+  focusPoint?: { x: number; y: number; seq: number } | null;
+  /** 叠在地图上的额外内容（导航中走在路线上的松鼠） */
+  walker?: ReactNode;
 };
 
 // 她的 storyTokens：每个地点一个小物件便签（16×16 像素图标），逐字照抄
@@ -57,6 +66,11 @@ export default function GameMap({
   onLikeStory,
   devMode,
   onDevCreate,
+  geoPoint,
+  onLocate,
+  geoBusy = false,
+  focusPoint,
+  walker,
 }: GameMapProps) {
   const world = useMemo(() => ({ w: meta.width, h: meta.height }), [meta.width, meta.height]);
   const { viewportRef, size, cam, fit, ready, dragging, movedRef, zoomBy, flyTo, fitAll, centerWorld, handlers } =
@@ -171,6 +185,13 @@ export default function GameMap({
     flyTo({ wx: p.x, wy: p.y - 26, s: clamp(fit * 2.4, 1.5, 3.2), ms: 900 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.seq, ready]);
+
+  // 定位成功后飞到设备所在位置
+  useEffect(() => {
+    if (!focusPoint || !ready) return;
+    flyTo({ wx: focusPoint.x, wy: focusPoint.y, s: clamp(fit * 2.6, 1.8, 3.4), ms: 900 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusPoint?.seq, ready]);
 
   const questSet = useMemo(() => new Set(questIds), [questIds]);
   const freshSet = useMemo(() => new Set(freshIds), [freshIds]);
@@ -381,6 +402,13 @@ export default function GameMap({
               });
             })()}
         </div>
+
+        {geoPoint ? (
+          <div className="location-anchor" style={{ left: geoPoint.x, top: geoPoint.y }}>
+            <span className="location-dot" />
+          </div>
+        ) : null}
+        {walker}
       </div>
 
       {loading ? (
@@ -400,6 +428,18 @@ export default function GameMap({
         <button type="button" className="map-tool pixel-panel" aria-label="查看全校" title="查看全校" onClick={fitAll}>
           <Icon name="fit" size={16} />
         </button>
+        {onLocate ? (
+          <button
+            type="button"
+            className={`map-tool pixel-panel map-locate${geoBusy ? " is-busy" : ""}`}
+            aria-label="定位到我的位置"
+            title="定位到我的位置"
+            aria-busy={geoBusy}
+            onClick={onLocate}
+          >
+            <Icon name="target" size={16} />
+          </button>
+        ) : null}
       </div>
       <div className="zoom-caption">拖动探索 · 放大看楼栋长出来</div>
     </div>

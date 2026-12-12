@@ -10,7 +10,7 @@ src/
     layout.tsx            根布局（metadata、viewport）
     globals.css           全局样式
   game/
-    domain/               纯规则层：到访、故事、点赞、委托、成就、天气、头像、手账
+    domain/               纯规则层：到访、故事、点赞、委托、成就、天气、头像、手账、定位核验
     server/               数据层与外部接口
       db.ts               node:sqlite 连接与迁移
       repos/              仓储（places、players、stories、visits、squads、quests…）
@@ -40,9 +40,9 @@ server/   ← node:sqlite 仓储 + 冰岩适配 + 天气接口
 client/   ← React 组件 + fetch 客户端
 ```
 
-- **domain/**：所有游戏规则（到访去重、点赞重算占领者、委托状态机、天气章映射、小队路线选择）都是纯函数，不依赖数据库或浏览器。
+- **domain/**：所有游戏规则（到访去重、点赞重算占领者、委托状态机、天气章映射、小队路线选择、定位的现场核验）都是纯函数，不依赖数据库或浏览器。
 - **server/**：数据持久化用 Node 内置 `node:sqlite`（无原生编译依赖）；冰岩与天气接口有独立的适配层，失败时降级并如实返回原因。
-- **client/**：地图自绘（Canvas 相机 + SVG 图层 + PNG 批次图），不依赖 MapLibre；UI 组件复用队友原型的像素视觉体系。
+- **client/**：地图自绘（Canvas 相机 + SVG 图层 + PNG 批次图），不依赖 MapLibre；UI 组件复用队友原型的像素视觉体系；`useGeolocation` 封装浏览器定位，`RouteWalker` 让松鼠吉祥物沿路线行走。
 
 ## 安装与运行
 
@@ -95,7 +95,7 @@ public/game/data/map-meta.json           投影参数
 | GET | `/api/game/bootstrap` | 地点、今日委托、玩家状态、小队、同行推荐、故事摘要 |
 | GET/POST | `/api/game/session` | 获取当前玩家 / 创建新玩家 |
 | PATCH | `/api/game/me` | 更新昵称、头像参数、小队 |
-| POST | `/api/game/visit` | 记录到访（同日同地去重） |
+| POST | `/api/game/visit` | 记录到访（同日同地去重；可带设备定位，服务端核验是否在现场） |
 | POST | `/api/game/stories` | 发布故事（先到访） |
 | POST | `/api/game/stories/[id]/like` | 点赞/取消，重算占领者 |
 | POST | `/api/game/quests/[id]/accept` | 接取委托 |
@@ -107,5 +107,5 @@ public/game/data/map-meta.json           投影参数
 | DELETE | `/api/game/places/[id]` | 开发者：删除地点 |
 | POST | `/api/game/squads` | 创建小队 |
 | GET | `/api/game/weather` | 实时天气（open-meteo） |
-| GET | `/api/game/route?from=&to=` | 步行路线规划 |
+| GET | `/api/game/route?from=&to=` | 步行路线规划（也可用 `to=&fromLng=&fromLat=` 从设备位置出发） |
 | GET | `/api/game/bingyan` | 冰岩数据（账号、课表、球局、热点） |
