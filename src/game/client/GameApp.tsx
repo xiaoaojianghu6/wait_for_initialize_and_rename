@@ -788,19 +788,17 @@ export default function GameApp() {
               );
             })()}
 
-            <div className="gq-actions">
-              <button type="button" className="gq-action primary" disabled={busy} onClick={doVisit}>
-                {detail?.place.visited ? "再盖一个章" : "我到了"}
-              </button>
-              <button type="button" className="gq-action" disabled={busy || !detail?.place.visited} onClick={() => setCompose(true)}>
-                写一张
-              </button>
-            </div>
-            {!detail?.place.visited ? <p className="gq-hint">先到访，才能在这里留下故事。</p> : null}
+            {!detail?.place.visited ? (
+              <div className="empty-owner">
+                <strong>还没人来占领这里</strong>
+                <br />
+                到达这里，留下第一个校园瞬间，你就有机会成为首任占领者。
+              </div>
+            ) : null}
 
             <div className="story-section-title">
-              这里发生的事
-              <small>{detail ? `${detail.stories.length} 条` : ""}</small>
+              <span>这里发生的故事</span>
+              <small>{detail ? `${detail.stories.length} 条 · 按获赞排序` : ""}</small>
             </div>
             {(detail?.stories ?? []).slice(0, 4).map((story) => (
               <article key={story.id} className="story-card">
@@ -842,7 +840,7 @@ export default function GameApp() {
               disabled={busy}
               onClick={() => (detail?.place.visited ? setCompose(true) : doVisit())}
             >
-              <Icon name="crown" /> {detail?.place.visited ? "留下我的故事" : "我也来挑战"}
+              <Icon name="crown" /> {detail?.place.visited ? "发布故事，挑战占领" : "我也来挑战"}
             </button>
           </footer>
         </section>
