@@ -13,7 +13,7 @@ import {
 } from "./quest";
 import { localDay, planVisit } from "./visit";
 import { resolveOwner, shouldAwardAchievement, toggleLike } from "./story";
-import { weatherStamp } from "./weather";
+import { weatherStamp, weatherIconName, weatherLabel } from "./weather";
 import { pickCheckpoints } from "./squad-activity";
 
 const PLACES: PlaceRef[] = [
@@ -164,4 +164,21 @@ test("小队路线只从 tier<=2 的地点里选，地点不够时也能凑齐",
   assert.ok(!picked.includes("b"));
   const relaxed = pickCheckpoints(few, "s", 2, 0).map((p) => p.id);
   assert.equal(new Set(relaxed).size, 2);
+});
+
+test("weatherIconName：毛毛雨配雨滴云，晴天白天才是太阳", () => {
+  assert.equal(weatherIconName(51, true), "drizzle");
+  assert.equal(weatherIconName(61, true), "rain");
+  assert.equal(weatherIconName(0, true), "sun");
+  assert.equal(weatherIconName(0, false), "moon");
+  assert.equal(weatherIconName(3, true), "cloud");
+  assert.equal(weatherIconName(45, true), "fog");
+  assert.equal(weatherIconName(71, true), "snow");
+  assert.equal(weatherIconName(95, true), "bolt");
+});
+
+test("weatherLabel：open-meteo code 折成中文", () => {
+  assert.equal(weatherLabel(51, true), "毛毛雨");
+  assert.equal(weatherLabel(0, false), "晴夜");
+  assert.equal(weatherLabel(3, true), "阴");
 });

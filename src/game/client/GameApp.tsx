@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import GameMap from "./map/GameMap";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { avatarSvg, stampSvg, useVendorScripts } from "./vendor";
 import { placeTitle } from "../domain/place";
 import {
@@ -19,24 +19,9 @@ import {
 } from "./api";
 import type { Place, PlaceCategory } from "./types";
 import { IntelPanel, Journal } from "./panels";
+import { weatherIconName, weatherLabel } from "@/game/domain/weather";
 
 type Tab = "explore" | "footprints" | "publish" | "profile";
-
-/** 把 open-meteo 的 weather_code 折成中文，顶栏只放得下两三个字 */
-function weatherLabel(w: WeatherView): string {
-  const c = w.code;
-  if (c === 0) return w.isDay ? "晴" : "晴夜";
-  if (c <= 2) return "少云";
-  if (c === 3) return "阴";
-  if (c === 45 || c === 48) return "雾";
-  if (c >= 51 && c <= 57) return "毛毛雨";
-  if (c >= 61 && c <= 67) return "雨";
-  if (c >= 71 && c <= 77) return "雪";
-  if (c >= 80 && c <= 82) return "阵雨";
-  if (c >= 85 && c <= 86) return "阵雪";
-  if (c >= 95) return "雷雨";
-  return "多云";
-}
 
 const CATEGORY_LABELS: Record<string, string> = {
   landmark: "地标",
@@ -691,9 +676,9 @@ export default function GameApp() {
         </div>
         <div className="header-right">
           {weather ? (
-            <span className="weather" title={`校园天气 · ${weatherLabel(weather)} ${weather.temp}°`}>
-              <Icon name="sun" />
-              <b>{weatherLabel(weather)} {weather.temp}°</b>
+            <span className="weather" title={`校园天气 · ${weatherLabel(weather.code, weather.isDay)} ${weather.temp}°`}>
+              <Icon name={weatherIconName(weather.code, weather.isDay) as IconName} />
+              <b>{weatherLabel(weather.code, weather.isDay)} {weather.temp}°</b>
             </span>
           ) : null}
           <button
