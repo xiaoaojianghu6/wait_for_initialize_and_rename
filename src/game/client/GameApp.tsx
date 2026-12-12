@@ -35,6 +35,22 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: "校园一角",
 };
 
+/** pics 分支提供的分类图标，搜索结果与地点卡用它标明地点类型 */
+const CATEGORY_ICONS: Record<string, string> = {
+  landmark: "atlas",
+  college: "study",
+  teaching: "study",
+  dorm: "bike",
+  canteen: "food",
+  sports: "sport",
+  public: "charging",
+  staff: "print",
+  other: "atlas",
+};
+
+const categoryIcon = (category: string): string | null =>
+  CATEGORY_ICONS[category] ? `/game/assets/icons/${CATEGORY_ICONS[category]}.png` : null;
+
 const categoryLabel = (category: string): string => CATEGORY_LABELS[category] ?? "校园一角";
 
 /** 队友照相亭需要的选项文案：id 必须和 domain/avatar.ts 的取值范围一致 */
@@ -765,6 +781,11 @@ export default function GameApp() {
           <div className="search-results pixel-panel">
             {matches.slice(0, 6).map((place) => (
               <button key={place.id} type="button" className="search-result" onClick={() => openPlace(place)}>
+                {categoryIcon(place.category) ? (
+                  <img className="search-result-icon" src={categoryIcon(place.category) ?? ""} alt="" />
+                ) : (
+                  <Icon name="search" size={22} />
+                )}
                 <span>
                   <strong>{place.name}</strong>
                   <small>{place.blurb || categoryLabel(place.category)}</small>
@@ -1169,7 +1190,7 @@ export default function GameApp() {
                       </ol>
                     ) : (
                       <div className="empty-state">
-                        <div className="empty-icon">✦</div>
+                        <img className="empty-mascot" src="/game/assets/mascot.png" alt="" aria-hidden="true" />
                         <h3>今天的冒险，还没有开始</h3>
                         <p>选一个想去的地点，到访之后，<br />这里就会留下你的第一枚足迹。</p>
                       </div>

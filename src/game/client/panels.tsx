@@ -80,9 +80,7 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
       "冰岩服务暂时不可用，校园情报休息中，晚点再来看看。";
     return (
       <div className="empty-state">
-        <div className="empty-icon" aria-hidden="true">
-          🍵
-        </div>
+        <img className="empty-mascot" src="/game/assets/mascot.png" alt="" aria-hidden="true" />
         <h3>校园情报暂时是空的</h3>
         <p>{reason}</p>
       </div>
