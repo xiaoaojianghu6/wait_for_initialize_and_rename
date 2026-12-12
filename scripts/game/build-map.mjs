@@ -499,12 +499,11 @@ const GLASS = "#5f7d78";
 const LIT = "#f6d489";
 
 // 地面投影（先画一层，太阳在西北）
-svg.push(`<g id="bd-shadow">`);
+const shadowItems = [];
 for (const b of drawn) {
   const off = b.ring.map(([x, y]) => [x + b.h * 0.3, y + b.h * 0.16]);
-  svg.push(`<path class="bds" data-b="${b.meta.batch}" data-i="${b.idx}" data-cx="${f1(b.cx)}" data-cy="${f1(b.cy)}" d="${pathOf(off)}" fill="#3a2c1e" fill-opacity="0.13"/>`);
+  shadowItems.push({ b: b.meta.batch, v: `<path class="bds" data-b="${b.meta.batch}" data-i="${b.idx}" data-cx="${f1(b.cx)}" data-cy="${f1(b.cy)}" d="${pathOf(off)}" fill="#3a2c1e" fill-opacity="0.13"/>` });
 }
-svg.push(`</g>`);
 
 // 屋顶瓦纹：一层很淡的横线，避免大屋顶发空
 svg.push(`<defs><pattern id="tiles" width="6" height="3.4" patternUnits="userSpaceOnUse"><rect width="6" height="3.4" fill="none"/><rect y="3" width="6" height="0.6" fill="#4a3526" fill-opacity="0.16"/></pattern></defs>`);
@@ -705,7 +704,7 @@ for (const b of drawn) {
   // 屋顶受光边（西北侧）
   if (hl.length) body.push(`<path d="${hl.join("")}" fill="none" stroke="#fff8ea" stroke-opacity="0.5" stroke-width="0.9"/>`);
   body.push(`</g>`);
-  bdItems.push({ y: b.maxY, v: body.join("") });
+  bdItems.push({ y: b.maxY, b: meta.batch, v: body.join("") });
 }
 
 // 8.6 植被改成两张位图（楼后 / 楼前），SVG 里只留楼、地标和标签，节点数从 1.1 万降到 1 千
@@ -719,9 +718,10 @@ fs.writeFileSync(path.join(OUT_MAP, "veg-back.png"), vegImages.back);
 fs.writeFileSync(path.join(OUT_MAP, "veg-front.png"), vegImages.front);
 const vegKb = (f) => `${Math.round(fs.statSync(f).size / 1024)}KB`;
 console.log(`植被位图：back ${vegKb(path.join(OUT_MAP, "veg-back.png"))} · front ${vegKb(path.join(OUT_MAP, "veg-front.png"))}`);
-svg.push(`<g id="world">`);
-for (const it of bdItems) svg.push(it.v);
-svg.push(`</g>`);
+// 楼栋主体不再进交互 SVG：按批次栅格化成 PNG（缩放重光栅化的成本大头就是这 590 组楼+1770 条窗路径）
+bdItems.sort((a, c) => a.y - c.y || a.b - c.b);
+const worldFor = (batch) =>
+  `<g id="bd-shadow">${shadowItems.filter((it) => it.b === batch).map((it) => it.v).join("")}</g><g id="world">${bdItems.filter((it) => it.b === batch).map((it) => it.v).join("")}</g>`;
 
 // 地点算完后再补地标与文字标签，最后统一写出
 
@@ -1176,6 +1176,34 @@ for (const p of labels) {
 svg.push(`</g>`);
 svg.push(`</svg>`);
 fs.writeFileSync(path.join(OUT_MAP, "buildings.svg"), svg.join("\n"));
+
+// ───────────────────────── 楼栋按批次栅格化（rsvg-convert；缺失时回退：主体留在上面的 SVG） ─────────────────────────
+const { execFileSync } = await import("node:child_process");
+const RASTER = [0, 1, 2, 3];
+const svgHeader = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}"><defs><pattern id="tiles" width="6" height="3.4" patternUnits="userSpaceOnUse"><rect width="6" height="3.4" fill="none"/><rect y="3" width="6" height="0.6" fill="#4a3526" fill-opacity="0.16"/></pattern></defs>`;
+const rasterRoot = path.join(OUT_MAP, "raster-src");
+fs.mkdirSync(rasterRoot, { recursive: true });
+let rastered = 0;
+try {
+  for (const batch of RASTER) {
+    const src = `${svgHeader}${worldFor(batch)}</svg>`;
+    const srcPath = path.join(rasterRoot, `bd-b${batch}.svg`);
+    fs.writeFileSync(srcPath, src);
+    const outPath = path.join(OUT_MAP, `bd-b${batch}.png`);
+    execFileSync("rsvg-convert", ["-w", String(IW), "-h", String(IH), "-o", outPath, srcPath], { stdio: "pipe" });
+    rastered++;
+  }
+  fs.rmSync(rasterRoot, { recursive: true, force: true });
+} catch (err) {
+  console.log(`  rsvg-convert 不可用（${err.message.split("\n")[0]}），楼栋主体保留在 buildings.svg（缩放帧率会低）`);
+  for (const batch of RASTER) {
+    const f = path.join(OUT_MAP, `bd-b${batch}.png`);
+    if (fs.existsSync(f)) fs.rmSync(f);
+  }
+  svg.splice(svg.length - 1, 0, worldFor(0) + worldFor(1) + worldFor(2) + worldFor(3));
+  fs.writeFileSync(path.join(OUT_MAP, "buildings.svg"), svg.join("\n"));
+}
+if (rastered === 4) console.log(`楼栋位图：${RASTER.map((b) => vegKb(path.join(OUT_MAP, `bd-b${b}.png`))).join(" · ")}`);
 
 fs.writeFileSync(path.join(OUT_DATA, "places.json"), JSON.stringify({ places }, null, 1));
 fs.writeFileSync(
