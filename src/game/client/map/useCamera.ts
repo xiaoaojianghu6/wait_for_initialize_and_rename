@@ -171,6 +171,9 @@ export function useCamera(world: { w: number; h: number } | null, maxZoom = 6) {
   const onPointerDown = useCallback(
     (ev: React.PointerEvent<HTMLDivElement>) => {
       if (ev.button !== 0 && ev.pointerType === "mouse") return;
+      // 新手势开始：无论落点是什么都要清掉上一手的“拖动过”标记。
+      // 否则拖完地图再点楼栋/标签时，onLayerClick 会因为 movedRef 还是 true 而永久忽略点击。
+      movedRef.current = false;
       // 点到按钮 / 链接 / 楼身命中区时不要开始拖拽，否则这些元素的 click 会被指针捕获吃掉
       // （capture 会把 click 事件重定向到 map-viewport，target 不再是楼身）
       if ((ev.target as Element | null)?.closest?.("button, a, [role='button'], [data-pid], [data-footprint]")) return;
@@ -231,7 +234,10 @@ export function useCamera(world: { w: number; h: number } | null, maxZoom = 6) {
   const onPointerUp = useCallback((ev: React.PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(ev.pointerId);
     if (pointers.current.size < 2) pinch.current = null;
-    if (pointers.current.size === 0) setDragging(false);
+    if (pointers.current.size === 0) {
+      setDragging(false);
+      movedRef.current = false;
+    }
   }, []);
 
   const onDoubleClick = useCallback(

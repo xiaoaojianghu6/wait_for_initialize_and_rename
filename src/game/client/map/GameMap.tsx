@@ -7,7 +7,6 @@ import { useCamera } from "./useCamera";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-type RevealItem = { el: SVGElement; b: number; cx: number; cy: number; on: boolean };
 export type GameMapProps = {
   meta: MapMeta;
   places: Place[];
@@ -62,8 +61,8 @@ export default function GameMap({
   const [vegOk, setVegOk] = useState(0);
   const [svgText, setSvgText] = useState<string | null>(null);
   const [bdOk, setBdOk] = useState(false);
+  const [bdImgOk, setBdImgOk] = useState(0);
   const bdRef = useRef<HTMLDivElement | null>(null);
-  const itemsRef = useRef<RevealItem[]>([]);
   const camRef = useRef(cam);
   camRef.current = cam;
   const sizeRef = useRef(size);
@@ -83,27 +82,6 @@ export default function GameMap({
   }, []);
 
   /** 让一批楼栋从 (ox, oy) 向外依次长出来 */
-  const reveal = (batch: number, ox: number, oy: number, base: number, span: number, onlyVisible: boolean) => {
-    const c = camRef.current;
-    const { w, h } = sizeRef.current;
-    const list = itemsRef.current.filter((it) => {
-      if (it.b !== batch || it.on) return false;
-      if (!onlyVisible) return true;
-      const sx = it.cx * c.s + c.x;
-      const sy = it.cy * c.s + c.y;
-      return sx > -90 && sy > -90 && sx < w + 90 && sy < h + 90;
-    });
-    if (!list.length) return;
-    let maxD = 1;
-    for (const it of list) maxD = Math.max(maxD, Math.hypot(it.cx - ox, it.cy - oy));
-    for (const it of list) {
-      it.on = true;
-      const d = Math.hypot(it.cx - ox, it.cy - oy) / maxD;
-      it.el.style.setProperty("--d", `${Math.round(base + d * span)}ms`);
-      it.el.classList.add("in");
-    }
-  };
-
   // 开场：把楼栋 SVG 一次性注入，再让学院/教学楼先长、宿舍跟上，从南大门向外铺开。
   // 这里不能用 dangerouslySetInnerHTML：React 19 在每次更新时都会重写 innerHTML，
   // 会把我们手动加的 .in 动画类冲掉。所以这个 div 的子节点完全由我们管。
@@ -115,54 +93,25 @@ export default function GameMap({
     const root = doc.documentElement;
     if (root.nodeName.toLowerCase() !== "svg") return;
     layer.appendChild(document.importNode(root, true));
-    const els = Array.from(layer.querySelectorAll<SVGElement>(".bd, .bds"));
-    const items = els.map((el) => ({
-      el,
-      b: Number(el.dataset.b ?? 3),
-      cx: Number(el.dataset.cx ?? 0),
-      cy: Number(el.dataset.cy ?? 0),
-      on: false,
-    }));
-    itemsRef.current = items;
     setBdOk(true);
     return () => {
       layer.textContent = "";
-      itemsRef.current = [];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [svgText, ready]);
 
-  // 放大才长楼栋：先是树，拉近后学院/教学楼先冒出来，再宿舍，再食堂/运动，最后其余
+  // 放大才长楼栋：楼栋已按批次栅格化成 PNG，这里只切换 4 张批次图的出现/收回
+  const batchRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!ready || !itemsRef.current.length) return;
+    const box = batchRef.current;
+    if (!box || !ready) return;
     const rel = cam.s / fit;
     const maxB = rel >= 1.85 ? 3 : rel >= 1.55 ? 2 : rel >= 1.3 ? 1 : rel >= 1.12 ? 0 : -1;
-    // 缩回去要能收：高批次楼栋淡出，回到「只有树和地面」的状态
-    for (const it of itemsRef.current) {
-      if (it.b > maxB && it.on) {
-        it.on = false;
-        it.el.classList.remove("in");
-      }
+    for (const img of Array.from(box.querySelectorAll<HTMLImageElement>("img.bd-img"))) {
+      const b = Number(img.dataset.b ?? 0);
+      img.classList.toggle("in", b <= maxB);
     }
-    if (rel < 1.12) return;
-    const { wx, wy } = centerWorld();
-    if (rel >= 1.85) {
-      reveal(0, wx, wy, 0, 800, true);
-      reveal(1, wx, wy, 80, 800, true);
-      reveal(2, wx, wy, 160, 800, true);
-      reveal(3, wx, wy, 240, 900, true);
-    } else if (rel >= 1.55) {
-      reveal(0, wx, wy, 0, 800, true);
-      reveal(1, wx, wy, 100, 800, true);
-      reveal(2, wx, wy, 200, 800, true);
-    } else if (rel >= 1.3) {
-      reveal(0, wx, wy, 0, 800, true);
-      reveal(1, wx, wy, 120, 800, true);
-    } else {
-      reveal(0, wx, wy, 0, 900, true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cam, fit, ready]);
+  }, [cam, fit, ready, bdOk]);
 
   // 文字标签：按缩放等级出现，直接显示名字（不靠悬停）；重点地名全程可见
   const zoomLevel = cam.s / fit >= 1.85 ? 3 : cam.s / fit >= 1.45 ? 2 : cam.s / fit >= 1.12 ? 1 : 0;
@@ -228,7 +177,7 @@ export default function GameMap({
     return out;
   }, [places, cam, size.w, size.h, questSet, freshSet, selectedId]);
 
-  const loading = !terrainOk || vegOk < 2 || !bdOk || !ready;
+  const loading = !terrainOk || vegOk < 2 || !bdOk || bdImgOk < 4 || !ready;
 
   const pick = (p: Place) => {
     if (movedRef.current) return;
@@ -286,6 +235,22 @@ export default function GameMap({
           onLoad={() => setVegOk((n) => n + 1)}
           style={{ width: world.w, height: world.h }}
         />
+        <div className="bd-batches" ref={batchRef} aria-hidden="true">
+          {[0, 1, 2, 3].map((b) => (
+            <img
+              key={b}
+              className="bd-img"
+              data-b={b}
+              src={`/game/assets/map/bd-b${b}.png`}
+              width={world.w}
+              height={world.h}
+              alt=""
+              draggable={false}
+              onLoad={() => setBdImgOk((n) => n + 1)}
+              style={{ width: world.w, height: world.h }}
+            />
+          ))}
+        </div>
         <div className="bd-layer" ref={bdRef} onClick={onLayerClick} />
         <img
           className="veg-layer veg-front"

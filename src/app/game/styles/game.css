@@ -25,10 +25,44 @@ body:has(.game-root) {
   background-image: url("/game/assets/unexplored.svg");
 }
 .map-world {
-  will-change: auto;
+  /* 拖动/缩放全程只有一个 transform 属性在变：明确提示合成器提升为独立层，避免每帧重排大 SVG */
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
-/* 楼栋层：按批次从地面长出来 */
+/* 楼栋层：主体按批次栅格化成 PNG（缩放不再触发 590 组 SVG 重光栅化），
+   交互 SVG（命中区/标签/地标）叠在上面。批次图从地面长出来、缩回去淡出。 */
+.bd-batches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bd-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease-out;
+  will-change: opacity;
+}
+.bd-img.in {
+  opacity: 1;
+  animation: bd-img-pop 0.7s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+@keyframes bd-img-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(9px) scale(0.985);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
 .bd-layer {
   position: absolute;
   inset: 0;
