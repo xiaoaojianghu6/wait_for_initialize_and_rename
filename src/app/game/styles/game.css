@@ -922,3 +922,12 @@ h1, h2, h3 { font-weight: 700; }
 @media (max-width: 700px) {
   .story-card .story-photo{height:108px}
 }
+
+/* 手账两栏各自成列，块在栏内纵向排列，高度不齐也留白最少 */
+.journal-pages{align-items:start}
+.journal-col{display:grid;gap:16px;align-content:start;min-width:0}
+@media (max-width:700px){
+  .journal-pages{display:flex;flex-direction:column}
+  .journal-col{order:2}
+  .journal-pages>.journal-side{order:1}
+}

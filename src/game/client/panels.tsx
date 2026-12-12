@@ -475,6 +475,7 @@ export function Journal({
           </div>
 
           <div className="journal-pages">
+            <div className="journal-col">
             <div className="journal-block">
               <h2>
                 成就图鉴 <small>占领地点解锁</small>
@@ -539,6 +540,12 @@ export function Journal({
                   </div>
                 </div>
               ) : null}
+            </div>
+
+              <div className="journal-block">
+                <h2>小队与同行</h2>
+                <PeoplePanel squads={squads} people={people} squadId={squadId} busy={busy} activity={activity} onJoin={onJoin} onCreate={onCreate} onGo={onGo} />
+              </div>
             </div>
 
             <div className="journal-side">
@@ -633,11 +640,6 @@ export function Journal({
                     去照相亭拍一张
                   </button>
                 </div>
-              </div>
-
-              <div className="journal-block">
-                <h2>小队与同行</h2>
-                <PeoplePanel squads={squads} people={people} squadId={squadId} busy={busy} activity={activity} onJoin={onJoin} onCreate={onCreate} onGo={onGo} />
               </div>
             </div>
           </div>
