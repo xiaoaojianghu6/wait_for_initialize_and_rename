@@ -67,6 +67,9 @@ export default function GameMap({
   const [svgText, setSvgText] = useState<string | null>(null);
   const [bdOk, setBdOk] = useState(false);
   const [bdImgOk, setBdImgOk] = useState(0);
+  // b2/b3（食堂运动、其余）只在第一次放大到对应层级时才开始下载：
+  // 手机首屏少拉 ~1MB，批次弹出时图已在缓存里，不卡顿
+  const [lazyB, setLazyB] = useState<number[]>([]);
   const bdRef = useRef<HTMLDivElement | null>(null);
   const camRef = useRef(cam);
   camRef.current = cam;
@@ -116,6 +119,10 @@ export default function GameMap({
       const b = Number(img.dataset.b ?? 0);
       img.classList.toggle("in", b <= maxB);
     }
+    setLazyB((prev) => {
+      const need = [2, 3].filter((b) => b <= maxB && !prev.includes(b));
+      return need.length ? [...prev, ...need] : prev;
+    });
   }, [cam, fit, ready, bdOk]);
 
   // 文字标签：按缩放等级出现，直接显示名字（不靠悬停）；重点地名全程可见
@@ -185,7 +192,7 @@ export default function GameMap({
     return out;
   }, [places, cam, size.w, size.h, questSet, freshSet, selectedId]);
 
-  const loading = !terrainOk || vegOk < 2 || !bdOk || bdImgOk < 4 || !ready;
+  const loading = !terrainOk || vegOk < 2 || !bdOk || bdImgOk < 2 || !ready;
 
   const pick = (p: Place) => {
     if (movedRef.current) return;
@@ -252,7 +259,7 @@ export default function GameMap({
           style={{ width: world.w, height: world.h }}
         />
         <div className="bd-batches" ref={batchRef} aria-hidden="true">
-          {[0, 1, 2, 3].map((b) => (
+          {[0, 1, ...lazyB].sort((a, b) => a - b).map((b) => (
             <img
               key={b}
               className="bd-img"
@@ -307,8 +314,10 @@ export default function GameMap({
             />
           ))}
           {zoomLevel >= 1 &&
+            size.w > 720 &&
             (() => {
-              // 她的低倍节奏：气泡只在放大后出现，且一次只挑离屏幕中心最近的几张，避免满屏叠卡
+              // 她的低倍节奏：气泡只在放大后出现，且一次只挑离屏幕中心最近的几张，避免满屏叠卡。
+              // 手机上一律不出：屏幕小、气泡占半屏，用户明确要求去掉（2026-12-12）
               const cx = size.w / 2;
               const cy = size.h / 2;
               const ranked = places
