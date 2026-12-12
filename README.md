@@ -6,10 +6,10 @@
 游戏入口：`/game`（开发时 `http://localhost:3100/game`）。
 旧版校园地图工具仍然保留在 `/`，说明见文末「旧版工具」。
 
-![全图](docs/screenshots/v7-1-world.webp)
-![街区细节](docs/screenshots/v7-2-detail.webp)
-![地点卡](docs/screenshots/v7-zuiwan-card.webp)
-![手机](docs/screenshots/v3-4-mobile.webp)
+![全图](docs/screenshots/final-world.webp)
+![地点卡](docs/screenshots/final-place-card.webp)
+![手账](docs/screenshots/final-journal.webp)
+![手机](docs/screenshots/final-mobile.webp)
 
 ## 这是什么
 
@@ -38,7 +38,10 @@ HUSToday 解决了「查」的问题（课表、场馆、通知），但没有�
 | 委托 | 今日委托一条三站路线，接取后按顺序盖印，集齐领纪念章 |
 | 足迹 | 纪念章墙、到访 / 故事 / 占领 / 称号四项统计、像素头像三参数（样子 / 肤色 / 手里） |
 | 小队 | 冰岩小队、定向越野小队，可加入退出；「可能同路的人」带头像与共同地点 |
-| 天气 | 顶栏显示校园的实时天气（open-meteo，不存数据）；拿不到就隐藏 |
+| 天气 | 顶栏显示校园的实时天气与对应图标（open-meteo，不存数据）；拿不到就隐藏 |
+| 天气章 | 下雨到访盖「听雨章」、下雪「踏雪章」、起雾「雾行章」、打雷「雷雨章」，同一天同一天气只盖一次 |
+| 小队越野 | 每个小队每天同一条三点路线，能看到队友今天到过哪几站，点「带我去」直接导航 |
+| 开发者模式 | 顶栏「开发」开关：给未命名楼命名、改地名、删错地点；宿舍/小区只出群组名 |
 | 冰岩 | 顶部三张卡：今天几节课、几场球、几条新鲜事；地点卡会显示「今天在这里上课」和「几点有球局」 |
 | 搜索 | 左下角搜楼名或地标，点结果直接飞过去 |
 
@@ -58,7 +61,7 @@ pnpm preview                # 演示模式：先 build 再以生产模式跑在 
 想要随机换一张底图（改了 `campus/` 数据之后）：
 
 ```bash
-pnpm game:map        # 重新生成 terrain.png / buildings.svg / places.json / props.json
+pnpm game:map        # 重新生成 terrain.png / bd-b*.png / buildings.svg / places.json
 ```
 
 ### 冰岩 key（可选）
@@ -84,18 +87,21 @@ key 与冰岩账号一一对应：一个人一个 key，演示时想切换身份
 ## 地图是怎么来的
 
 ```
-campus/buildings.json  733 栋楼（真实轮廓）  ┐
-campus/graph.json      3045 段路（真实路网）  ├→ scripts/game/build-map.mjs → public/game/assets/map/terrain.png
-campus/osm.xml.gz      湖 / 林地 / 公园 / 球场 ┘                              public/game/assets/map/buildings.svg
-campus/places.json     224 个地点（含地标）                                   public/game/data/places.json
-                                                                            public/game/data/props.json
+campus/buildings.json  733 栋楼（真实轮廓）   ┐
+campus/graph.json      3045 段路（真实路网）   ├→ scripts/game/build-map.mjs → public/game/assets/map/terrain.png
+campus/osm.xml.gz      湖 / 林地 / 公园 / 球场  ┘                              public/game/assets/map/bd-b0..3.png
+campus/places.json     原始地点 + 地标/手工锚点                                    public/game/assets/map/veg-back/front.png
+                                                                               public/game/assets/map/buildings.svg
+                                                                               public/game/data/places.json
+                                                                               public/game/data/map-meta.json
 ```
 
 - 投影：等距圆柱，1 像素 = 2.5 米，画布外扩 760 米留给边界外的未探索区。
-- 地形（`terrain.png`）：草地、公园、林地、山体明暗、球场、水体、两万三千多棵树、分级道路、边界外云雾，全部用真实多边形和线程序化绘制——**AI 不画地形**。
-- 楼栋（`buildings.svg`）：按真实轮廓挤出 2.5D 墙体，三面受光、屋檐、瓦纹、窗格、阳台、门、屋顶水箱；带 `data-b` 批次（0 学院与教学楼 / 1 宿舍 / 2 食堂运动公共 / 3 其余）供前端分批弹出。
+- 地形（`terrain.png`）：草地、公园、林地、山体明暗、球场、水体、一千多棵树（梧桐为主、含秋色梧桐，另有香樟、银杏、松、杉与灌木花草草丛）、分级道路、边界外云雾，全部用真实多边形和线程序化绘制——**AI 不画地形**。
+- 楼栋（`bd-b0..3.png` + `buildings.svg`）：按真实轮廓挤出 2.5D 墙体，三面受光、屋檐、瓦纹、窗格、阳台、门、屋顶水箱；四个批次（0 学院与教学楼 / 1 宿舍 / 2 食堂运动公共 / 3 其余）按放大层级分批长出、缩回时收回，批次图按需加载，矢量层只留标签、地标与点击热区，保证缩放 60fps。
+- 植被（`veg-back/front.png`）：树、灌木、花草按 y 排序拆成楼前楼后两层位图，能被楼挡住，也能挡住楼。
 - 地标：同一套矢量画法的小件（`markSvg`），跟着楼栋图层一起出现。
-- 细节精灵：种子树按固定步长抽样出 500 多个落点，用图像模型生成透明底的长椅、自行车、路灯、四种树，再按落点摆回地图。
+- 地点卡插画与地标精灵：pics 分支的四栋楼（东九、图书馆、校史馆、光谷体育馆）等透明底像素插画，照相亭、印章、头像体系沿用队友原型的素材。
 - `public/game/data/map-meta.json` 里带 `origin / kx / ky`，前端用同一套投影把经纬度换成画布坐标。
 
 AI 只做两件事：地标参考图的风格探索，以及上面那批透明精灵。地形和楼栋必须对得上真实数据，不能靠画。
@@ -133,6 +139,11 @@ scripts/
 | POST | `/api/game/quests/[id]/answer` | 猜谜类委托回答 |
 | POST | `/api/game/quests/[id]/claim` | 领纪念章 |
 | GET | `/api/game/places/[id]` | 单个地点详情 |
+| POST | `/api/game/places` | 开发者模式：给未命名楼命名 |
+| PATCH | `/api/game/places/[id]` | 开发者模式：改名 / 改简介 |
+| DELETE | `/api/game/places/[id]` | 开发者模式：删除地点（委托占用的地点拒绝） |
+| POST | `/api/game/squads` | 自建小队 |
+| GET | `/api/game/weather` | 校园实时天气（open-meteo，30 分钟缓存） |
 | GET | `/api/game/route?from=&to=` | 真实步行路线（复用 `src/map/graph/route.ts`） |
 | GET | `/api/game/bingyan` | 冰岩账号、课表、球局、热点（带降级原因） |
 
@@ -158,12 +169,11 @@ pnpm demo    # 起开发服务器（默认 3000）
 - 本地搭建与常见问题：[`docs/SETUP.md`](docs/SETUP.md)
 - 开发与协同规则：[`AGENTS.md`](AGENTS.md)、[`law/INFOSEMON.md`](law/INFOSEMON.md)
 
-## 素材来源
-
-- 种子故事的真实校园照片来自 Wikimedia Commons（CC BY-SA），清单见 `public/game/assets/stories/CREDITS.md`。
-
-## 数据来源
+## 素材与数据来源
 
 - 建筑与路网：校园 OSM 离线快照（`campus/osm.xml.gz`）与校内整理数据（`campus/*.json`、`*yaml`）。
 - 地点与活动：人工整理 + 冰岩开放平台。
-- 像素美术、印章、头像：队友原型 `feat/hust-pixel-campus-prototype` 的分支资产；细节精灵由图像模型生成后人工筛。
+- 像素美术、印章、头像、照相亭：`feat/hust-pixel-campus-prototype` 分支资产。
+- 地点卡插画与楼栋参考：`pics` 分支生成的图像资产。
+- 另一条并行探索线 `mapnew`（MapLibre 底图上的像素皮肤）与本项目独立演进，两边的经验都沉淀在各自分支里。
+- 种子故事的真实校园照片来自 Wikimedia Commons（CC BY-SA），清单见 `public/game/assets/stories/CREDITS.md`。
