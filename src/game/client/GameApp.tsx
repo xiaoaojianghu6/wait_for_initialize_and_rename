@@ -598,18 +598,10 @@ export default function GameApp() {
         </div>
       </header>
 
-      <div className="intel-strip" aria-label="校园情报">
-        <button type="button" className="intel-chip" onClick={() => setPanel("intel")}>
-          <b>{intel?.lessons.length ?? 0}</b> 节课
-        </button>
-        <button type="button" className="intel-chip" onClick={() => setPanel("intel")}>
-          <b>{intel?.matches.length ?? 0}</b> 场球
-        </button>
-        <button type="button" className="intel-chip" onClick={() => setPanel("intel")}>
-          <b>{intel?.posts.length ?? 0}</b> 条新鲜事
-        </button>
-      </div>
-
+      <button type="button" className="discover-chip pixel-panel" onClick={() => setPanel("intel")} aria-label="校园情报">
+        <span>✦</span>
+        {intel ? `${intel.lessons.length} 节课 · ${intel.matches.length} 场球 · ${intel.posts.length} 条新鲜事` : "校园情报"}
+      </button>
       <GameMap
         meta={boot.meta}
         places={places}

@@ -234,15 +234,13 @@ body:has(.game-root) {
   .gq-stats { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* ---------- 校园情报：顶部小条 ---------- */
-.intel-strip {
-  position: absolute;
-  top: 114px;
-  left: 24px;
+/* ---------- 校园情报：她的 discover-chip 形态（搜索框上方） ---------- */
+.app-shell .discover-chip {
+  bottom: 180px; /* 我们的搜索 dock 在 bottom:118，chip 要在它上方 */
+  left: 25px;
   z-index: 19;
-  display: flex;
-  gap: 8px;
 }
+.intel-strip { display: none; }
 .intel-chip {
   border: 2px solid var(--brown);
   border-radius: 8px;
@@ -407,10 +405,6 @@ body:has(.game-root) {
     top: 104px;
     left: 12px;
     gap: 6px;
-  }
-  .intel-chip {
-    font-size: 11px;
-    padding: 4px 7px;
   }
   .avatar-editor {
     grid-template-columns: 1fr;
@@ -882,14 +876,6 @@ svg[data-zoom="1"] .vg-mini { display: none; }
     right: auto;
     flex-wrap: wrap;
     gap: 6px;
-  }
-  .intel-chip {
-    font-size: 11px;
-    padding: 4px 8px;
-  }
-  .quest-card {
-    top: 136px;
-    width: 196px;
   }
 }
 
