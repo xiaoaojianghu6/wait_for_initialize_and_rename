@@ -15,7 +15,15 @@ import { renderVegetation } from "./lib/veg-raster.mjs";
 import { Raster, Mask, hex, mix, hash2, valueNoise } from "./lib/raster.mjs";
 
 // 无名邻楼的挂名（恩明楼旁的启明楼，2026-12-12 用户指认）
-const NAME_OVERRIDES = { "way/1528757551": "启明楼" };
+// 用户在开发者模式里改过的名字：固化到这里，重建地图时不丢（来源=2026-12-12 晚上的手工改名）
+const NAME_OVERRIDES = {
+  "way/1528757551": "启明楼",
+  "way/103495766": "西边体育馆",
+  "way/1231916819": "柏景阁",
+  "way/1487063537": "新博公寓",
+  "way/1487063536": "新博公寓2",
+  "relation/14697753": "光谷体育中心",
+};
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -817,11 +825,9 @@ for (const L of LANDMARKS) {
   const bld = bd.find((b) => b.name === L.name);
   // 喻家山/山体类地标：永远锚在 OSM 山峰节点，绝不落到同名建筑质心上（用户截图抓到过 label 长在宿舍楼上）
   if (L.key === "yujia-hill") {
-    const peak = peaks.find((n) => /喻家山/.test(n.name));
-    if (peak) {
-      // 山体类地标永不回退到 places 行或建筑质心（曾出现 label 长在宿舍楼上的截图）
-      hit = { lng: peak.lng, lat: peak.lat, source: "osm-peak" };
-    }
+    // 用户确认：喻家山在"上面山那里"——山林山脊上，不是 OSM peak 节点（那个落在喻园宿舍区），也不是宿舍旁的草地。
+    // 固定锚在山体林地中心 (terrain 像素 1150,330 → 114.41686,30.52176)，永不回退到建筑质心。
+    hit = { lng: 114.41686, lat: 30.521759, source: "manual-hill" };
   } else if (row) {
     hit = { lng: row.lng, lat: row.lat, source: "places" };
   }
@@ -1188,10 +1194,17 @@ const labels = places
   .slice()
   .sort((a, b) => a.tier - b.tier || a.name.length - b.name.length);
 
-// 群组名只写一次：宿舍/教职工区这类成片楼（高层小区N栋、喻园1#、喻园1/2单元、紫菘公寓10栋…）
-// 按去掉编号后的前缀聚簇，≥3 栋就在簇心写一个群组名，成员楼不再单独出字（用户明确要求）
-const unitRe = /[0-9一二三四五六七八九十百]+/g;
-const baseOf = (name) => name.replace(unitRe, "").replace(/[/#]/g, "").replace(/(栋|号楼|单元|座|楼|号)$/g, "").replace(/[·・.。\s]+$/g, "");
+// 群组名只写一次：宿舍/教职工区这类成片楼（东二区·N、高层小区N栋、喻园1#、紫菘公寓10栋…）
+// 按「去掉尾部编号」的前缀聚簇，≥3 栋就在簇心写一个群组名，成员楼不再单独出字（用户明确要求）。
+// 注意：只能去掉【结尾】的编号——东二区·34 的群组名是 东二区，不能把名字中间的「二」也当编号吃掉变成 东区。
+const baseOf = (name) =>
+  name
+    .replace(/[·・.。\s]+$/g, "")
+    .replace(/(栋|号楼|单元|座|楼|号|幢)$/g, "")
+    .replace(/[/#]/g, "")
+    .replace(/[·・.。\s]+$/g, "")
+    .replace(/[0-9一二三四五六七八九十百]+$/g, "")
+    .replace(/[·・.。\s]+$/g, "");
 const placeByName = new Map(places.map((p) => [p.name, p]));
 const labelBase = new Map(); // place.id -> 群组名（仅当群组真正聚簇时才写入）
 const clusterByBase = new Map();
@@ -1205,14 +1218,17 @@ for (const p of labels) {
 }
 const clusterLabels = [];
 for (const [base, arr] of clusterByBase) {
-  if (arr.length < 3 || placeByName.has(base)) continue;
+  if (arr.length < 3) continue;
   for (const p of arr) labelBase.set(p.id, base);
-  clusterLabels.push({
-    name: base,
-    x: arr.reduce((s, p) => s + p.x, 0) / arr.length,
-    y: arr.reduce((s, p) => s + p.y, 0) / arr.length,
-    lvl: 2,
-  });
+  // 已有地点就叫这个名字（比如东二区·N 里有一栋就叫 东二区）：它的标签就是群组名，不再重复写一个
+  if (!placeByName.has(base)) {
+    clusterLabels.push({
+      name: base,
+      x: arr.reduce((s, p) => s + p.x, 0) / arr.length,
+      y: arr.reduce((s, p) => s + p.y, 0) / arr.length,
+      lvl: 2,
+    });
+  }
 }
 if (clusterLabels.length) console.log(`  群组标签：${clusterLabels.map((c) => c.name).join("、")}（成员楼不再单独出字）`);
 for (const p of labels) {

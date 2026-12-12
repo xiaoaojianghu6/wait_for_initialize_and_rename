@@ -210,7 +210,7 @@
 <polygon data-footprint="b-way-103495746" points="621.9,495.8 621.5,499.1 635.9,500.5 636.3,497.3"/>
 <polygon class="hit-un" data-bid="way/1023153476" points="745.2,495.4 745.5,492.8 750.5,493.3 750.2,495.9 756.9,496.6 756.5,500.9 742.2,499.5 742.6,495.2"/>
 <polygon data-footprint="b-way-103495763" points="575.4,468.3 572.9,494.7 587,496 586.5,500.7 589.5,501 589.9,497.4 591.6,497.3 593.1,496.6 594.2,495.6 594.8,494 597.7,494.2 598,491.4 592.8,490.9 593,488 596,488.3 596.7,481 598,475.9 598.8,470.6"/>
-<polygon class="hit-un" data-bid="way/1487063537" points="557.7,477.8 545.7,479.7 546.6,485 551.7,484.2 552.9,491.5 543.3,493.1 528.2,482.1 515.1,484.6 516.4,490.5 525.8,488.9 542.2,501.3 561,498.3"/>
+<polygon data-footprint="b-way-1487063537" points="557.7,477.8 545.7,479.7 546.6,485 551.7,484.2 552.9,491.5 543.3,493.1 528.2,482.1 515.1,484.6 516.4,490.5 525.8,488.9 542.2,501.3 561,498.3"/>
 <polygon data-footprint="b-way-104126948" points="1166,498.8 1205.9,501.5 1206.1,495.9 1166.2,493.1"/>
 <polygon data-footprint="b-way-110398543" points="1589.9,500 1621.1,501.8 1621.5,494.6 1612.7,494.1 1612.8,492.5 1590.4,491.2"/>
 <polygon class="hit-un" data-bid="way/1023153448" points="681.7,500.5 682,496.9 695.7,498.2 695.3,501.9"/>
@@ -220,7 +220,7 @@
 <polygon class="hit-un" data-bid="way/1023153424" points="632.1,507 632.4,504.2 635.4,504.6 635.1,507.3"/>
 <polygon class="hit-un" data-bid="way/1023153480" points="739.6,506.4 740,502.7 756.9,504.3 756.5,508"/>
 <polygon class="hit-un" data-bid="way/110398520" points="1541.3,506.3 1561.6,508.4 1562.4,500.9 1542.1,498.7"/>
-<polygon class="hit-un" data-bid="way/1487063536" points="475.7,510.3 489.6,508.1 488.7,502.9 481.7,504 480.5,496.6 490.1,495.1 505.1,506 514.9,504.3 513.8,498.2 507.6,499.3 491.2,486.8 472.4,489.8"/>
+<polygon data-footprint="b-way-1487063536" points="475.7,510.3 489.6,508.1 488.7,502.9 481.7,504 480.5,496.6 490.1,495.1 505.1,506 514.9,504.3 513.8,498.2 507.6,499.3 491.2,486.8 472.4,489.8"/>
 <polygon class="hit-un" data-bid="way/1023153442" points="646.3,507.3 646.7,503.6 679,506.8 678.7,510.4"/>
 <polygon data-footprint="b-way-104126955" points="1337.3,502.5 1336.6,507.1 1359.4,510.6 1360.1,505.9"/>
 <polygon class="hit-un" data-bid="way/1023153379" points="967,508.3 967.4,504.5 991.1,507 990.8,510.8"/>
@@ -593,7 +593,7 @@
 <polygon class="hit-un" data-bid="way/104351110" points="1507.6,857.3 1521.4,859.3 1522.7,856.3 1522.8,853.1 1508.2,851.4"/>
 <polygon class="hit-un" data-bid="way/104350689" points="1478,858.2 1477.6,862 1499,864 1499.4,860.2"/>
 <polygon data-footprint="b-way-104350701" points="1453.1,861.3 1451.1,861 1450.9,862.1 1446.3,861.6 1447,855.9 1470,858.5 1469.5,863.1 1468.6,871.3 1452.2,869.5"/>
-<polygon class="hit-un" data-bid="relation/14697753" points="958,831.4 960.2,835.1 963.4,840.7 966.1,845.4 968.3,849.2 960.7,853.6 967.5,853.9 974.7,854.2 974.3,860.3 974,863 978.4,863.4 977.8,870.2 987.1,870.9 995.6,871.5 996.2,863.8 1000.8,864.2 1001.9,858.2 1002,857.1 1010.9,857.9 1012.2,844.7 1019.3,845.4 1021.6,820.5 1005.4,818.7 1006.3,809.5 999.2,808.9 999.5,805.9 987,804.7 986.7,807.5 980,806.9 979,815.5 966.7,814.4 965.5,827.1"/>
+<polygon data-footprint="b-relation-14697753" points="958,831.4 960.2,835.1 963.4,840.7 966.1,845.4 968.3,849.2 960.7,853.6 967.5,853.9 974.7,854.2 974.3,860.3 974,863 978.4,863.4 977.8,870.2 987.1,870.9 995.6,871.5 996.2,863.8 1000.8,864.2 1001.9,858.2 1002,857.1 1010.9,857.9 1012.2,844.7 1019.3,845.4 1021.6,820.5 1005.4,818.7 1006.3,809.5 999.2,808.9 999.5,805.9 987,804.7 986.7,807.5 980,806.9 979,815.5 966.7,814.4 965.5,827.1"/>
 <polygon class="hit-un" data-bid="way/104350957" points="1504.8,870.5 1504.3,874.2 1520.5,876.3 1520.9,872.4"/>
 <polygon class="hit-un" data-bid="way/104350702" points="1476.8,871.7 1476.4,875.6 1497.1,877.8 1497.5,873.9"/>
 <polygon data-footprint="b-way-104350958" points="1528.3,862.8 1527.9,866.7 1535.7,867.5 1535.4,871.5 1532.4,871.1 1531.8,879.1 1543.4,880.4 1545.6,855.5 1543.2,855.5 1542.4,864.3"/>
@@ -629,7 +629,7 @@
 <ellipse data-footprint="museum" cx="802.4" cy="681.1" rx="24" ry="12"/>
 <ellipse data-footprint="yifu" cx="756.4" cy="580.9" rx="24" ry="12"/>
 <ellipse data-footprint="yujia-lake" cx="1571.6" cy="145.4" rx="62" ry="26"/>
-<ellipse data-footprint="yujia-hill" cx="1315.9" cy="520.7" rx="44" ry="22"/>
+<ellipse data-footprint="yujia-hill" cx="1150" cy="330" rx="44" ry="22"/>
 <ellipse data-footprint="field" cx="1021.9" cy="784.6" rx="46" ry="28"/>
 <ellipse data-footprint="library" cx="730.9" cy="644.5" rx="24" ry="12"/>
 <ellipse data-footprint="zuiwan" cx="960.8" cy="739.3" rx="24" ry="12"/>
@@ -695,7 +695,7 @@
 <text class="lbl" data-pid="b-way-1487082917" data-lvl="1" data-cx="674.7" data-cy="783.3" x="674.7" y="783.3" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">信访办</text>
 <text class="lbl" data-pid="b-way-1023153483" data-lvl="1" data-cx="724.5" data-cy="491.5" x="724.5" y="491.5" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">一号楼</text>
 <text class="lbl feat" data-pid="yujia-lake" data-lvl="1" data-cx="1571.6" data-cy="148" x="1571.6" y="148" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">喻家湖</text>
-<text class="lbl feat" data-pid="yujia-hill" data-lvl="1" data-cx="1315.9" data-cy="523.3" x="1315.9" y="523.3" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">喻家山</text>
+<text class="lbl feat" data-pid="yujia-hill" data-lvl="1" data-cx="1150" data-cy="332.6" x="1150" y="332.6" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">喻家山</text>
 <text class="lbl" data-pid="zuiwan" data-lvl="1" data-cx="960.8" data-cy="715.3" x="960.8" y="715.3" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">醉晚亭</text>
 <text class="lbl" data-pid="b-way-104778735" data-lvl="1" data-cx="1126.5" data-cy="637.7" x="1126.5" y="637.7" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">材料学院</text>
 <text class="lbl" data-pid="b-way-98867867" data-lvl="1" data-cx="1282.4" data-cy="707" x="1282.4" y="707" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">东十七楼</text>
@@ -779,15 +779,17 @@
 <text class="lbl" data-pid="b-way-1009117949" data-lvl="3" data-cx="1078.1" data-cy="609.2" x="1078.1" y="609.2" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">4栋</text>
 <text class="lbl" data-pid="b-way-110403138" data-lvl="3" data-cx="318.4" data-cy="703.4" x="318.4" y="703.4" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">A栋</text>
 <text class="lbl" data-pid="b-way-110403136" data-lvl="3" data-cx="318.3" data-cy="726.8" x="318.3" y="726.8" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">B栋</text>
+<text class="lbl" data-pid="b-way-1231916819" data-lvl="3" data-cx="1175.2" data-cy="547.9" x="1175.2" y="547.9" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">柏景阁</text>
+<text class="lbl" data-pid="b-way-1023153559" data-lvl="3" data-cx="988.6" data-cy="387.1" x="988.6" y="387.1" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">东二区</text>
 <text class="lbl" data-pid="b-way-1023153375" data-lvl="3" data-cx="930" data-cy="565.7" x="930" y="565.7" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">东华园</text>
 <text class="lbl" data-pid="b-way-1487063534" data-lvl="3" data-cx="1407.7" data-cy="387.8" x="1407.7" y="387.8" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">附中食堂</text>
 <text class="lbl" data-pid="b-way-98869684" data-lvl="3" data-cx="838.5" data-cy="506.8" x="838.5" y="506.8" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">华科附小</text>
+<text class="lbl" data-pid="b-way-1487063537" data-lvl="3" data-cx="539.2" data-cy="492.8" x="539.2" y="492.8" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">新博公寓</text>
+<text class="lbl" data-pid="b-way-1487063536" data-lvl="3" data-cx="488.7" data-cy="505.6" x="488.7" y="505.6" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">新博公寓2</text>
 <text class="lbl" data-pid="b-way-1023544714" data-lvl="3" data-cx="1290.6" data-cy="668.8" x="1290.6" y="668.8" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">综合动力站</text>
-<text class="lbl" data-pid="b-way-1231916819" data-lvl="3" data-cx="1175.2" data-cy="547.9" x="1175.2" y="547.9" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">C725栋</text>
 <text class="lbl" data-pid="b-way-1231916837" data-lvl="3" data-cx="1233.5" data-cy="548.8" x="1233.5" y="548.8" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">C736栋</text>
 <text class="lbl" data-pid="b-way-1023153334" data-lvl="3" data-cx="809.2" data-cy="380.3" x="809.2" y="380.3" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">精密重力测量二期</text>
 <text class="lbl" data-pid="b-way-1023929904" data-lvl="3" data-cx="1389" data-cy="441.4" x="1389" y="441.4" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">华中科技大学附属中学</text>
-<text class="lbl lbl-cluster" data-lvl="2" data-cx="1037.4" data-cy="426.3" x="1037.4" y="426.3" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">东区</text>
 <text class="lbl lbl-cluster" data-lvl="2" data-cx="1226.1" data-cy="447.9" x="1226.1" y="447.9" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">喻园</text>
 <text class="lbl lbl-cluster" data-lvl="2" data-cx="600.6" data-cy="387.3" x="600.6" y="387.3" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">高层小区</text>
 </g>
