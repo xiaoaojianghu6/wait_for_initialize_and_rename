@@ -931,3 +931,12 @@ h1, h2, h3 { font-weight: 700; }
   .journal-col{order:2}
   .journal-pages>.journal-side{order:1}
 }
+
+/* 导航横幅出现时收起委托卡（沿用她移动端的 route-active 规则，桌面同样生效） */
+.route-active #quest-card,
+.route-active .quest-card,
+.sheet-open #quest-card,
+.sheet-open .quest-card {
+  opacity: 0;
+  pointer-events: none;
+}
