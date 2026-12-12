@@ -1,13 +1,13 @@
 .quest-dialog.modal-card {width:646px;max-width:100%;border:4px solid #503e30;border-radius:3px;background:#875c3d;color:#44372b;box-shadow:0 0 0 2px #c89a68,0 6px 0 2px #4b392c,0 15px 40px #28372680}
-.quest-dialog .modal-header {background:#3d5a49;color:#fff2ce;border-bottom:3px solid #423e2f;box-shadow:inset 0 2px #7f997a;padding:10px 16px}
+.quest-dialog .modal-header {background:var(--campus-leaf);color:#fff2ce;border-bottom:3px solid #423e2f;box-shadow:inset 0 2px #949c68;padding:10px 16px}
 .quest-dialog .modal-header h1 {color:inherit;font-size:19px;letter-spacing:2px}
-.quest-dialog .modal-header button {color:#fff5d5;background:#476853;border:2px solid #293e32;border-radius:2px}
+.quest-dialog .modal-header button {color:#fff5d5;background:#65714b;border:2px solid #293e32;border-radius:2px}
 .quest-dialog .quest-ledger {padding:12px 15px 17px;background:repeating-linear-gradient(0deg,#8a603e 0 18px,#7e5336 18px 19px,#8f6643 19px 34px,#67452e 34px 36px);scrollbar-color:#a48052 #e8cca1}
 .quest-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 4px}
 .quest-tabs button {display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:46px;margin:0 0 3px;border:2px solid #5e4934;border-radius:4px 4px 0 0;box-shadow:inset 0 2px #ead19e;background:#d9bf8a;color:#4e442f;font-size:13px;font-weight:700}
-.quest-tabs svg {width:26px;height:26px}.quest-tabs button[aria-pressed="true"] {color:#fff7df;background:#436650;border-color:#304d3b;box-shadow:inset 0 3px #8eab7f}
-.quest-sheet {--seal:#527559;position:relative;background:#fcf0d2;background-image:repeating-linear-gradient(0deg,transparent 0 26px,#b6976d19 26px 27px);padding:19px 24px 16px;border:2px solid #6e5239;box-shadow:2px 3px #553f2d,inset 0 0 0 3px #efd6a7}
-.quest-sheet[data-quest="riddle"] {--seal:#417985}.quest-sheet[data-quest="observer"] {--seal:#78674a}
+.quest-tabs svg {width:26px;height:26px}.quest-tabs button[aria-pressed="true"] {color:#fff7df;background:var(--campus-leaf);border-color:#304d3b;box-shadow:inset 0 3px #a3aa71}
+.quest-sheet {--seal:var(--campus-leaf);position:relative;background:var(--campus-cream);background-image:repeating-linear-gradient(0deg,transparent 0 26px,#b6976d19 26px 27px);padding:19px 24px 16px;border:2px solid #6e5239;box-shadow:2px 3px #553f2d,inset 0 0 0 3px #efd6a7}
+.quest-sheet[data-quest="riddle"] {--seal:#356e72}.quest-sheet[data-quest="observer"] {--seal:#78674a}
 .quest-sheet-head {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .quest-sheet-head small,.quest-reward small {display:block;font-size:12px;color:#635640}
 .quest-sheet-head h2 {font-size:27px;line-height:1.25;letter-spacing:1px;color:#3c392a;margin:4px 0 0}
@@ -18,10 +18,10 @@
 .quest-itinerary li {display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px;line-height:1.4}
 .quest-itinerary li+li {border-top:1px solid #d5b98c50}
 .quest-itinerary i {display:grid;place-items:center;width:23px;height:23px;flex:none;font:700 12px monospace;border:1px solid #a48d65;background:#eddcb9;color:#5e543c}
-.quest-itinerary .now {font-weight:700;color:#355746}.quest-itinerary .now i,.quest-itinerary .done i {background:#44654e;color:#fff5d5;border-color:#2f513b}
-.quest-clue {margin-top:11px;padding:9px 12px 12px;border-left:4px solid #427582;background:#e8e9cb}
+.quest-itinerary .now {font-weight:700;color:var(--campus-shadow)}.quest-itinerary .now i,.quest-itinerary .done i {background:var(--campus-leaf);color:#fff5d5;border-color:#2f513b}
+.quest-clue {margin-top:11px;padding:9px 12px 12px;border-left:4px solid #528b8b;background:#e1ede1}
 .quest-clue p {font-size:14px;line-height:1.65;color:#3f5346;margin:0 0 6px}
-.quest-guesses {display:flex;flex-wrap:wrap;gap:6px}.quest-guesses button {padding:5px 10px;min-height:36px;font-size:13px;border:1px solid #78927a;border-bottom:3px solid #78927a;background:#fff7da;color:#304f44}
+.quest-guesses {display:flex;flex-wrap:wrap;gap:6px}.quest-guesses button {padding:5px 10px;min-height:36px;font-size:13px;border:1px solid #97996c;border-bottom:3px solid #97996c;background:#fff7da;color:#304f44}
 .quest-answer {color:#375c4c;font-size:13px;margin:8px 0 0;line-height:1.5}.quest-answer:empty {margin:0}
 .quest-reward {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:13px}.quest-reward strong {display:block;color:var(--seal);font-size:16px}
 .quest-seal {min-height:42px;padding:6px 12px;font-size:14px;font-weight:700;background:var(--seal);color:#fff7dd;border:2px solid #3a4937;border-radius:2px;box-shadow:inset 0 2px #ffffff3d,0 2px #685737}
