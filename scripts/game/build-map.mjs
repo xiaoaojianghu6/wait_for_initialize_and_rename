@@ -1084,6 +1084,26 @@ for (const p of places) {
 }
 svg.push(`</g>`);
 
+// ───────────────────────── 每栋楼的点击热区（用户要求：点楼本身打开卡片，不是点文字） ─────────────────────────
+// 用 place id 反查楼栋环：有名字的楼 = b-xxx，直接把整个轮廓变成不可见命中区
+const pidByBuilding = new Map();
+for (const p of places) {
+  if (p.kind !== "building") continue;
+  const bid = p.id.slice(2).replace(/-/g, "/");
+  pidByBuilding.set(bid, p.id);
+}
+svg.push(`<g id="bd-hits">`);
+let hitCount = 0;
+for (const b of bd) {
+  const pid = pidByBuilding.get(String(b.id).replace(/[^a-z0-9]+/gi, "/"));
+  if (!pid) continue;
+  const pts = b.ring.slice(0, -1).map(([x, y]) => `${f1(x)},${f1(y)}`).join(" ");
+  svg.push(`<polygon data-footprint="${pid}" points="${pts}"/>`);
+  hitCount++;
+}
+console.log(`  楼栋点击热区：${hitCount} 个`);
+svg.push(`</g>`);
+
 // ───────────────────────── 地标点击热区（延续新分支的 landmark-footprints） ─────────────────────────
 // 每个地标一个不可见命中区：点楼、点湖、点山都能打开地点卡，选中时高亮轮廓
 const FOOTPRINT_R = {
