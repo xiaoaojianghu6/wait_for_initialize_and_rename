@@ -158,6 +158,10 @@ pnpm demo    # 起开发服务器（默认 3000）
 - 本地搭建与常见问题：[`docs/SETUP.md`](docs/SETUP.md)
 - 开发与协同规则：[`AGENTS.md`](AGENTS.md)、[`law/INFOSEMON.md`](law/INFOSEMON.md)
 
+## 素材来源
+
+- 种子故事的真实校园照片来自 Wikimedia Commons（CC BY-SA），清单见 `public/game/assets/stories/CREDITS.md`。
+
 ## 数据来源
 
 - 建筑与路网：校园 OSM 离线快照（`campus/osm.xml.gz`）与校内整理数据（`campus/*.json`、`*yaml`）。
