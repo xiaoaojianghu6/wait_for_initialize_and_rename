@@ -720,19 +720,18 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 .bd-layer svg[data-zoom="0"] .bd-detail,
 .bd-layer svg[data-zoom="1"] .bd-detail { display: none; }
 
-/* ---- 地标命中区（队友 landmark-footprints 的延续）：放大后点楼/湖面轮廓直接开卡 ---- */
-#footprints [data-footprint] {
+/* ---- 地标命中区：不可见，点击直接开卡（用户明确要求：不要画圈） ---- */
+#footprints [data-footprint],
+#bd-hits [data-footprint] {
   fill: transparent;
+  stroke: none;
   pointer-events: fill;
   cursor: pointer;
 }
-#footprints [data-footprint]:hover { fill: #faeab520; }
-#footprints [data-footprint].is-focused {
-  fill: #f8e8a318;
-  stroke: #fff0ba;
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
+#footprints [data-footprint]:hover,
+#bd-hits [data-footprint]:hover { fill: transparent; }
+#footprints [data-footprint].is-focused,
+#bd-hits [data-footprint].is-focused { fill: transparent; stroke: none; }
 
 /* ---- 故事气泡（队友 story-bubbles 的延续）：放大到楼栋级别才出现 ---- */
 .map-world .story-anchor { display: block; }

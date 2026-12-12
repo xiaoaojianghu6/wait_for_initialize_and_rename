@@ -363,7 +363,6 @@ const veg = buildVegetation({
   waterMask, roadMask, pitchMask, forestMask, parkMask, buildingMask, roads, inBound, SS, boxes: vegBoxes,
 });
 const treeCount = veg.counts.trees;
-const propSpots = veg.props;
 
 // 9 边界之外是未开发区域：整片云雾；边界内侧再晕一圈，让校园像是从雾里长出来
 for (let y = 0; y < IH; y++) {
@@ -813,6 +812,11 @@ for (const L of LANDMARKS) {
   if (L.manual) hit = { lng: LNG0 + (L.manual[0] * MPP) / KX, lat: LAT0 - (L.manual[1] * MPP) / KY, source: "manual" };
   const row = hit ? null : placeRows.find((r) => r.name === L.name);
   const bld = bd.find((b) => b.name === L.name);
+  // 喻家山/山体类地标：永远锚在 OSM 山峰节点，绝不落到同名建筑质心上（用户截图抓到过 label 长在宿舍楼上）
+  if (L.key === "yujia-hill") {
+    const peak = peaks.find((n) => /喻家山/.test(n.name));
+    if (peak) hit = { lng: peak.lng, lat: peak.lat, source: "osm-peak" };
+  }
   if (row) hit = { lng: row.lng, lat: row.lat, source: "places" };
   else if (bld) {
     const [x, y] = pointInside(bld.ring);
@@ -1062,14 +1066,16 @@ const markSvg = (kind, x, y) => {
   return parts.join("");
 };
 // 云雾素材：边界外铺几团生成好的雾，慢慢漂
-const fbb = boundRing.reduce((a, p) => ({ x0: Math.min(a.x0, p[0]), y0: Math.min(a.y0, p[1]), x1: Math.max(a.x1, p[0]), y1: Math.max(a.y1, p[1]) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+const fbbRaw = boundRing.reduce((a, p) => ({ x0: Math.min(a.x0, p[0]), y0: Math.min(a.y0, p[1]), x1: Math.max(a.x1, p[0]), y1: Math.max(a.y1, p[1]) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+const fbb = { x0: fbbRaw.x0 / SS, y0: fbbRaw.y0 / SS, x1: fbbRaw.x1 / SS, y1: fbbRaw.y1 / SS };
+// 用户要求：云雾只允许在校园四周（边界 bbox 之外），校园上方不许压云
+const CLEAR = 30; // bbox 外扩余量
 const fogBanks = [
-  [fbb.x0 - 150, fbb.y0 - 90, 620, 300, "cloud-1", 0],
-  [fbb.x1 - 420, fbb.y0 - 120, 560, 270, "cloud-2", 1],
-  [fbb.x0 - 210, fbb.y1 - 260, 520, 250, "cloud-2", 0],
-  [fbb.x1 - 330, fbb.y1 - 250, 600, 290, "cloud-1", 1],
-  [(fbb.x0 + fbb.x1) / 2 - 300, fbb.y1 - 200, 640, 300, "cloud-1", 0],
-];
+  [Math.max(10, fbb.x0 - 60), fbb.y0 - 230, 640, 200, "cloud-1", 0],  // 北界外
+  [fbb.x1 - 500, fbb.y0 - 210, 560, 180, "cloud-2", 1],               // 东北界外
+  [Math.max(10, fbb.x0 - 20), fbb.y1 + 40, 520, 240, "cloud-2", 0],   // 南界外
+  [fbb.x1 - 460, fbb.y1 + 50, 590, 260, "cloud-1", 1],                // 东南界外
+].filter(([, y, , h]) => y + h <= fbb.y0 - CLEAR || y >= fbb.y1 + CLEAR);
 svg.push(`<g id="fog-banks">`);
 for (const [x, y, w, h, k, d] of fogBanks) {
   svg.push(`<g class="fog-drift${d ? " b" : ""}"><image href="/game/assets/fog/${k}.png" x="${f1(x)}" y="${f1(y)}" width="${w}" height="${h}" preserveAspectRatio="none"/></g>`);
@@ -1158,9 +1164,6 @@ svg.push(`</svg>`);
 fs.writeFileSync(path.join(OUT_MAP, "buildings.svg"), svg.join("\n"));
 
 fs.writeFileSync(path.join(OUT_DATA, "places.json"), JSON.stringify({ places }, null, 1));
-// 高倍细节层：树/道具的落点，前端按缩放级别叠加生成的精灵
-fs.writeFileSync(path.join(OUT_DATA, "props.json"), JSON.stringify({ props: propSpots }));
-console.log(`细节层落点 ${propSpots.length} 个`);
 fs.writeFileSync(
   path.join(OUT_DATA, "map-meta.json"),
   JSON.stringify(

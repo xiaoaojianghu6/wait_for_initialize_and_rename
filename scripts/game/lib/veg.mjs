@@ -119,9 +119,9 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       if (buildingMask.at(x + ox, y + oy)) return true;
     }
     // 楼栋包围盒额外留白：树根不能贴着墙根长，否则树冠会糊在立面上
-    const m = 2.2 * SS;
+    const m = 4.5 * SS;
     for (const b of boxes) {
-      if (x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m * 1.6) return true;
+      if (x > b.x0 - m && x < b.x1 + m && y > b.y0 - m * 1.2 && y < b.y1 + m) return true;
     }
     return waterMask.at(x, y) || roadMask.at(x, y) || pitchMask.at(x, y) || !inBound(x, y);
   };
