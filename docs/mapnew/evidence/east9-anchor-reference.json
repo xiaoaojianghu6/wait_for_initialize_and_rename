@@ -1,0 +1,22 @@
+{
+  "buildingId": "way/1023544717",
+  "originalPlace": {
+    "id": 417,
+    "coordinates": [
+      114.42112470810812,
+      30.51581644594595
+    ],
+    "inside": false
+  },
+  "interiorReference": {
+    "coordinates": [
+      114.421251208125,
+      30.5151743875
+    ],
+    "inside": true,
+    "approxClearanceMeters": 14.8,
+    "method": "160 x 160 bounding-box grid, maximize minimum distance to all polygon edges; local equirectangular approximation"
+  },
+  "approval": "reference only; displayAnchor=null, anchorUV=null until PNG grounding point is manually reviewed",
+  "campusUnchanged": true
+}

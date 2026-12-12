@@ -1,0 +1,70 @@
+[
+  {
+    "path": "campus/ANNOTATIONS.md",
+    "sha256": "e36f1a5f20f4381d6adcf8d4232c554da87a69f7c99be721ef0e05b52fff379d"
+  },
+  {
+    "path": "campus/annotations.yaml",
+    "sha256": "2c506b1a41ab6b4aedaa1fa6e236efe489d3e2a6fc8bb4c350d4708bc98c5d16"
+  },
+  {
+    "path": "campus/boundary-relation.xml",
+    "sha256": "ef00d7635287b4ed94f799cc0ea5dd3bdc4b2ef38866447fea4b2cf621a3d49b"
+  },
+  {
+    "path": "campus/boundary.json",
+    "sha256": "3a34d687405c7651425d694bf762b9005c46af09fb840a001c821ca79ce1ae93"
+  },
+  {
+    "path": "campus/buildings.json",
+    "sha256": "793691538deb5135810a8b24adc90b33504a941166969cf752106281e3bf6ea7"
+  },
+  {
+    "path": "campus/bus-routes.json",
+    "sha256": "bf400cf5fce135f80d612e0b119078e887d32e911046921bfcd765e1d14cf9d1"
+  },
+  {
+    "path": "campus/bus-routes.yaml",
+    "sha256": "9d3f6c33eeaaab15c0531401c6a8fcb63f49330caa4435bda4cd9e58962d43ac"
+  },
+  {
+    "path": "campus/cuts.json",
+    "sha256": "3b7b7fce2928e620ac6966bdcfd345a3540f78f53ff6551203138827e22e97ca"
+  },
+  {
+    "path": "campus/edits.yaml",
+    "sha256": "37c1c477464528c7896fd54a4b5edba84d3131102cbc243f9d867a7fca4c6779"
+  },
+  {
+    "path": "campus/events.json",
+    "sha256": "ccacc4beae16ea2479c0c09606e51e93158bf0a9617cbeee399d72eab95278c3"
+  },
+  {
+    "path": "campus/gazetteer.json",
+    "sha256": "19d3d632acbcc7d803364bb88bd468af2b6a168e62d756bf264f5aca0995ec52"
+  },
+  {
+    "path": "campus/graph.json",
+    "sha256": "e8399acfc6a06711bf3067ea8049a363b0fed4b5017b67966ee9ea4b1aa1571e"
+  },
+  {
+    "path": "campus/group-labels.json",
+    "sha256": "d4a923df5e1fb2b52f6b0beb3246a2e6ee60ced89a836aec5995f26d349b896b"
+  },
+  {
+    "path": "campus/labels.yaml",
+    "sha256": "f2751c83f5a7e7ec2620c025275cd40c0a310c8f2bbbeb156267f3029417589d"
+  },
+  {
+    "path": "campus/osm.xml.gz",
+    "sha256": "2479fa30d69973a8ad582a397db33753a76e71320ddfd71d196784edb07d697b"
+  },
+  {
+    "path": "campus/places.json",
+    "sha256": "e2e8b73ac0019ed127d61807640c7ef199980a3a0833c40737d3f230aebb3f3a"
+  },
+  {
+    "path": "campus/pois.yaml",
+    "sha256": "df41a7c00209e46e9e106d8cdd74c2102354b9a0d8e3984a67c365bbcaf8859e"
+  }
+]
