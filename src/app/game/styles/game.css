@@ -1121,3 +1121,11 @@ svg:not([data-dev]) #bd-hits polygon.hit-un {
   pointer-events: none;
   cursor: default;
 }
+
+/* pics 分支分类图标：搜索结果与地点卡的分类标识 */
+.search-result-icon{width:24px;height:24px;object-fit:contain;flex:none;image-rendering:pixelated;filter:sepia(.32) saturate(1.15) hue-rotate(-6deg)}
+.search-result img+span{min-width:0}
+.map-loading .loading-mascot{width:96px;height:auto;image-rendering:pixelated;animation:loading-bounce 1.6s ease-in-out infinite}
+@keyframes loading-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion: reduce){.map-loading .loading-mascot{animation:none}}
+.empty-state .empty-mascot{width:72px;height:auto;image-rendering:pixelated;margin:0 auto 10px;display:block;opacity:.9}

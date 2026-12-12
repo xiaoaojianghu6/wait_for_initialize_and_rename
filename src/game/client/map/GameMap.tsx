@@ -385,7 +385,8 @@ export default function GameMap({
 
       {loading ? (
         <div className="map-loading">
-          <span className="loading-sun">✦</span>正在打开你的像素校园…
+          <img className="loading-mascot" src="/game/assets/mascot.png" alt="" />
+          正在打开你的像素校园…
         </div>
       ) : null}
 
