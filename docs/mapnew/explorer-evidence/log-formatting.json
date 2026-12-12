@@ -1,0 +1,125 @@
+{
+  "note": "Command outputs retain all messages and results; only line-end/EOF whitespace normalized. Raw originals retained locally in Temp/format-original. SOURCE_AUDIT.md remains byte-identical; its sole imported blank-indented line uses a file-scoped Git whitespace attribute.",
+  "files": [
+    {
+      "path": "docs/mapnew/evidence/baseline-build.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "fd0a54ae28918cca46e587dda13b35247809b98c7cdabb7cd5b3b04914bbd357"
+    },
+    {
+      "path": "docs/mapnew/evidence/baseline-test.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "4ac36ba7b8c92fc6600e6accbc095b14ae649c3f03e7bdfb920303e214ad17bc"
+    },
+    {
+      "path": "docs/mapnew/evidence/baseline-typecheck.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "d30bc3ad94501b699c59d6c26e00ecf775f11bbf4f06021a06411a36e1faf90a"
+    },
+    {
+      "path": "docs/mapnew/evidence/final-build.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "c63f9a5a0baae0a3ebea602ae7d056fda2d740317dd42205fad7605c70b369fd"
+    },
+    {
+      "path": "docs/mapnew/evidence/final-test.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "7ed2af087b2cffb8a422df0cd0139178ddf7a9483120274d9cbadebad89e3cbc"
+    },
+    {
+      "path": "docs/mapnew/evidence/final-typecheck.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "d30bc3ad94501b699c59d6c26e00ecf775f11bbf4f06021a06411a36e1faf90a"
+    },
+    {
+      "path": "docs/mapnew/evidence/install-final.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "e71f6c6bbd96ec3d6d4d568068a34c2a36c6a1e7325b972eabb2daace84b7161"
+    },
+    {
+      "path": "docs/mapnew/evidence/reload-before-detailed.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "32d80b9ad04041a1e8b983ae54bb50d71bd8e9fd60c9f37210f2c76f602bf2fe"
+    },
+    {
+      "path": "docs/mapnew/evidence/reload-compare-1.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "ad9e3bab6855d6054912a90b8f22696e87b3e61e7b8043ef5e2c51bc2ba6a184"
+    },
+    {
+      "path": "docs/mapnew/evidence/reload-compare-detailed.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "fc4b125a997b171525cda07f1be4010d21a0822662b9e66d4d57955273bb3498"
+    },
+    {
+      "path": "docs/mapnew/evidence/reload-compare-rapid.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "ad9e3bab6855d6054912a90b8f22696e87b3e61e7b8043ef5e2c51bc2ba6a184"
+    },
+    {
+      "path": "docs/mapnew/explorer-evidence/build.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "af0da3a29548042972cb84a9a34af5abae2cc7d34e99625d984bb80e0a3dfd68"
+    },
+    {
+      "path": "docs/mapnew/explorer-evidence/diff-check.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "cff10c7a4ef78990938aaca43bd05fd0fd7354a49c22455313abe5b5664ea783"
+    },
+    {
+      "path": "docs/mapnew/explorer-evidence/pheromone-check.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "93efac12ea83f5b3a0a45381d0faaea6742a2a8284293bd69244cdef3ace17f0"
+    },
+    {
+      "path": "docs/mapnew/explorer-evidence/test.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "f5705750bc2ccae1d78cf6e0ae415c3f6f2685d39d1e6ea538c95ecec002e275"
+    },
+    {
+      "path": "docs/mapnew/explorer-evidence/typecheck.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "d30bc3ad94501b699c59d6c26e00ecf775f11bbf4f06021a06411a36e1faf90a"
+    },
+    {
+      "path": "docs/mapnew/v11-evidence/final-build.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "a75a105da9b5331d31638c09e5e2bacd01d0fd069acfba66563ebc19c65c16b0"
+    },
+    {
+      "path": "docs/mapnew/v11-evidence/final-diff-check.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "cff10c7a4ef78990938aaca43bd05fd0fd7354a49c22455313abe5b5664ea783"
+    },
+    {
+      "path": "docs/mapnew/v11-evidence/final-test.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "611deed90d47cc1a3aa54361a7a15969be86fd566180039f22fc3446fba1badf"
+    },
+    {
+      "path": "docs/mapnew/v11-evidence/final-typecheck.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "d30bc3ad94501b699c59d6c26e00ecf775f11bbf4f06021a06411a36e1faf90a"
+    },
+    {
+      "path": "docs/mapnew/v11-evidence/pheromone-check.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "764b728e74928b858d2814f21a7f40c0e38c4fb598b840c7a817e46b1d6c2d63"
+    },
+    {
+      "path": "docs/mapnew/v11-followup-evidence/build.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "0f41f76050affd3f3fe05cfcdd0701adc7a3c13f401f723c353257afb6b519e2"
+    },
+    {
+      "path": "docs/mapnew/v11-followup-evidence/test.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "d6b47f96565f89936a2de9d604fb11835c789dad360b4c94ba8c24f437c4dca4"
+    },
+    {
+      "path": "docs/mapnew/v11-followup-evidence/typecheck.txt",
+      "change": "Only trailing whitespace / terminal blank lines normalized",
+      "originalSha256": "d30bc3ad94501b699c59d6c26e00ecf775f11bbf4f06021a06411a36e1faf90a"
+    }
+  ]
+}

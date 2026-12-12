@@ -1,0 +1,173 @@
+# 地图美术接入：在隔离 mapnew 工作区细化呈现，不取代原协议或功能决策。
+packet_id: "gdc-20261211-001"
+schema_version: "1.1"
+status: "superseded"
+created_at: "2026-12-11T20:00:11+08:00"
+timezone: "Asia/Shanghai"
+author:
+  human: "william"
+  agent_tool: "codex"
+supersedes: null
+
+goal: "在不改变真实校园空间数据、搜索定位和导航算法的前提下，将地图呈现统一为温暖像素风，并为经审核的 POI 与三栋地标保留安全接入基础。"
+
+decision:
+  what: "用户审查后授权在独立 mapnew 分支及 C:/Users/Caesa/.codex/worktrees/hustmap-v1/mapnew 工作区实施，基线 HEAD 为 80aaadb；本轮不提交、不推送、不改 main、不覆盖既有 SOURCE_AUDIT.md。L1 以 design/tokens/base.tokens.yaml 为设计真源，保留原八类建筑分类，调整成浅砂岩、灰绿与陶土色，新增 15 个 map_* 环境令牌；src/styles/tokens.ts 和 tokens.css 仍由 scripts/gen-tokens.ts 生成。独立 palette 模块只匹配实查的 Positron layer ID、type、source、source-layer，修改背景、绿地、水域、道路与标签 paint，保留道路过滤、几何和路线层。小型 manager 监听 style.load 与 styledataloading，以 abort/generation 失效过期请求；安装时防重复 source/layer，成功后由递增 revision 触发既有 React effects 重播当前路线、标注、热度、可见性和分类筛选。骑车按钮连接现有 ride 路由模式。六类 POI 资源当前 0 approved；三栋地标均 draft，运行时 URL 和人工展示点/导航点均为空。POI 仅接入映射、注册与降级框架，L3 仅做审核和准备接口，不把草稿图伪装成已上线地标。"
+  why: "原地图拥有真实建筑、地点与 A* 路网，应把美术作为独立呈现层接入。原代码只在初始 load 装层，style 更换会缺少恢复路径，因此补充小范围生命周期协调。现有高分辨率候选并不等于规范逻辑像素成品，缺少审批、分离阴影、metadata 和人工锚点时必须保留原圆点与 polygon。原协议及数据功能包继续有效，本包仅记录用户授权的隔离工作区样式细化与对应代码真源。"
+
+assumptions:
+  - id: "A1"
+    claim: "建筑八类及地图环境颜色均派生自 design/tokens；生成 TS/CSS 不是另一份设计真源，既有分类色差测试不被放宽。"
+    status: "believed"
+  - id: "A2"
+    claim: "MapView 在安装基础 source/layer 与 mask 后调用 applyPixelPalette；palette 只处理核实的样式元数据，导航路线保持在美术层上方。"
+    status: "believed"
+  - id: "A3"
+    claim: "样式安装在 styledataloading 或销毁时失效，迟到异步结果不能回写；每次当前安装完成后递增 revision 重播业务状态。主 Agent 已实测完整及快速样式替换后的恢复。"
+    status: "believed"
+  - id: "A4"
+    claim: "实际注册表没有 approved POI；三栋地标仍为 draft，无可加载 URL。启用必须同时满足 PNG 尺寸与透明像素审核、metadata approved、来源权利、人工锚点及独立展示点/导航点审核。"
+    status: "believed"
+  - id: "A5"
+    claim: "campus 数据、建筑坐标、边界、路网、坐标转换和 A* 实现未改；骑车 UI 使用既有 mode=ride 接口，不另建导航算法。"
+    status: "believed"
+  - id: "A6"
+    claim: "本轮改动停留于用户授权的 mapnew 工作区，未 commit/push；William 原有租约与其他活跃包原样保留。"
+    status: "believed"
+
+rejected_alternatives:
+  - option: "用静态像素地图或通用生成建筑替代真实 polygon"
+    why_rejected: "会牺牲校园空间真实性，且未经确认的建筑图片不能冒充东九、主图书馆或光谷体育馆。"
+  - option: "只给新图片监听 style.load，忽略既有 source/layer 与当前业务状态"
+    why_rejected: "图片恢复不能保证路线、过滤、标注与点击查询所依赖的原层恢复。"
+  - option: "发现候选 PNG 后直接标 approved 并填默认底部中心 anchorUV"
+    why_rejected: "缺乏逻辑像素、来源与人工锚点依据；现有东九地点中心还不能直接当作 polygon 内展示点或导航入口。"
+
+evidence:
+  files:
+    - path: "design/tokens/base.tokens.yaml"
+      role: "exists"
+      note: "设计真源：八类暖色建筑及 15 个 map_* 环境令牌。"
+    - path: "scripts/gen-tokens.ts"
+      role: "exists"
+      note: "设计令牌生成入口；不手写生成结果。"
+    - path: "src/styles/tokens.ts"
+      role: "exists"
+      note: "生成物：供 MapLibre 使用的 rgb 字面色，派生自 base.tokens.yaml。"
+    - path: "src/styles/tokens.css"
+      role: "exists"
+      note: "生成物：供 CSS/Tailwind 使用的变量，派生自 base.tokens.yaml。"
+    - path: "src/map/art/palette.ts"
+      role: "exists"
+      note: "运行时实现：实查 Positron 元数据匹配与环境 paint 调整。"
+    - path: "src/map/art/palette.test.ts"
+      role: "exists"
+    - path: "src/map/layers/registry.ts"
+      role: "exists"
+      note: "原图层 ID、数据地址和过滤保留，仅建筑令牌与两类路网 paint 细化。"
+    - path: "src/map/layers/palette.test.ts"
+      role: "exists"
+      note: "原配色测试未削弱，继续验证分类可分辨与令牌来源。"
+    - path: "src/map/art/art-layer-manager.ts"
+      role: "exists"
+    - path: "src/map/art/art-layer-manager.test.ts"
+      role: "exists"
+    - path: "src/components/MapView.tsx"
+      role: "exists"
+      note: "小范围生命周期接入、递增 mapReady revision、当前状态重播与骑车 mode 同步。"
+    - path: "src/map/art/asset-registry.ts"
+      role: "exists"
+      note: "六类 POI 无 approved 资源；三个稳定 building ID 的地标均 draft。"
+    - path: "src/map/art/poi-icons.ts"
+      role: "exists"
+      note: "仅视觉分类映射、审核图像注册与原标记降级；当前不请求候选图。"
+    - path: "src/map/art/landmark-layer.ts"
+      role: "exists"
+      note: "L3 准备与审核闸门；没有安装地标图像/source/layer，不代表已完成地标显示。"
+    - path: "src/map/art/assets.test.ts"
+      role: "exists"
+    - path: "docs/mapnew/SOURCE_AUDIT.md"
+      role: "exists"
+      note: "用户已有的只读架构审查载荷；本轮保留，不覆盖。"
+    - path: "docs/mapnew/ASSET_REVIEW.md"
+      role: "exists"
+      note: "候选文件、研究依据、美术资格、缺失交付及当前框架边界。"
+  commits: []
+  prs: []
+
+progress:
+  done:
+    - "修改前由主 Agent 记录基线：锁文件安装使用 pnpm 10.28.2；原 155 项测试、typecheck、build 均通过。"
+    - "L1 八类建筑暖色与 15 个地图令牌已接入；生成 TS/CSS；原 palette 测试未修改。"
+    - "style.load/styledataloading 生命周期协调、abort/generation、防重安装及 revision 重播入口已落代码。"
+    - "六类 POI 视觉映射、资源资格与失败降级基础已落代码；三栋地标稳定 building ID、metadata/anchor/zoom 准备接口已落代码。"
+    - "骑车按钮将既有 travel 与 mode=ride 同步；原校园数据、坐标与 A* 文件无改动。"
+    - "主 Agent 最终实跑 pnpm 10.28.2 typecheck、全量 test、build 全部通过；测试 175 项通过、0 失败、0 跳过。此结果不等同于正式美术资源或所有 DPR 验收。"
+    - "主 Agent 哈希比对确认：17 个 campus 文件、原 19 个测试文件、package/lock、既有 SOURCE_AUDIT.md 及 leases.yaml 均与基线一致。"
+    - "主 Agent 真实浏览器验证完整/快速 style replacement 后 camera、sources、layers、images（空）、markers 均与替换前相等；当前 notes 1、annotation 1、dev-line 3、dev-region 1 与 63 点路线恢复为非空。"
+    - "主 Agent 验证定位权限被拒时正常提示；浏览器工具仅可使用 DPR 1，未将 DPR 2/3 写成通过。"
+  not_done:
+    - "最终 git diff --check 与交付说明由主 Agent 在所有代码和本决策包收齐后记录。"
+    - "DPR 2/3 在现有浏览器工具中不可设置，保留为未完成；其余桌面/手机交互和截图以主 Agent 实际报告为准，不扩大已经执行的浏览器覆盖范围。"
+    - "六类 POI PNG 的正式审核与缺失购物袋/公交资源交付；当前 0 approved，不声称六类图标已显示。"
+    - "三栋地标的规范 base/shadow、metadata、来源和人工锚点审核；L3 真实图片安装与显示仍因素材缺失暂缓。"
+    - "展示点与导航入口须分别核实；不得把东九当前地点中心直接用作精确锚点或入口。"
+
+known_mismatches:
+  - "原地利包记录 feat/mvp-map 为当时集成分支；本轮按用户后续明确授权使用隔离 mapnew，不改旧包历史叙述或租约。"
+  - "候选目录里已有命名建筑 PNG，但它们仍是生成草稿；文件存在不等于规范资产交付或发布资格通过。"
+  - "landmark-layer.ts 当前只有审核与准备逻辑，不能因文件名含 layer 就描述成 L3 MapLibre 图层已上线。"
+
+risks:
+  - "Positron 是远程样式；其 ID 或 source-layer 改变时本模块安全跳过陌生层，但视觉一致性需重新实查。"
+  - "较接近的低饱和建筑色仍需真实桌面/手机视野检验；不能通过放宽原配色测试掩盖辨识问题。"
+  - "style replacement 已做真实浏览器恢复验证，但 DPR 2/3 点击体验仍未实测，单元测试和 DPR 1 结果不能代替。"
+  - "本机默认 pnpm 曾触发 node_modules 存储位置重建；依赖清单与锁文件未改，最终安装与命令应固定 corepack pnpm@10.28.2，避免误用默认版本。"
+
+next_agent:
+  must_read:
+    - "AGENTS.md"
+    - "law/INFOSEMON.md"
+    - "law/UPLOAD.md"
+    - "pheromone/ACTIVE.yaml"
+    - "pheromone/leases.yaml"
+    - "pheromone/packets/gdc-20261211-001.yaml"
+    - "design/tokens/base.tokens.yaml"
+    - "docs/mapnew/SOURCE_AUDIT.md"
+    - "docs/mapnew/ASSET_REVIEW.md"
+    - "src/map/art/asset-registry.ts"
+  must_verify_against_code:
+    - assumption_id: "A1"
+      how: "搜索 src 中旧建筑硬编码色与新引入六位色值；核对 registry 继续引用生成令牌，tokens.ts/css 可由 gen-tokens 重现，原配色测试阈值未降低。"
+      check:
+        kind: "absent"
+        path: "src"
+        pattern: "#[0-9A-Fa-f]{6}"
+    - assumption_id: "A2"
+      how: "核对 MapView 在基础 source/layer、mask 和 route 安装后调用 applyPixelPalette；确认道路只改 paint、新美术层在 route-casing 之前，原层与点击查询 ID 没被删除。"
+      check:
+        kind: "contains"
+        path: "src/components/MapView.tsx"
+        pattern: "applyPixelPalette\\(m\\)"
+    - assumption_id: "A3"
+      how: "读 manager 的 style.load/styledataloading、abort/generation 与 dispose；检查 MapView install 每次 await 后 isCurrent，并以 revision 递增重播当前路线/筛选/标注/热度，而非闭包旧值。再做真实 style reload 验收。"
+      check:
+        kind: "contains"
+        path: "src/map/art/art-layer-manager.ts"
+        pattern: "styledataloading"
+    - assumption_id: "A4"
+      how: "实际枚举 POI/地标注册表，未提供审核成品时继续保持 0 approved 与空 URL；启用前核对 PNG、metadata approved、来源权利、人工 anchorUV、独立展示点/导航点及 pixelRatio，先补 L3 安装与浏览器验收，不用默认锚点。"
+      check:
+        kind: "contains"
+        path: "src/map/art/landmark-layer.ts"
+        pattern: "metadata.approvalStatus !== .approved."
+    - assumption_id: "A5"
+      how: "用 git diff 对照 campus、src/map/graph、坐标转换和 route API 确认无几何或算法改动；点击骑车后核对请求现有 mode=ride 并可清除路线。"
+      check:
+        kind: "contains"
+        path: "src/components/MapView.tsx"
+        pattern: "setMode\\(key\\)"
+    - assumption_id: "A6"
+      how: "确认工作区仍为用户指定 mapnew，git 日志无本轮提交或推送；leases.yaml、其他既有包与 SOURCE_AUDIT.md 未被本轮覆盖。核对主 Agent 最终测试输出、哈希与浏览器记录，保留 DPR 2/3 等未测项目。"
+
+notes_for_humans: "追加记录隔离 mapnew 的样式细化，不取代原包，不提交、不推送，保留 William 租约。代码与 design/tokens 是真源；175 项测试、typecheck、build 及样式恢复已实跑，DPR 2/3 和正式素材批准未完成。"
