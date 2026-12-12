@@ -22,6 +22,15 @@ const PATHS: Record<string, string> = {
   check: '<path d="m4 12 5 5L20 6"/>',
   flag: '<path d="M5 22V3h15l-3 5 3 5H5"/>',
   grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+  // 天气条：与 open-meteo weather_code 对应（云/雨/雪/雾/雷/月）
+  cloud: '<path d="M7 18a4 4 0 1 1 .6-7.96A5.5 5.5 0 0 1 18 11.5 3.5 3.5 0 0 1 17.5 18Z"/>',
+  'cloud-sun': '<path d="M8 5.5a3 3 0 0 1 5.6 1.2M10 2v1.5M4.8 4.3l1 1M15.2 4.3l-1 1M3 9h1.5"/><path d="M8 19a3.5 3.5 0 1 1 .5-6.97A4.5 4.5 0 0 1 17 13.3 3 3 0 0 1 16.5 19Z"/>',
+  rain: '<path d="M7 15a4 4 0 1 1 .6-7.96A5.5 5.5 0 0 1 18 8.5 3.5 3.5 0 0 1 17.5 15Z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+  drizzle: '<path d="M7 15a4 4 0 1 1 .6-7.96A5.5 5.5 0 0 1 18 8.5 3.5 3.5 0 0 1 17.5 15Z"/><path d="M8.5 17.5v2M12 17.5v2M15.5 17.5v2"/>',
+  snow: '<path d="M7 14a4 4 0 1 1 .6-7.96A5.5 5.5 0 0 1 18 7.5 3.5 3.5 0 0 1 17.5 14Z"/><path d="M8 18h.01M12 20h.01M16 18h.01M10 21h.01M14 21h.01"/>',
+  fog: '<path d="M7 12a4 4 0 1 1 .6-7.96A5.5 5.5 0 0 1 18 5.5 3.5 3.5 0 0 1 17.5 12Z"/><path d="M5 16h14M7 19h11"/>',
+  bolt: '<path d="M7 14a4 4 0 1 1 .6-7.96A5.5 5.5 0 0 1 18 7.5 3.5 3.5 0 0 1 17.5 14Z"/><path d="m13 16-2 4h3l-2 4"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
 };
 
 export type IconName = keyof typeof PATHS;
