@@ -710,3 +710,36 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 /* 低倍视角不画窗户/窗台/空调这类细节，拖动缩放更跟手 */
 .bd-layer svg[data-zoom="0"] .bd-detail,
 .bd-layer svg[data-zoom="1"] .bd-detail { display: none; }
+
+/* ---- 地标命中区（队友 landmark-footprints 的延续）：放大后点楼/湖面轮廓直接开卡 ---- */
+#footprints [data-footprint] {
+  fill: transparent;
+  pointer-events: fill;
+  cursor: pointer;
+}
+#footprints [data-footprint]:hover { fill: #faeab520; }
+#footprints [data-footprint].is-focused {
+  fill: #f8e8a318;
+  stroke: #fff0ba;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---- 故事气泡（队友 story-bubbles 的延续）：放大到楼栋级别才出现 ---- */
+.map-world .story-anchor { display: block; }
+.map-world .note-token { image-rendering: pixelated; }
+
+/* ---- 楼前树在低倍时让位给建筑，放大再淡入 ---- */
+.map-world[data-zoom="0"] .veg-front { opacity: 0; }
+.map-world .veg-front { transition: opacity 0.4s ease; }
+
+/* ---- 手账：图鉴里的插画小图（stamp-picture 原本只给 svg 定尺寸） ---- */
+.journal-card .stamp-picture img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.journal-card .journal-stamp.locked .stamp-picture img { filter: saturate(0.5) opacity(0.72); }
+.journal-card .journal-portrait svg { width: 57px; height: 70px; }
+.journal-card .journal-title-button > span:first-child svg { width: 25px; height: 25px; }

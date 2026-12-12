@@ -1,20 +1,20 @@
 /* A framed portrait is also the entrance to the campus ID booth. */
 .journal-card button.journal-portrait {position:relative; padding:0 0 15px; align-items:end; justify-items:center}
 .journal-card button.journal-portrait>svg {width:100%;height:100%;min-height:0}
-.journal-portrait>span {position:absolute;bottom:0;left:0;right:0;background:#394f46;color:#fff3d6;text-align:center;font-size:10px;line-height:15px;font-weight:700;letter-spacing:1px}
+.journal-portrait>span {position:absolute;bottom:0;left:0;right:0;background:var(--campus-shadow);color:#fff3d6;text-align:center;font-size:10px;line-height:15px;font-weight:700;letter-spacing:1px}
 .journal-portrait:active {transform:translateY(2px)}
 .booth-card.modal-card {
-  --case:#2e524d; --ink:#2d3935; --paper:#fbefd7;
+  --case:var(--campus-leaf); --ink:#2d3935; --paper:var(--campus-cream);
   background:var(--paper);color:var(--ink);width:720px;max-width:100%;border:4px solid #303e36;border-radius:4px;
   box-shadow:0 0 0 2px #a89870,0 6px 0 2px #3c4239,0 20px 54px #172c328a;
 }
-.booth-card .modal-header {padding:10px 16px;color:#fff3cf;background:var(--case);border-bottom:3px solid #253d35;box-shadow:inset 0 2px #86a394}
+.booth-card .modal-header {padding:10px 16px;color:#fff3cf;background:var(--case);border-bottom:3px solid #253d35;box-shadow:inset 0 2px #a3aa71}
 .booth-card .modal-header h1 {display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:2px;color:inherit}
 .booth-card .modal-header h1::before {content:"";width:12px;height:12px;background:#f3bf74;box-shadow:inset 3px 0 #c48b52,3px 3px #203b36}
-.booth-card .modal-header button {background:#47695c;border:2px solid #263f36;color:#fff3cf;border-radius:2px}
+.booth-card .modal-header button {background:#65714b;border:2px solid #263f36;color:#fff3cf;border-radius:2px}
 .booth-card .booth-body {display:grid;grid-template-columns:minmax(180px,.86fr) minmax(275px,1.3fr);align-items:center;gap:22px;padding:22px;background-color:#f2e1bd}
 .booth-proof {position:relative;min-width:0;margin:0;padding:8px 8px 0;border:2px solid #a38a62;background:#fff8e6;box-shadow:3px 4px #c7ad80;transform:rotate(-1.3deg)}
-.booth-screen {height:196px;position:relative;overflow:hidden;display:grid;align-items:end;justify-items:center;isolation:isolate;background-color:#a4c3a5;
+.booth-screen {height:196px;position:relative;overflow:hidden;display:grid;align-items:end;justify-items:center;isolation:isolate;background-color:#bec591;
   background-image:repeating-linear-gradient(0deg,#fff4ce36 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,#fff4ce36 0 1px,transparent 1px 14px);
   border:2px solid #52665a}
 .booth-screen[data-backdrop="runner"] {background-color:#ddb193}
@@ -42,13 +42,13 @@
 .booth-film button[aria-pressed="true"] {border-color:#f9ca67;background:#f9ca67;color:#3e382d}
 .booth-tones,.booth-items {display:flex;flex-wrap:wrap;gap:5px}
 .booth-tones button,.booth-items button {display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;border:1px solid #a68e69;border-bottom:3px solid #a68e69;background:#fff6dd;padding:3px 8px}
-.booth-tones [aria-pressed="true"],.booth-items [aria-pressed="true"] {background:#dce8ce;border-color:#436554;box-shadow:inset 0 0 0 1px #657f67}
+.booth-tones [aria-pressed="true"],.booth-items [aria-pressed="true"] {background:#ebedcc;border-color:var(--campus-leaf);box-shadow:inset 0 0 0 1px #858c5a}
 .tone-chip {width:15px;height:15px;border:1px solid #775d49;box-shadow:inset 2px 2px #ffffff45}
 .tone-peach {background:#f3c7a4}.tone-honey {background:#c98c62}.tone-umber {background:#8c5a49}
 .booth-items svg {width:22px;height:22px}
 .booth-items {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .booth-items button {flex-direction:column;gap:0;padding:4px 1px;line-height:1.4}
-.booth-footer {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 18px 14px;background:#3f5b50;color:#fff3d9;border-top:3px solid #293f35}
+.booth-footer {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 18px 14px;background:var(--campus-leaf);color:#fff3d9;border-top:3px solid #293f35}
 .booth-footer [data-cancel-booth] {background:transparent;color:#fff1d9;font-size:14px;min-height:42px;padding:0 12px;text-decoration:underline;text-underline-offset:4px}
 .booth-shutter {display:flex;align-items:center;gap:10px;min-height:44px;background:#f1d8a4;border:2px solid #263d33;color:#323e32;padding:4px 14px;box-shadow:inset 0 2px #fff0c7,0 3px #263d33;font-size:15px;font-weight:800}
 .booth-shutter i {width:22px;height:20px;border:2px solid #743f37;border-radius:5px;background:#e48063;box-shadow:inset 2px 2px #ffc18a,inset -2px -3px #b55c4a}

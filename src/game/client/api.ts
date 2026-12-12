@@ -102,6 +102,16 @@ export type MeView = {
   specialStamps: { day: string; kind: string; title: string; art: string; at: string }[];
   titleOptions: { id: string; title: string }[];
   preferences: { totalVisits: number; categories: { category: string; count: number }[] };
+  myStories: MyStoryView[];
+};
+
+export type MyStoryView = {
+  id: string;
+  title: string;
+  placeId: string;
+  placeName: string;
+  likes: number;
+  createdAt: string;
 };
 
 export type SquadActivityView = {
@@ -194,7 +204,17 @@ export type Bootstrap = {
   quests: QuestView[];
   squads: SquadView[];
   people: PeopleView[];
-  storiesByPlace: Record<string, { count: number; mine: StoryView[]; ownerId: string | null; ownerName: string | null; ownerLikes: number }>;
+  storiesByPlace: Record<
+    string,
+    {
+      count: number;
+      mine: StoryView[];
+      ownerId: string | null;
+      ownerName: string | null;
+      ownerLikes: number;
+      topStory: { id: string; title: string; likes: number; liked: boolean } | null;
+    }
+  >;
   mail: { total: number; byPlace: Record<string, number> };
 };
 

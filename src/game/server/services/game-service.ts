@@ -90,6 +90,7 @@ import {
   listStoriesByAuthor,
   listStoriesByPlace,
   removeLike,
+  topStoryByPlace,
 } from "../repos/stories";
 import {
   countVisitsByPlace,
@@ -142,6 +143,8 @@ export type MeView = PlayerBrief & {
   specialStamps: { day: string; kind: string; title: string; art: string; at: string }[];
   /** 可选称号：默认称号 + 已解锁成就 */
   titleOptions: { id: string; title: string }[];
+  /** 我写过的故事（手账里展示，最新在前） */
+  myStories: { id: string; title: string; placeId: string; placeName: string; likes: number; createdAt: string }[];
 };
 
 export type StoryView = Story & { liked: boolean };
@@ -166,7 +169,14 @@ export type PlaceDetail = {
 
 export type StoriesByPlace = Record<
   string,
-  { count: number; mine: StoryView[]; ownerId: string | null; ownerName: string | null; ownerLikes: number }
+  {
+    count: number;
+    mine: StoryView[];
+    ownerId: string | null;
+    ownerName: string | null;
+    ownerLikes: number;
+    topStory: { id: string; title: string; likes: number; liked: boolean } | null;
+  }
 >;
 
 export type MailView = { letters: Letter[]; byPlace: Record<string, number>; total: number };
@@ -345,6 +355,18 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
         return { questId: claim.questId, name: def?.name ?? claim.questId, art: def?.art ?? "ribbon", at: claim.at };
       }),
       specialStamps: listSpecialStamps(db, player.id),
+      myStories: listStoriesByAuthor(db, player.id)
+        .slice()
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 12)
+        .map((story) => ({
+          id: story.id,
+          title: story.title,
+          placeId: story.placeId,
+          placeName: placeById.get(story.placeId)?.name ?? story.placeId,
+          likes: story.likes,
+          createdAt: story.createdAt,
+        })),
       titleOptions: [
         { id: "", title: DEFAULT_TITLE },
         ...achievements.map((achievement) => ({ id: achievement.placeId, title: achievement.title })),
@@ -728,14 +750,17 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
     }
 
     const storiesByPlace: StoriesByPlace = {};
+    const topStories = topStoryByPlace(db);
     for (const place of places) {
       const owner = owners.get(place.id);
+      const top = topStories.get(place.id) ?? null;
       storiesByPlace[place.id] = {
         count: storyCounts.get(place.id) ?? 0,
         mine: myStoriesByPlace.get(place.id) ?? [],
         ownerId: owner?.authorId ?? null,
         ownerName: owner?.author ?? null,
         ownerLikes: owner?.likes ?? 0,
+        topStory: top ? { ...top, liked: liked.has(top.id) } : null,
       };
     }
 
