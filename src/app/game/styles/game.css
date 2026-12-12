@@ -686,3 +686,27 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 .gq-notices { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .gq-notices li { font-size: 13px; line-height: 1.5; color: var(--ink); }
 .gq-notices .gq-link { text-align: left; font-size: 13px; }
+
+/* 植被位图：楼后一层、楼前一层，pixelated 放大保持颗粒感 */
+.veg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.veg-back { z-index: 1; }
+.veg-front { z-index: 6; }
+.bd-layer { z-index: 3; }
+.props-layer { z-index: 7; }
+
+/* 成就墙 */
+.gq-achievements { margin: 10px 0 4px; }
+.gq-achievements h3 { font-size: 14px; margin: 0 0 6px; color: var(--brown); letter-spacing: .04em; }
+.gq-stamp.trophy { border-color: var(--gold); background: #fff8e6; }
+.gq-stamp.trophy small { color: var(--brown); }
+
+/* 低倍视角不画窗户/窗台/空调这类细节，拖动缩放更跟手 */
+.bd-layer svg[data-zoom="0"] .bd-detail,
+.bd-layer svg[data-zoom="1"] .bd-detail { display: none; }
