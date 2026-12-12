@@ -4,8 +4,8 @@ import "./globals.css";
 import { colors } from "@/styles/tokens";
 
 export const metadata: Metadata = {
-  title: "华科探索 · 像素校园地图",
-  description: "校园地点探索、故事记录与步行、骑行导航",
+  title: "HUSTory · 华科像素校园",
+  description: "把校园走成你的故事：地点探索、故事记录与步行、骑行导航",
 };
 
 export const viewport: Viewport = {
