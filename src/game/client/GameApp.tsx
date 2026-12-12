@@ -612,6 +612,8 @@ export default function GameApp() {
         owners={owners}
         meId={boot.me.id}
         focus={focus}
+        storyNotes={storyNotes}
+        onLikeStory={(storyId) => void likeStory(storyId)}
       />
 
       {routeView ? (
