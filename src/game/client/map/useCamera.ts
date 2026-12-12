@@ -176,7 +176,7 @@ export function useCamera(world: { w: number; h: number } | null, maxZoom = 6) {
       movedRef.current = false;
       // 点到按钮 / 链接 / 楼身命中区时不要开始拖拽，否则这些元素的 click 会被指针捕获吃掉
       // （capture 会把 click 事件重定向到 map-viewport，target 不再是楼身）
-      if ((ev.target as Element | null)?.closest?.("button, a, [role='button'], [data-pid], [data-footprint]")) return;
+      if ((ev.target as Element | null)?.closest?.("button, a, [role='button'], [data-pid], [data-footprint], [data-bid]")) return;
       stop();
       // 合成事件/指针已释放时 capture 会抛 NotFoundError，不能让它打断拖拽初始化
       try {

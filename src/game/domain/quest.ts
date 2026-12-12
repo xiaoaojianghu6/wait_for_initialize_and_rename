@@ -235,7 +235,7 @@ export const QUEST_PHASE_LABELS: Readonly<Record<QuestPhase, string>> = {
   claimed: "已收藏",
 };
 
-export const CONCEALED_STEP_LABEL = "前往解出的地点投递";
+export const CONCEALED_STEP_LABEL = "前往解出的地点打卡";
 export const CLAIM_HINT = "已盖章！在「我的」里也能翻看。";
 export const CLAIMED_TRACKER_TEXT = "已收入我的纪念章";
 export const BOARD_TRACKER_DONE = "三枚校园纪念章已集齐";

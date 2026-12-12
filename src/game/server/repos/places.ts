@@ -4,7 +4,7 @@
 
 import type { DatabaseSync } from "node:sqlite";
 import type { Place } from "../../domain/types";
-import { numberOf, nullableText, queryAll, queryOne, text, type Row } from "./rows";
+import { execute, numberOf, nullableText, queryAll, queryOne, text, type Row } from "./rows";
 
 const PLACE_COLUMNS = "id, name, tier, blurb, category, kind, sprite, source, x, y, lng, lat, building";
 
@@ -61,4 +61,54 @@ export function updatePlaceNaming(db: DatabaseSync, id: string, fields: { name?:
   args.push(id);
   const info = db.prepare(`UPDATE places SET ${sets.join(", ")} WHERE id = ?`).run(...args);
   return info.changes > 0;
+}
+
+/** 开发者模式：给未命名建筑建档（坐标来自生成器的 buildings-registry.json） */
+export function insertPlace(
+  db: DatabaseSync,
+  place: {
+    id: string;
+    name: string;
+    blurb: string;
+    tier: number;
+    category: string;
+    kind: string;
+    source: string;
+    x: number;
+    y: number;
+    lng: number;
+    lat: number;
+    building: string;
+  },
+): Place {
+  const seq = (queryOne(db, "SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM places")?.n as number) ?? 1;
+  execute(
+    db,
+    `INSERT INTO places (id, seq, name, tier, blurb, category, kind, sprite, source, x, y, lng, lat, building)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    place.id,
+    seq,
+    place.name,
+    place.tier,
+    place.blurb,
+    place.category,
+    place.kind,
+    null,
+    place.source,
+    place.x,
+    place.y,
+    place.lng,
+    place.lat,
+    place.building,
+  );
+  const row = queryOne(db, `SELECT ${PLACE_COLUMNS} FROM places WHERE id = ?`, place.id);
+  return toPlace(row as Row);
+}
+
+/** 开发者模式：删除地点。外键已开 CASCADE（故事/点赞/到访/图鉴/信件跟着删，玩家的 current_place_id 置空）。 */
+export function deletePlace(db: DatabaseSync, id: string): boolean {
+  const row = queryOne(db, "SELECT id FROM places WHERE id = ?", id);
+  if (!row) return false;
+  execute(db, "DELETE FROM places WHERE id = ?", id);
+  return true;
 }
