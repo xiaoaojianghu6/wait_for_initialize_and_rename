@@ -171,8 +171,9 @@ export function useCamera(world: { w: number; h: number } | null, maxZoom = 6) {
   const onPointerDown = useCallback(
     (ev: React.PointerEvent<HTMLDivElement>) => {
       if (ev.button !== 0 && ev.pointerType === "mouse") return;
-      // 点到按钮 / 链接时不要开始拖拽，否则按钮的 click 会被指针捕获吃掉
-      if ((ev.target as Element | null)?.closest?.("button, a, [role='button'], [data-pid]")) return;
+      // 点到按钮 / 链接 / 楼身命中区时不要开始拖拽，否则这些元素的 click 会被指针捕获吃掉
+      // （capture 会把 click 事件重定向到 map-viewport，target 不再是楼身）
+      if ((ev.target as Element | null)?.closest?.("button, a, [role='button'], [data-pid], [data-footprint]")) return;
       stop();
       ev.currentTarget.setPointerCapture(ev.pointerId);
       pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
