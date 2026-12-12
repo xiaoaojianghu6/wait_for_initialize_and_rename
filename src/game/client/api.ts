@@ -212,7 +212,7 @@ export type Bootstrap = {
       ownerId: string | null;
       ownerName: string | null;
       ownerLikes: number;
-      topStory: { id: string; title: string; likes: number; liked: boolean } | null;
+      topStory: { id: string; title: string; author: string; likes: number; liked: boolean } | null;
     }
   >;
   mail: { total: number; byPlace: Record<string, number> };

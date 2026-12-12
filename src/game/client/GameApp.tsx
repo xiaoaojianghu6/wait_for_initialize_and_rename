@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import GameMap from "./map/GameMap";
 import { Icon } from "./icons";
 import { avatarSvg, stampSvg, useVendorScripts } from "./vendor";
+import { placeTitle } from "../domain/place";
 import {
   api,
   type AvatarOptionsView,
@@ -66,6 +67,30 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "publish", label: "发布" },
   { id: "profile", label: "我的" },
 ];
+
+function hashName(name: string): number {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+function defaultAvatarOptions(name: string): { look: string; tone: string; item: string } {
+  const looks = Object.keys(AVATAR_OPTIONS.look);
+  const tones = Object.keys(AVATAR_OPTIONS.tone);
+  const items = Object.keys(AVATAR_OPTIONS.item);
+  const h = hashName(name);
+  return { look: looks[h % looks.length], tone: tones[(h >> 3) % tones.length], item: items[(h >> 6) % items.length] };
+}
+
+function haversineMeters(a: { lng: number; lat: number }, b: { lng: number; lat: number }): number {
+  const R = 6371000;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const la1 = (a.lat * Math.PI) / 180;
+  const la2 = (b.lat * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+}
 
 function toPlace(p: PlaceView): Place {
   const tier = p.tier === 1 ? 1 : p.tier === 2 ? 2 : 3;
@@ -240,6 +265,18 @@ export default function GameApp() {
 
   const daily = boot?.quests.find((q) => q.phase === "active" || q.phase === "ready") ?? boot?.quests[0] ?? null;
   const questIds = useMemo(() => (daily ? daily.steps.filter((s) => !s.done && s.placeId).map((s) => s.placeId as string) : []), [daily]);
+  const psDistance = useCallback(
+    (place: PlaceView): string => {
+      const from = boot
+        ? boot.places.find((p) => p.id === boot.me.currentPlaceId) ?? boot.places.find((p) => p.id === "south-gate")
+        : undefined;
+      if (!from) return "";
+      const m = haversineMeters(from, place);
+      return m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${m}m`;
+    },
+    [boot],
+  );
+
   const owners = useMemo(() => {
     const map: Record<string, string> = {};
     for (const [placeId, info] of Object.entries(boot?.storiesByPlace ?? {})) if (info.ownerId) map[placeId] = info.ownerId;
@@ -248,7 +285,7 @@ export default function GameApp() {
 
   // 地图气泡：每个地点点赞最高的一条故事（zoom 足够时直接在地图上点赞）
   const storyNotes = useMemo(() => {
-    const map: Record<string, { id: string; title: string; likes: number; liked: boolean }> = {};
+    const map: Record<string, { id: string; title: string; author: string; likes: number; liked: boolean }> = {};
     for (const [placeId, info] of Object.entries(boot?.storiesByPlace ?? {})) {
       if (info.topStory) map[placeId] = info.topStory;
     }
@@ -605,78 +642,120 @@ export default function GameApp() {
 
       {selected ? (
         <section className="place-sheet pixel-panel" aria-label={selected.name}>
-          <header className="ps-head">
-            {selected.sprite ? (
-              <img
-                className="ps-hero"
-                src={`/game/assets/landmarks/${selected.sprite}.png`}
-                alt=""
-                height={72}
-              />
-            ) : null}
-            <div>
-              <h2>{selected.name}</h2>
-              <p className="ps-blurb">
-                {selected.category === "landmark" ? "地标 · " : ""}
-                {selected.blurb || "校园的一角。"}
-              </p>
+          {selected.sprite ? (
+            <div className="sheet-hero">
+              <img className="sheet-hero-img" src={`/game/assets/landmarks/${selected.sprite}.png`} alt="" />
+              <button type="button" className="icon-btn sheet-close" aria-label="关闭" onClick={() => setSelectedId(null)}>
+                <Icon name="close" size={17} />
+              </button>
+              <span className="sheet-category">{selected.category === "landmark" ? "地标" : selected.category}</span>
             </div>
-            <button type="button" className="icon-button" aria-label="关闭" onClick={() => setSelectedId(null)}>
-              ✕
-            </button>
-          </header>
+          ) : null}
 
-          <div className="gq-meta">
-            {detail?.place.visited ? <span className="gq-tag on">已到访</span> : <span className="gq-tag">还没去过</span>}
-            {detail?.place.visitCount ? <span className="gq-tag">来过 {detail.place.visitCount} 次</span> : null}
+          <div className="sheet-scroll">
+            <div className="place-heading">
+              <div>
+                <h1>{selected.name}</h1>
+                <p>
+                  <Icon name="footsteps" /> 距你 {psDistance(selected) || "—"}
+                </p>
+              </div>
+              <button type="button" className="mini-button" onClick={() => void navigateTo(toPlace(selected))}>
+                <Icon name="compass" /> 去这里
+              </button>
+            </div>
+            <p className="place-description">{selected.blurb || "校园的一角。"}</p>
+
             {detail?.owner ? (
-              <span className="gq-tag owner">
-                <Icon name="crown" size={13} /> {detail.owner.author} 守着这里
-              </span>
+              <div className="owner-banner">
+                <span
+                  className="owner-avatar"
+                  aria-hidden="true"
+                  dangerouslySetInnerHTML={{ __html: avatarSvg(defaultAvatarOptions(detail.owner.author)) }}
+                />
+                <span className="owner-info">
+                  <small>👑 当前占领者</small>
+                  <strong>@{detail.owner.author}</strong>
+                  <span className="heart-inline">♥ {detail.owner.likes}</span>
+                </span>
+                <span className="pennant" aria-hidden="true">
+                  {placeTitle(selected)}
+                </span>
+              </div>
+            ) : (
+              <p className="empty-owner">这里还没有人占领。写下第一条故事，再攒点赞，这里就是你的了。</p>
+            )}
+
+            {(() => {
+              const lessons = (intel?.lessons ?? []).filter((lesson) => lesson.placeId === selected.id);
+              const match = (intel?.matches ?? []).find((item) => item.placeId === selected.id);
+              if (lessons.length === 0 && !match) return null;
+              return (
+                <p className="gq-hint place-intel">
+                  {lessons.length ? `今天在这里上课：${lessons.map((lesson) => lesson.course).join("、")}` : ""}
+                  {lessons.length && match ? " · " : ""}
+                  {match ? `${match.start.slice(11, 16)} 有球局，还差 ${match.slots} 人` : ""}
+                </p>
+              );
+            })()}
+
+            <div className="gq-actions">
+              <button type="button" className="gq-action primary" disabled={busy} onClick={doVisit}>
+                {detail?.place.visited ? "再盖一个章" : "我到了"}
+              </button>
+              <button type="button" className="gq-action" disabled={busy || !detail?.place.visited} onClick={() => setCompose(true)}>
+                写一张
+              </button>
+            </div>
+            {!detail?.place.visited ? <p className="gq-hint">先到访，才能在这里留下故事。</p> : null}
+
+            <div className="story-section-title">
+              这里发生的事
+              <small>{detail ? `${detail.stories.length} 条` : ""}</small>
+            </div>
+            {(detail?.stories ?? []).slice(0, 4).map((story) => (
+              <article key={story.id} className="story-card">
+                <div className="story-card-head">
+                  <span
+                    className="mini-avatar"
+                    aria-hidden="true"
+                    dangerouslySetInnerHTML={{ __html: avatarSvg(defaultAvatarOptions(story.author)) }}
+                  />
+                  <span className="author-name">@{story.author}</span>
+                </div>
+                <h2>{story.title}</h2>
+                <p>{story.body}</p>
+                <div className="story-card-footer">
+                  <button
+                    type="button"
+                    className={`like-button${story.liked ? " liked" : ""}`}
+                    onClick={() => void doLike(story)}
+                    aria-label={story.liked ? "取消喜欢" : "喜欢"}
+                    aria-pressed={story.liked}
+                  >
+                    <Icon name="heart" size={15} /> {story.likes}
+                  </button>
+                  {detail?.owner && detail.owner.author !== story.author && detail.owner.likes > story.likes ? (
+                    <span className="claim-hint">再获 {detail.owner.likes - story.likes} 赞即可占领</span>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+            {detail && detail.stories.length === 0 ? (
+              <p className="empty-state">这里还没有故事，你可以做第一个。</p>
             ) : null}
           </div>
 
-          {(() => {
-            const lessons = (intel?.lessons ?? []).filter((lesson) => lesson.placeId === selected.id);
-            const match = (intel?.matches ?? []).find((item) => item.placeId === selected.id);
-            if (lessons.length === 0 && !match) return null;
-            return (
-              <p className="gq-hint place-intel">
-                {lessons.length ? `今天在这里上课：${lessons.map((lesson) => lesson.course).join("、")}` : ""}
-                {lessons.length && match ? " · " : ""}
-                {match ? `${match.start.slice(11, 16)} 有球局，还差 ${match.slots} 人` : ""}
-              </p>
-            );
-          })()}
-
-          <div className="gq-actions">
-            <button type="button" className="gq-action primary" disabled={busy} onClick={doVisit}>
-              我到了
+          <footer className="sheet-footer">
+            <button
+              type="button"
+              className="primary-button"
+              disabled={busy}
+              onClick={() => (detail?.place.visited ? setCompose(true) : doVisit())}
+            >
+              <Icon name="crown" /> {detail?.place.visited ? "留下我的故事" : "我也来挑战"}
             </button>
-            <button type="button" className="gq-action" disabled={busy} onClick={() => void navigateTo(toPlace(selected))}>
-              <Icon name="compass" size={15} /> 带我去
-            </button>
-            <button type="button" className="gq-action" disabled={busy || !detail?.place.visited} onClick={() => setCompose(true)}>
-              写一张
-            </button>
-          </div>
-          {!detail?.place.visited ? <p className="gq-hint">先到访，才能在这里留下故事。</p> : null}
-
-          <ul className="gq-stories">
-            {(detail?.stories ?? []).slice(0, 4).map((story) => (
-              <li key={story.id} className="gq-story">
-                <div className="gq-story-head">
-                  <strong>{story.title}</strong>
-                  <button type="button" className={`gq-like${story.liked ? " on" : ""}`} onClick={() => void doLike(story)} aria-label={story.liked ? "取消喜欢" : "喜欢"}>
-                    <Icon name="heart" size={14} /> {story.likes}
-                  </button>
-                </div>
-                <p>{story.body}</p>
-                <small>{story.author}</small>
-              </li>
-            ))}
-            {detail && detail.stories.length === 0 ? <li className="gq-empty">这里还没有故事，你可以做第一个。</li> : null}
-          </ul>
+          </footer>
         </section>
       ) : null}
 
@@ -855,28 +934,56 @@ export default function GameApp() {
       ) : null}
 
       {compose ? (
-        <div className="modal-layer" role="dialog" aria-modal="true">
-          <div className="modal-card pixel-panel gq-compose">
-            <header className="gq-modal-head">
-              <h2>写给下一个到这儿的人</h2>
-              <button type="button" className="icon-button" aria-label="关闭" onClick={() => setCompose(false)}>
-                ✕
+        <div className="modal-layer" role="dialog" aria-modal="true" aria-label="发布故事">
+          <div className="modal-card pixel-panel compose-card">
+            <header className="modal-header">
+              <button type="button" className="icon-btn" aria-label="返回" onClick={() => setCompose(false)}>
+                <Icon name="back" size={17} />
               </button>
+              <h2>发布故事</h2>
             </header>
-            <p className="gq-hint">留给：{selected?.name ?? "当前地点"} · 印章会记下这一天</p>
-            <label className="gq-field">
-              <span>标题</span>
-              <input value={title} maxLength={32} onChange={(e) => setTitle(e.target.value)} placeholder="一句话就好" />
-            </label>
-            <label className="gq-field">
-              <span>正文</span>
-              <textarea value={body} maxLength={500} rows={5} onChange={(e) => setBody(e.target.value)} placeholder="这里让你想起了什么？" />
-            </label>
-            <div className="gq-actions">
-              <button type="button" className="gq-action primary" disabled={busy} onClick={() => void doPublish()}>
-                留在这里
-              </button>
+            <div className="modal-body">
+              <div className="location-confirm">
+                <Icon name="check" />
+                <div className="location-text">
+                  <strong className="arrived">定位成功 · 已到达 {selected?.name ?? "未知地点"}</strong>
+                  <small>只有亲自到场，才能在这里留下故事</small>
+                </div>
+              </div>
+              <div className="form-row">
+                <label htmlFor="story-title">标题</label>
+                <input
+                  id="story-title"
+                  type="text"
+                  value={title}
+                  maxLength={32}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="一句话记录这里"
+                />
+                <p className="field-count">{title.length}/32</p>
+              </div>
+              <div className="form-row">
+                <label htmlFor="story-body">正文</label>
+                <textarea
+                  id="story-body"
+                  value={body}
+                  maxLength={500}
+                  rows={5}
+                  onChange={(e) => setBody(e.target.value)}
+                  placeholder="这里让你想起了什么？"
+                />
+                <p className="field-count">{body.length}/500</p>
+              </div>
+              <p className="form-hint">
+                <Icon name="crown" />
+                <span>故事获赞超过当前占领者，这个地点就归你了。</span>
+              </p>
             </div>
+            <footer className="modal-footer">
+              <button type="button" className="primary-button" disabled={busy} onClick={() => void doPublish()}>
+                <Icon name="upload" /> 发布故事
+              </button>
+            </footer>
           </div>
         </div>
       ) : null}

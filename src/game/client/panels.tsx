@@ -34,6 +34,26 @@ function period(lesson: LessonView): string {
   return `第 ${lesson.startPeriod}-${lesson.endPeriod} 节`;
 }
 
+
+/** 第二位同学贡献的 48px 卡通图标，按场景取用 */
+const PLACE_ICONS: Record<string, string> = {
+  teaching: "study",
+  college: "study",
+  sports: "sport",
+  canteen: "food",
+  dorm: "bike",
+  landmark: "atlas",
+  public: "service",
+  staff: "atlas",
+  other: "tea",
+};
+
+function placeIcon(place: PlaceView | undefined): string | null {
+  if (!place) return null;
+  const name = PLACE_ICONS[place.category];
+  return name ? `/game/assets/icons/${name}.png` : null;
+}
+
 export function IntelPanel({ data, places, onGo }: IntelProps) {
   const [tab, setTab] = useState<"lesson" | "match" | "post">("lesson");
   const byId = new Map(places.map((place) => [place.id, place]));
@@ -53,13 +73,13 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
     <div className="intel">
       <div className="intel-tabs" role="tablist">
         <button type="button" className={`intel-tab${tab === "lesson" ? " on" : ""}`} onClick={() => setTab("lesson")}>
-          今天有课 <b>{data.lessons.length}</b>
+          <img src="/game/assets/icons/study.png" alt="" width={22} height={22} /> 今天有课 <b>{data.lessons.length}</b>
         </button>
         <button type="button" className={`intel-tab${tab === "match" ? " on" : ""}`} onClick={() => setTab("match")}>
-          约球 <b>{data.matches.length}</b>
+          <img src="/game/assets/icons/sport.png" alt="" width={22} height={22} /> 约球 <b>{data.matches.length}</b>
         </button>
         <button type="button" className={`intel-tab${tab === "post" ? " on" : ""}`} onClick={() => setTab("post")}>
-          新鲜事 <b>{data.posts.length}</b>
+          <img src="/game/assets/icons/tea.png" alt="" width={22} height={22} /> 新鲜事 <b>{data.posts.length}</b>
         </button>
       </div>
 
@@ -74,6 +94,9 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
           {data.lessons.map((lesson, index) => (
             <div key={`${lesson.course}-${index}`} className="intel-row">
               <div>
+                {placeIcon(lesson.placeId ? byId.get(lesson.placeId) : undefined) ? (
+                  <img className="intel-icon" src={placeIcon(lesson.placeId ? byId.get(lesson.placeId) : undefined) ?? undefined} alt="" width={24} height={24} />
+                ) : null}
                 <strong>{lesson.course}</strong>
                 <small>
                   {period(lesson)}
@@ -104,6 +127,7 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
           {data.matches.map((match: MatchView) => (
             <div key={match.id} className="intel-row">
               <div>
+                <img className="intel-icon" src="/game/assets/icons/sport.png" alt="" width={24} height={24} />
                 <strong>{match.title}</strong>
                 <small>
                   {match.start.slice(5, 16).replace("T", " ")} · {match.placeName ?? match.location} · 还差 {match.slots} 人
@@ -127,6 +151,9 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
           {data.posts.map((post: HotView) => (
             <div key={post.id} className="intel-row">
               <div>
+                {placeIcon(post.placeId ? byId.get(post.placeId) : undefined) ? (
+                  <img className="intel-icon" src={placeIcon(post.placeId ? byId.get(post.placeId) : undefined) ?? undefined} alt="" width={24} height={24} />
+                ) : <img className="intel-icon" src="/game/assets/icons/tea.png" alt="" width={24} height={24} />}
                 <strong>{post.title}</strong>
                 <small>{post.excerpt}</small>
               </div>
@@ -482,6 +509,10 @@ export function Journal({
             </div>
 
             <div className="journal-side">
+              <div className="journal-block mascot-block">
+                <img src="/game/assets/mascot.png" alt="校园吉祥物" width={64} height={100} />
+                <p>走一走，把校园收进你的手账。</p>
+              </div>
               <div className="journal-block preference-block">
                 <h2>
                   偏好总结 <small>去过 {me.preferences.totalVisits} 次</small>

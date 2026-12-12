@@ -284,8 +284,83 @@ const boundRing = toPx(boundary.ring, SS);
 const boundMask = new Mask(IW, IH);
 boundMask.fillPoly(boundRing, 1);
 const inBound = (x, y) => boundMask.at(x, y);
+const CAT = {
+  college: { roof: "#d0906c", roofLight: "#e2ad8c", roofDeep: "#b97a59", batch: 0 },
+  teaching: { roof: "#d6b071", roofLight: "#e8c995", roofDeep: "#bd975c", batch: 0 },
+  dorm: { roof: "#d2a184", roofLight: "#e3bda4", roofDeep: "#b9886c", batch: 1 },
+  canteen: { roof: "#d99a90", roofLight: "#e9b7ae", roofDeep: "#c07f75", batch: 2 },
+  sports: { roof: "#a6bd91", roofLight: "#bfd2ab", roofDeep: "#8da277", batch: 2 },
+  public: { roof: "#dcc9a3", roofLight: "#eddfc2", roofDeep: "#c4af8a", batch: 2 },
+  staff: { roof: "#c4b6a5", roofLight: "#d6c9ba", roofDeep: "#ab9d8c", batch: 3 },
+  other: { roof: "#cfc5b8", roofLight: "#e0d7cb", roofDeep: "#b6aa9c", batch: 3 },
+};
+const H_RANGE = {
+  college: [10, 18], teaching: [11, 19], public: [12, 22], dorm: [15, 25],
+  canteen: [8, 13], sports: [6, 10], staff: [9, 15], other: [6, 12],
+};
+const WALL = { front: "#f6ead9", left: "#e6d8c7", right: "#cdbcab" };
+const OUTLINE = "#54402f";
+const simplify = (ring, tol) => {
+  const out = [ring[0]];
+  for (let i = 1; i < ring.length - 1; i++) {
+    const p = ring[i];
+    const q = out[out.length - 1];
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= tol) out.push(p);
+  }
+  if (out.length < 3) return ring;
+  out.push(ring[0]);
+  return out;
+};
+
+
+const bd = [];
+let skippedBig = 0;
+let skippedPitch = 0;
+for (const f of buildingFC.features) {
+  const g = f.geometry;
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  const cat = CAT[f.properties.category] ? f.properties.category : "other";
+  const meta = CAT[cat];
+  for (const poly of polys) {
+    const raw = toPx(poly[0]);
+    if (raw.length < 4) continue;
+    const areaRaw = Math.abs(ringArea(raw));
+    if (areaRaw > 60000) {
+      skippedBig++;
+      if (process.env.DBG) console.log("skip-big", f.properties.id, f.properties.name, areaRaw);
+      continue;
+    }
+    const ring = simplify(raw, 0.8);
+    const area = Math.abs(ringArea(ring));
+    if (area < 4) continue;
+    const [lo, hi] = H_RANGE[cat];
+    const h = area < 14 ? Math.max(3, (lo + (hi - lo) * Math.min(1, Math.sqrt(area) / 13)) * 0.55) : lo + (hi - lo) * Math.min(1, Math.sqrt(area) / 13);
+    const maxY = Math.max(...ring.map((p) => p[1]));
+    const ccx = ring.reduce((a, p) => a + p[0], 0) / ring.length;
+    const ccy = ring.reduce((a, p) => a + p[1], 0) / ring.length;
+    const nm = f.properties.name || "";
+    const open = /操场|足球场|篮球场|网球场|排球场|球场|田径|泳池|游泳池|看台|体育场/.test(nm);
+    // 只有「球场本身」和球场里没有名字的看台/棚子才不算楼；有名字的院系楼哪怕压到球场也照画
+    const VENUE = /^(光谷体育馆|韵苑体育馆|游泳馆|球类馆|健身馆|体育部仓库|东体育馆|西体育馆)$/;
+    if (open || (pitchMask.at(ccx * SS, ccy * SS) && !VENUE.test(nm))) {
+      skippedPitch++;
+      if (process.env.DBG && /东九/.test(nm)) console.log("skip-pitch", f.properties.id, nm, areaRaw, open);
+      continue;
+    }
+    bd.push({ id: f.properties.id, name: f.properties.name || "", cat, meta, ring, area, h, maxY, open, tier: f.properties.labelTier });
+  }
+}
+// 楼栋掩码（给树让位）
+for (const b of bd) buildingMask.fillPoly(b.ring.map(([x, y]) => [x * SS, y * SS]), 1);
+bd.sort((a, b) => a.maxY - b.maxY);
+
+// 楼栋包围盒（内部像素）提前算好，交给植被做留白：树根不能贴墙长
+const vegBoxes = bd.filter((b) => !b.open).map((b) => {
+  const bb = bboxOf(b.ring);
+  return { x0: bb.x0 * SS, y0: bb.y0 * SS, x1: bb.x1 * SS, y1: bb.y1 * SS };
+});
 const veg = buildVegetation({
-  waterMask, roadMask, pitchMask, forestMask, parkMask, buildingMask, roads, inBound, SS,
+  waterMask, roadMask, pitchMask, forestMask, parkMask, buildingMask, roads, inBound, SS, boxes: vegBoxes,
 });
 const treeCount = veg.counts.trees;
 const propSpots = veg.props;
@@ -358,78 +433,12 @@ const { encodePNG } = await import("./lib/raster.mjs");
 fs.writeFileSync(path.join(OUT_MAP, "terrain.png"), encodePNG(small.width, small.height, small.data));
 
 // ───────────────────────── 楼栋 SVG（2.5D） ─────────────────────────
-const CAT = {
-  college: { roof: "#d0906c", roofLight: "#e2ad8c", roofDeep: "#b97a59", batch: 0 },
-  teaching: { roof: "#d6b071", roofLight: "#e8c995", roofDeep: "#bd975c", batch: 0 },
-  dorm: { roof: "#d2a184", roofLight: "#e3bda4", roofDeep: "#b9886c", batch: 1 },
-  canteen: { roof: "#d99a90", roofLight: "#e9b7ae", roofDeep: "#c07f75", batch: 2 },
-  sports: { roof: "#a6bd91", roofLight: "#bfd2ab", roofDeep: "#8da277", batch: 2 },
-  public: { roof: "#dcc9a3", roofLight: "#eddfc2", roofDeep: "#c4af8a", batch: 2 },
-  staff: { roof: "#c4b6a5", roofLight: "#d6c9ba", roofDeep: "#ab9d8c", batch: 3 },
-  other: { roof: "#cfc5b8", roofLight: "#e0d7cb", roofDeep: "#b6aa9c", batch: 3 },
-};
-const H_RANGE = {
-  college: [10, 18], teaching: [11, 19], public: [12, 22], dorm: [15, 25],
-  canteen: [8, 13], sports: [6, 10], staff: [9, 15], other: [6, 12],
-};
-const WALL = { front: "#f6ead9", left: "#e6d8c7", right: "#cdbcab" };
-const OUTLINE = "#54402f";
-const simplify = (ring, tol) => {
-  const out = [ring[0]];
-  for (let i = 1; i < ring.length - 1; i++) {
-    const p = ring[i];
-    const q = out[out.length - 1];
-    if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= tol) out.push(p);
-  }
-  if (out.length < 3) return ring;
-  out.push(ring[0]);
-  return out;
-};
 const f1 = (n) => (Math.round(n * 10) / 10).toString();
 const rgbCss = (c) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
 const pathOf = (pts, close = true) =>
   `M${pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}${close ? "Z" : ""}`;
 
-const bd = [];
-let skippedBig = 0;
-let skippedPitch = 0;
-for (const f of buildingFC.features) {
-  const g = f.geometry;
-  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
-  const cat = CAT[f.properties.category] ? f.properties.category : "other";
-  const meta = CAT[cat];
-  for (const poly of polys) {
-    const raw = toPx(poly[0]);
-    if (raw.length < 4) continue;
-    const areaRaw = Math.abs(ringArea(raw));
-    if (areaRaw > 60000) {
-      skippedBig++;
-      if (process.env.DBG) console.log("skip-big", f.properties.id, f.properties.name, areaRaw);
-      continue;
-    }
-    const ring = simplify(raw, 0.8);
-    const area = Math.abs(ringArea(ring));
-    if (area < 4) continue;
-    const [lo, hi] = H_RANGE[cat];
-    const h = area < 14 ? Math.max(3, (lo + (hi - lo) * Math.min(1, Math.sqrt(area) / 13)) * 0.55) : lo + (hi - lo) * Math.min(1, Math.sqrt(area) / 13);
-    const maxY = Math.max(...ring.map((p) => p[1]));
-    const ccx = ring.reduce((a, p) => a + p[0], 0) / ring.length;
-    const ccy = ring.reduce((a, p) => a + p[1], 0) / ring.length;
-    const nm = f.properties.name || "";
-    const open = /操场|足球场|篮球场|网球场|排球场|球场|田径|泳池|游泳池|看台|体育场/.test(nm);
-    // 只有「球场本身」和球场里没有名字的看台/棚子才不算楼；有名字的院系楼哪怕压到球场也照画
-    const VENUE = /^(光谷体育馆|韵苑体育馆|游泳馆|球类馆|健身馆|体育部仓库|东体育馆|西体育馆)$/;
-    if (open || (pitchMask.at(ccx * SS, ccy * SS) && !VENUE.test(nm))) {
-      skippedPitch++;
-      if (process.env.DBG && /东九/.test(nm)) console.log("skip-pitch", f.properties.id, nm, areaRaw, open);
-      continue;
-    }
-    bd.push({ id: f.properties.id, name: f.properties.name || "", cat, meta, ring, area, h, maxY, open, tier: f.properties.labelTier });
-  }
-}
-// 楼栋掩码（给树让位）
-for (const b of bd) buildingMask.fillPoly(b.ring.map(([x, y]) => [x * SS, y * SS]), 1);
-bd.sort((a, b) => a.maxY - b.maxY);
+
 
 const svg = [];
 svg.push(
