@@ -145,6 +145,8 @@ export type MeView = PlayerBrief & {
   titleOptions: { id: string; title: string }[];
   /** 我写过的故事（手账里展示，最新在前） */
   myStories: { id: string; title: string; placeId: string; placeName: string; likes: number; createdAt: string }[];
+  /** 今天的到访时间线（足迹页用，东八区当日） */
+  todayVisits: { placeId: string; placeName: string; at: string }[];
 };
 
 export type StoryView = Story & { liked: boolean };
@@ -349,6 +351,13 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
         achievements,
       }),
       preferences: getProfilePreferences(visits, places),
+      todayVisits: visits
+        .filter((visit) => visit.day === localDay(Date.now()))
+        .map((visit) => ({
+          placeId: visit.placeId,
+          placeName: placeById.get(visit.placeId)?.name ?? visit.placeId,
+          at: visit.at,
+        })),
       achievements: achievements.map((achievement) => achievementView(achievement, placeById.get(achievement.placeId) ?? null)),
       questStamps: listClaimed(db, player.id).map((claim) => {
         const def = questById.get(claim.questId);

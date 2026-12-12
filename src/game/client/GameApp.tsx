@@ -135,6 +135,8 @@ export default function GameApp() {
   const [focus, setFocus] = useState<{ id: string; seq: number } | null>(null);
   const [quest, setQuest] = useState<QuestView | null>(null);
   const [compose, setCompose] = useState(false);
+  const [storyImage, setStoryImage] = useState("");
+  const [questTab, setQuestTab] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -473,16 +475,35 @@ export default function GameApp() {
     }
   }
 
+  /** 图片压到 1024px 宽的 jpeg dataURL，避免把 base64 原图塞进请求 */
+  function pickStoryImage(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setStoryImage(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function doPublish() {
     if (!selected || busy) return;
     if (title.trim().length < 2) return say("标题至少写两个字");
     if (body.trim().length < 6) return say("正文再多写一点");
     setBusy(true);
     try {
-      await api.publish(selected.id, title.trim(), body.trim());
+      await api.publish(selected.id, title.trim(), body.trim(), storyImage);
       setCompose(false);
       setTitle("");
       setBody("");
+      setStoryImage("");
       await Promise.all([refresh(), loadDetail(selected.id)]);
       say("故事已经留在这里了");
     } catch (error) {
@@ -501,12 +522,13 @@ export default function GameApp() {
     }
   }
 
-  async function doQuest(action: QuestView["next"], answer?: string) {
-    if (!daily || !action) return;
+  async function doQuest(action: QuestView["next"], answer?: string, questId?: string) {
+    const activeQuest = questId ?? daily?.id;
+    if (!activeQuest || !action) return;
     setBusy(true);
     try {
       // visit / publish 是「去这里」的提示：委托还没接才要 accept，已经接了就直接带路
-      if ((action.action === "visit" || action.action === "publish") && daily.phase !== "available") {
+      if ((action.action === "visit" || action.action === "publish") && (daily?.phase ?? "available") !== "available") {
         if (action.placeId) {
           setFocus({ id: action.placeId, seq: Date.now() });
           setPanel("none");
@@ -515,18 +537,18 @@ export default function GameApp() {
       }
       const kind = action.action === "visit" || action.action === "publish" ? "accept" : action.action;
       if (kind === "accept") {
-        await api.quest(daily.id, "accept");
+        await api.quest(activeQuest, "accept");
         await refresh();
         say("委托接了，去地图上找它");
       } else if (kind === "guess") {
         if (!answer) return say("先选一个地点");
-        const next = await api.quest(daily.id, "answer", answer);
+        const next = await api.quest(activeQuest, "answer", answer);
         if (next.wrongHint) say(next.wrongHint);
         await refresh();
       } else if (kind === "claim") {
-        await api.quest(daily.id, "claim");
+        await api.quest(activeQuest, "claim");
         await refresh();
-        say(`领到印章：${daily.reward}`);
+        say(`领到印章：${daily?.reward ?? "纪念章"}`);
       }
       if (action.placeId) {
         setFocus({ id: action.placeId, seq: Date.now() });
@@ -829,109 +851,185 @@ export default function GameApp() {
       {panel !== "none" ? (
         <div className="modal-layer" role="dialog" aria-modal="true">
           <div className="modal-card pixel-panel">
-            <header className="gq-modal-head">
-              <h2>{panel === "quest" ? "今日委托" : panel === "footprints" ? "我的足迹" : panel === "intel" ? "校园情报" : "我的档案"}</h2>
-              <button type="button" className="icon-button" aria-label="关闭" onClick={() => setPanel("none")}>
-                ✕
+            <header className="modal-header">
+              <h1>{panel === "quest" ? "校园委托板" : panel === "footprints" ? "今日足迹" : "校园情报"}</h1>
+              <button type="button" className="icon-btn" aria-label="关闭" onClick={() => setPanel("none")}>
+                <Icon name="close" size={17} />
               </button>
             </header>
 
-            {panel === "quest" && daily ? (
-              <div className="gq-quest">
-                <p className="gq-intro">{daily.intro}</p>
-                <ol className="gq-steps">
-                  {daily.steps.map((step, index) => (
-                    <li key={`${step.label}-${index}`} className={`${step.done ? "done" : ""}${step.current ? " current" : ""}`}>
-                      <span className="gq-step-no">{step.done ? "✓" : index + 1}</span>
-                      <span>{step.concealed && !step.done ? "？？？" : step.label}</span>
-                    </li>
-                  ))}
-                </ol>
-                {daily.clue ? <p className="gq-clue">{daily.clue}</p> : null}
-                {daily.next?.action === "guess" ? (
-                  <div className="gq-guesses">
-                    {daily.guessOptions.map((option) => (
-                      <button key={option.id} type="button" className="gq-action" disabled={busy} onClick={() => void doQuest(daily.next, option.id)}>
-                        {option.name}
+            {panel === "quest" && daily ? (() => {
+              const shown = boot.quests.find((quest) => quest.id === (questTab ?? daily.id)) ?? daily;
+              const solving = shown.phase === "active" && shown.next?.action === "guess";
+              return (
+                <div className="modal-body quest-ledger">
+                  <div className="quest-tabs" role="group" aria-label="挑选委托">
+                    {boot.quests.map((quest) => (
+                      <button
+                        key={quest.id}
+                        type="button"
+                        aria-pressed={quest.id === shown.id}
+                        onClick={() => setQuestTab(quest.id)}
+                      >
+                        <span dangerouslySetInnerHTML={{ __html: stampSvg(quest.art) }} />
+                        <span>{quest.name}</span>
                       </button>
                     ))}
                   </div>
-                ) : null}
-                <div className="gq-actions">
-                  {daily.next ? (
-                    <button type="button" className="gq-action primary" disabled={busy} onClick={() => void doQuest(daily.next)}>
-                      {daily.phase === "available" ? "接下委托" : daily.next.label ?? "继续"}
-                    </button>
-                  ) : null}
-                  {daily.phase === "ready" ? (
-                    <button type="button" className="gq-action primary" disabled={busy} onClick={() => void doQuest({ action: "claim", placeId: null, label: null })}>
-                      领取 {daily.reward}
-                    </button>
-                  ) : null}
-                </div>
-                {daily.wrongHint ? <p className="gq-hint">{daily.wrongHint}</p> : null}
-              </div>
-            ) : null}
-
-            {panel === "footprints" ? (
-              <>
-                {boot.notices.length ? (
-                  <section className="gq-quest-stamps" aria-label="最近">
-                    <h3>最近</h3>
-                    <ul className="gq-notices">
-                      {boot.notices.map((notice) => (
-                        <li key={notice.id}>
-                          <button type="button" className="gq-link" onClick={() => openPlace(toPlace(boot.places.find((p) => p.id === notice.placeId)!))}>
-                            {notice.text}
-                          </button>
+                  <div className="quest-sheet">
+                    <div className="quest-sheet-head">
+                      <div>
+                        <small>{shown.kind} · {shown.phaseLabel}</small>
+                        <h2>{shown.name}</h2>
+                      </div>
+                      <div className="quest-emblem" dangerouslySetInnerHTML={{ __html: stampSvg(shown.art) }} />
+                    </div>
+                    <p className="quest-intro">{shown.intro}</p>
+                    <ol className="quest-itinerary">
+                      {shown.steps.map((step, index) => (
+                        <li key={`${shown.id}-${index}`} className={step.done ? "done" : step.current && shown.phase === "active" ? "now" : ""}>
+                          <i aria-hidden="true">{step.done ? "✓" : index + 1}</i>
+                          {step.concealed && !step.done ? "前往解出线索的地点" : step.label}
                         </li>
                       ))}
-                    </ul>
-                  </section>
-                ) : null}
-                {boot.me.questStamps.length ? (
-                  <section className="gq-quest-stamps" aria-label="委托纪念章">
-                    <h3>委托纪念章</h3>
-                    <div className="gq-stamp-grid">
-                      {boot.me.questStamps.map((stamp) => (
-                        <div key={stamp.questId} className="gq-stamp quest">
-                          <span dangerouslySetInnerHTML={{ __html: stampSvg(stamp.art) }} />
-                          <small>{stamp.name}</small>
+                    </ol>
+                    {solving && shown.clue ? (
+                      <div className="quest-clue">
+                        <p>{shown.clue}</p>
+                        <div className="quest-guesses" role="group" aria-label="选择地点">
+                          {shown.guessOptions.map((option) => (
+                            <button key={option.id} type="button" disabled={busy} onClick={() => void doQuest(shown.next, option.id, shown.id)}>
+                              {option.name}
+                            </button>
+                          ))}
                         </div>
-                      ))}
+                      </div>
+                    ) : null}
+                    <p className="quest-answer" role="status">{shown.wrongHint ?? ""}</p>
+                    <div className="quest-reward">
+                      <div>
+                        <small>{shown.phase === "claimed" ? "已收入我的纪念章" : "完成可领取"}</small>
+                        <strong>{shown.reward}</strong>
+                      </div>
+                      {shown.phase === "available" ? (
+                        <button type="button" className="quest-seal" disabled={busy} onClick={() => void doQuest({ action: "accept", placeId: null, label: null }, undefined, shown.id)}>
+                          接下委托
+                        </button>
+                      ) : null}
+                      {shown.phase === "ready" ? (
+                        <button type="button" className="quest-seal" disabled={busy} onClick={() => void doQuest({ action: "claim", placeId: null, label: null }, undefined, shown.id)}>
+                          领取纪念章
+                        </button>
+                      ) : null}
+                      {shown.phase === "active" && !solving && shown.next ? (
+                        <button type="button" className="quest-seal" disabled={busy} onClick={() => void doQuest(shown.next)}>
+                          {shown.next.label ?? (shown.next.action === "publish" ? "写观察手记" : "在地图上找")}
+                        </button>
+                      ) : null}
                     </div>
-                  </section>
-                ) : null}
-                {boot.me.specialStamps?.length ? (
-                  <section className="gq-quest-stamps" aria-label="天气限定章">
-                    <h3>天气限定章</h3>
-                    <div className="gq-stamp-grid">
-                      {boot.me.specialStamps.map((stamp) => (
-                        <div key={`${stamp.day}-${stamp.kind}`} className="gq-stamp weather">
-                          <span dangerouslySetInnerHTML={{ __html: stampSvg(stamp.art) }} />
-                          <small>
-                            {stamp.title} · {stamp.day.slice(5)}
-                          </small>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                ) : null}
-                <button type="button" className="gq-action" onClick={() => void shareCard()}>
-                  生成足迹卡
-                </button>
-                <h3 className="gq-subhead">去过的地点</h3>
-                <div className="gq-stamp-grid">
-                {boot.places.filter((p) => p.visited).map((p) => (
-                  <button key={p.id} type="button" className="gq-stamp" onClick={() => openPlace(toPlace(p))}>
-                    <span dangerouslySetInnerHTML={{ __html: stampSvg(p.stampArt) }} />
-                    <small>{p.name}</small>
-                  </button>
-                ))}
-                {boot.me.summary.visitedCount === 0 ? <p className="gq-empty">还没有盖过章，去校门口走一趟吧。</p> : null}
+                  </div>
                 </div>
-              </>
-            ) : null}
+              );
+            })() : null}
+
+            {panel === "footprints" ? (() => {
+              const me = boot.me;
+              const dateLabel = new Date().toLocaleDateString("zh-CN", {
+                timeZone: "Asia/Shanghai",
+                month: "long",
+                day: "numeric",
+                weekday: "long",
+              });
+              return (
+                <>
+                  <div className="modal-body">
+                    <span className="section-eyebrow">{dateLabel}</span>
+                    <h2 className="journal-heading">把今天，走成一个故事。</h2>
+                    <p className="journal-subtitle">只收集你主动留下的到访与分享，每个小小瞬间都算数。</p>
+                    <div className="stats-grid">
+                      <div className="stat-box"><b>{me.todayVisits.length}</b><span>到访地点</span></div>
+                      <div className="stat-box"><b>{me.summary.storyCount}</b><span>发布故事</span></div>
+                      <div className="stat-box"><b>{me.achievements.length + me.questStamps.length}</b><span>解锁成就</span></div>
+                    </div>
+                    <div className="story-section-title"><span>今天的探索记录</span><small>点开即可回到地图</small></div>
+                    {me.todayVisits.length ? (
+                      <ol className="timeline">
+                        {[...me.todayVisits].reverse().map((visit) => (
+                          <li key={`${visit.placeId}-${visit.at}`}>
+                            <button type="button" onClick={() => { setPanel("none"); const place = boot.places.find((item) => item.id === visit.placeId); if (place) openPlace(toPlace(place)); }}>
+                              <strong>{visit.placeName}</strong>
+                              <small>{new Date(visit.at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })} · 主动到访记录</small>
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <div className="empty-state">
+                        <div className="empty-icon">✦</div>
+                        <h3>今天的冒险，还没有开始</h3>
+                        <p>选一个想去的地点，到访之后，<br />这里就会留下你的第一枚足迹。</p>
+                      </div>
+                    )}
+                    <p className="small-note">到访来自你主动确认的到访记录，不记录全天轨迹。</p>
+                    {boot.notices.length ? (
+                      <section className="gq-quest-stamps" aria-label="最近">
+                        <h3>最近</h3>
+                        <ul className="gq-notices">
+                          {boot.notices.map((notice) => (
+                            <li key={notice.id}>
+                              <button type="button" className="gq-link" onClick={() => openPlace(toPlace(boot.places.find((p) => p.id === notice.placeId)!))}>
+                                {notice.text}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ) : null}
+                    {me.questStamps.length ? (
+                      <section className="gq-quest-stamps" aria-label="委托纪念章">
+                        <h3>委托纪念章</h3>
+                        <div className="gq-stamp-grid">
+                          {me.questStamps.map((stamp) => (
+                            <div key={stamp.questId} className="gq-stamp quest">
+                              <span dangerouslySetInnerHTML={{ __html: stampSvg(stamp.art) }} />
+                              <small>{stamp.name}</small>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    ) : null}
+                    {me.specialStamps?.length ? (
+                      <section className="gq-quest-stamps" aria-label="天气限定章">
+                        <h3>天气限定章</h3>
+                        <div className="gq-stamp-grid">
+                          {me.specialStamps.map((stamp) => (
+                            <div key={`${stamp.day}-${stamp.kind}`} className="gq-stamp weather">
+                              <span dangerouslySetInnerHTML={{ __html: stampSvg(stamp.art) }} />
+                              <small>{stamp.title} · {stamp.day.slice(5)}</small>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    ) : null}
+                    <h3 className="gq-subhead">去过的地点</h3>
+                    <div className="gq-stamp-grid">
+                      {boot.places.filter((p) => p.visited).map((p) => (
+                        <button key={p.id} type="button" className="gq-stamp" onClick={() => openPlace(toPlace(p))}>
+                          <span dangerouslySetInnerHTML={{ __html: stampSvg(p.stampArt) }} />
+                          <small>{p.name}</small>
+                        </button>
+                      ))}
+                      {me.summary.visitedCount === 0 ? <p className="gq-empty">还没有盖过章，去校门口走一趟吧。</p> : null}
+                    </div>
+                  </div>
+                  <footer className="modal-footer">
+                    <button type="button" className="primary-button" onClick={() => void shareCard()}>
+                      <Icon name="save" /> 生成今日战绩卡
+                    </button>
+                  </footer>
+                </>
+              );
+            })() : null}
 
             {panel === "intel" ? (
               <IntelPanel
@@ -1005,25 +1103,55 @@ export default function GameApp() {
                   value={title}
                   maxLength={32}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="一句话记录这里"
+                  placeholder="今天也在图书馆偷偷升级"
                 />
                 <p className="field-count">{title.length}/32</p>
               </div>
               <div className="form-row">
-                <label htmlFor="story-body">正文</label>
+                <label htmlFor="story-body">你的校园故事</label>
                 <textarea
                   id="story-body"
                   value={body}
                   maxLength={500}
                   rows={5}
                   onChange={(e) => setBody(e.target.value)}
-                  placeholder="这里让你想起了什么？"
+                  placeholder="分享这里发生的事、发现的好去处，或一个想记住的瞬间…"
                 />
                 <p className="field-count">{body.length}/500</p>
               </div>
+              <div className="form-row">
+                <label>
+                  留下一张照片 <span style={{ fontWeight: 400, color: "#998465" }}>（可选）</span>
+                </label>
+                <div className="upload-row">
+                  {storyImage ? (
+                    <div className="upload-preview">
+                      <img src={storyImage} alt="待发布的故事图片" />
+                      <button type="button" className="remove-image" aria-label="移除图片" onClick={() => setStoryImage("")}>
+                        <Icon name="close" size={14} />
+                      </button>
+                    </div>
+                  ) : null}
+                  <label className="upload-tile">
+                    <Icon name="plus" />
+                    <span>添加图片</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      aria-label="添加故事图片"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) pickStoryImage(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
               <p className="form-hint">
                 <Icon name="crown" />
-                <span>故事获赞超过当前占领者，这个地点就归你了。</span>
+                <span>单条故事获赞超过当前第一名，即可占领地点。每个人对同一条故事可点赞一次，也可取消。</span>
               </p>
             </div>
             <footer className="modal-footer">
