@@ -1,0 +1,164 @@
+/* Story notes sit just above their place flags. The pale face is
+   smaller than the two adjacent 44px touch targets. */
+.story-anchor {
+  --note-face: #e8dfbd;
+  --note-edge: #91876b;
+  --note-ink: #463e30;
+  --token-fill: #dbcba1;
+  --token-detail: #a77452;
+  --note-align: -26px;
+  --note-lift: 42px;
+  --note-preview: 5em;
+  --note-corners: 2px 5px 3px 2px;
+}
+.stories-visible .story-anchor { animation: none; }
+.note-library { --note-preview: 6em; }
+.note-museum {
+  --note-preview: 0px; --note-align: -10px; --note-lift: 47px;
+  --note-face: #e5d5b8; --note-edge: #8a806c;
+  --token-fill: #9b9179; --token-detail: #e4d5ad;
+  --note-corners: 4px 2px 3px 1px;
+}
+.note-park {
+  --note-preview: 0px; --note-align: calc(-100% + 17px); --note-lift: 39px;
+  --note-face: #d9dcb1; --note-edge: #828765; --note-ink: #42503a;
+  --token-fill: #9aa55f; --token-detail: #d9d991;
+  --note-corners: 12px 3px 12px 3px;
+}
+.note-field {
+  --note-align: -12px; --note-lift: 42px;
+  --note-face: #e9d2b8; --note-edge: #a1856c;
+  --token-fill: #b17352; --token-detail: #f1dab1;
+  --note-corners: 5px 1px 5px 1px;
+}
+.note-wutong {
+  --note-preview: 0px; --note-align: calc(-100% + 18px); --note-lift: 40px;
+  --note-face: #e7d9c2; --note-edge: #a1947b;
+  --token-fill: #cca181; --token-detail: #a77955;
+  --note-corners: 2px 2px 8px 5px;
+}
+.note-lake {
+  --note-preview: 7em; --note-align: calc(-100% + 18px); --note-lift: 42px;
+  --note-face: #d8e5d9; --note-edge: #819991; --note-ink: #344b47;
+  --token-fill: #a5c7b9; --token-detail: #efe9cf;
+  --note-corners: 12px 6px 12px 6px;
+}
+.story-anchor .story-bubble {
+  position: absolute; left: 0; bottom: 0;
+  transform-origin: left bottom;
+  transform: scale(var(--inverse-scale, 1)) translate(var(--note-align), calc(0px - var(--note-lift)));
+  display: flex; align-items: center; gap: 0;
+  width: max-content; height: 44px; padding: 0;
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  isolation: isolate;
+}
+.story-anchor .story-bubble::before {
+  content: ""; position: absolute; inset: 7px 4px; z-index: -1;
+  border: 1px solid var(--note-edge); border-radius: var(--note-corners);
+  background: var(--note-face);
+  box-shadow: inset 0 1px #fff5df8c, 0 1px #4d513736;
+}
+.story-anchor .story-bubble::after {
+  content: ""; position: absolute; left: 13px; bottom: 4px;
+  height: 6px; width: 6px; transform: skewY(-32deg);
+  border: 0; border-left: 1px solid var(--note-edge); border-bottom: 1px solid var(--note-edge);
+  background: var(--note-face); z-index: -1;
+}
+.note-library .story-bubble::before {
+  background: linear-gradient(90deg, #bda985 3px, transparent 3px), var(--note-face);
+  box-shadow: inset 0 -3px #cbbf9d, 0 1px #4d513736;
+}
+.note-library .story-bubble::after {
+  left: 20px; bottom: 2px; width: 7px; height: 12px;
+  border: 0; background: #a87959; transform: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+.note-field .story-bubble::before {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  border-left: 3px solid #ad7657; border-radius: 0;
+  box-shadow: inset 0 -2px #d0a37f;
+}
+.note-lake .story-bubble::before { border-radius: 35% 45% 38% 40% / 48% 55% 52% 58%; }
+.note-lake .story-bubble::after {
+  left: auto; right: 14px; bottom: 5px; width: 21px; height: 2px;
+  border: 0; border-radius: 50%; transform: none; background: #91b7a9;
+  box-shadow: -6px 3px #c5dbcb;
+}
+.story-anchor .bubble-main,
+.story-anchor .bubble-like {
+  min-width: 44px; height: 44px; display: inline-flex;
+  align-items: center; justify-content: center;
+  background: transparent; border: 0; color: var(--note-ink);
+}
+.story-anchor .bubble-main { padding: 0 0 0 9px; gap: 0; }
+.story-anchor .note-token { width: 24px; height: 24px; flex: none; }
+.token-ink { fill: var(--note-ink); }
+.token-fill { fill: var(--token-fill); }
+.token-detail { fill: var(--token-detail); }
+.story-anchor .bubble-title {
+  max-width: var(--note-preview); color: var(--note-ink);
+  font-size: 12px; font-weight: 600; line-height: 1.45;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.story-anchor .bubble-like { position: relative; width: 44px; gap: 2px; padding: 0 5px 0 2px; font-size: 10px; }
+.story-anchor .bubble-like svg { width: 13px; height: 13px; fill: none; stroke: var(--note-ink); }
+.story-anchor .bubble-like.liked svg { fill: #b67465; stroke: #81594c; }
+.story-anchor .bubble-like span { display: none; }
+
+/* These three stories appear as objects in the scenery. Their invisible
+   tap areas still meet edge to edge; only the artwork and tiny heart show. */
+:is(.note-museum, .note-park, .note-wutong) .story-bubble::before,
+:is(.note-museum, .note-park, .note-wutong) .story-bubble::after { content: none; }
+:is(.note-museum, .note-park, .note-wutong) .bubble-main {
+  position: relative; isolation: isolate; padding: 0;
+}
+:is(.note-museum, .note-park, .note-wutong) .note-token { width: 32px; height: 32px; }
+:is(.note-museum, .note-park, .note-wutong) .bubble-like {
+  justify-content: flex-start; padding: 0;
+}
+:is(.note-park, .note-wutong) .story-bubble { flex-direction: row-reverse; }
+:is(.note-park, .note-wutong) .bubble-like { justify-content: flex-end; }
+:is(.note-museum, .note-park, .note-wutong) .bubble-like svg {
+  width: 18px; height: 18px; padding: 2px; border: 1px solid var(--note-edge);
+  border-radius: 50%; background: var(--note-face);
+}
+:is(.note-museum, .note-park, .note-wutong) .bubble-like span {
+  position: absolute; top: 31px; left: 0; min-width: 18px; text-align: center;
+  color: var(--note-ink); background: var(--note-face); border-radius: 3px; padding: 0 2px;
+}
+:is(.note-park, .note-wutong) .bubble-like span { left: auto; right: 0; }
+.note-museum .bubble-main::before {
+  content: ""; position: absolute; z-index: -1; width: 29px; height: 33px;
+  transform: rotate(-7deg); border: 2px solid #eee3c9; border-bottom-width: 6px;
+  background: #b5b49b; box-shadow: 0 1px 1px #665b47;
+}
+.note-museum .note-token { width: 24px; height: 24px; transform: translateY(-2px) rotate(-7deg); }
+.note-park .note-token {
+  transform: rotate(7deg);
+  filter: drop-shadow(-1px 0 #d5d5a0) drop-shadow(1px 1px #d5d5a0) drop-shadow(0 1px #586448);
+}
+.note-wutong .bubble-main::before {
+  content: ""; position: absolute; bottom: 6px; width: 34px; height: 10px; z-index: -1;
+  border: 1px solid #8c7360; border-radius: 50%; background: #e5ccb0;
+  box-shadow: inset 0 -2px #c0a188, 0 1px #715f4666;
+}
+.note-wutong .note-token {
+  --token-fill: #e7bf94; --token-detail: #f7e3be;
+  filter: drop-shadow(-1px 0 #e3ccab) drop-shadow(1px 0 #e3ccab);
+}
+.note-caption {
+  display: none; position: absolute; bottom: calc(100% - 4px); left: 4px;
+  padding: 3px 7px; max-width: min(16em, 50vw); width: max-content;
+  color: var(--note-ink); background: var(--note-face); border: 1px solid var(--note-edge);
+  border-radius: 2px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; pointer-events: none;
+}
+:is(.note-park, .note-wutong, .note-lake) .note-caption { left: auto; right: 4px; }
+.story-anchor:focus-within { z-index: 8; }
+.story-anchor:focus-within .note-caption { display: block; }
+.story-anchor:focus-within .bubble-like span { display: inline; }
+.story-anchor button:focus-visible { outline: 2px solid #436555; outline-offset: -4px; border-radius: 4px; }
+@media (hover: hover) {
+  .story-anchor:hover { z-index: 8; }
+  .story-anchor:hover .note-caption { display: block; }
+  .story-anchor:hover .bubble-like span { display: inline; }
+}

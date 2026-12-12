@@ -1,0 +1,58 @@
+{
+  "note": "邮筒清单：构建期按 name 从 campus 数据解析真实坐标。building=楼栋名，place=地点名。tier 决定美术细节优先级：1 学院/教学楼，2 宿舍，3 食堂/运动，4 其余。",
+  "boxes": [
+    { "id": "south-gate", "name": "南大门", "place": "南大门", "tier": 1, "blurb": "所有邮路的起点，也是终点。" },
+    { "id": "einstein", "name": "爱因斯坦广场", "place": "爱因斯坦广场", "tier": 1, "blurb": "傍晚这里的光最好看，适合写长信。" },
+    { "id": "microwave", "name": "山顶邮局", "place": "喻家山微波站看护点", "tier": 1, "blurb": "全校海拔最高的邮筒，风大，字要写重一点。" },
+
+    { "id": "library-main", "name": "主校区图书馆", "building": "主校区图书馆", "tier": 1, "blurb": "邮戳最旧的一枚，墨色最深。" },
+    { "id": "library-new", "name": "逸夫图书馆", "building": "主校区图书馆新馆 逸夫图书馆", "tier": 1, "blurb": "新馆的邮筒是铜的，投信会有回声。" },
+    { "id": "library-east", "name": "东校区图书馆", "building": "东校区图书馆", "tier": 1, "blurb": "东边的第一站，适合寄给刚搬来的人。" },
+    { "id": "museum", "name": "校史馆", "building": "校史馆", "tier": 1, "blurb": "这里的信会被存档一百年。" },
+    { "id": "activity", "name": "大学生活动中心", "building": "大学生活动中心", "tier": 1, "blurb": "社团的信都从这里出发。" },
+    { "id": "service", "name": "师生服务中心", "building": "师生服务中心", "tier": 1, "blurb": "办事的人多，等人的信也多。" },
+    { "id": "archive", "name": "档案馆", "building": "档案馆新楼", "tier": 1, "blurb": "只收纸质信，电子的一概退回。" },
+
+    { "id": "south1", "name": "南一楼", "building": "南一楼", "tier": 1, "blurb": "老楼的门厅有回音，投信像敲钟。" },
+    { "id": "west12", "name": "西十二楼", "building": "西十二楼", "tier": 1, "blurb": "课间十分钟，刚好够写一张明信片。" },
+    { "id": "east9", "name": "东九教学楼", "building": "东九教学楼", "tier": 1, "blurb": "晚自习下课后，邮筒前排过队。" },
+    { "id": "east11", "name": "东十一教学楼", "building": "东十一教学楼", "tier": 1, "blurb": "走廊尽头的窗，正对邮筒。" },
+    { "id": "west5", "name": "西五楼", "building": "西五楼", "tier": 1, "blurb": "工科生的信，字都写得方。" },
+    { "id": "south3", "name": "南三楼", "building": "南三楼", "tier": 1, "blurb": "实验做到一半，信先寄出去。" },
+    { "id": "east3", "name": "东三楼", "building": "东三楼", "tier": 1, "blurb": "这里寄出的信，常带着粉笔灰。" },
+
+    { "id": "cs", "name": "计算机与人工智能大楼", "building": "计算机与人工智能大楼", "tier": 1, "blurb": "全楼最忙的邮筒，投递的是 404 和 promise。" },
+    { "id": "ee", "name": "电气楼", "building": "电气楼", "tier": 1, "blurb": "停电的时候，这里的邮筒还亮着。" },
+    { "id": "am-east", "name": "先进制造大楼", "building": "先进制造大楼东楼", "tier": 1, "blurb": "邮筒旁边永远有台没装完的机器。" },
+    { "id": "mgmt", "name": "管理学院", "building": "管理学院", "tier": 1, "blurb": "这里的信讲究措辞和落款。" },
+    { "id": "econ", "name": "经济学院", "building": "经济学院", "tier": 1, "blurb": "寄信的成本，被他们算得很清楚。" },
+    { "id": "chem", "name": "化学楼", "building": "化学楼", "tier": 1, "blurb": "信纸有股淡淡的试剂味。" },
+    { "id": "env", "name": "环境学院", "building": "环境学院", "tier": 1, "blurb": "雨水回收系统给邮筒搭了个棚。" },
+    { "id": "oe", "name": "新光电信息大楼", "building": "新光电信息大楼", "tier": 1, "blurb": "玻璃幕墙里，邮筒的影子被拉得很长。" },
+    { "id": "civil", "name": "结构楼", "building": "结构楼", "tier": 1, "blurb": "邮筒底座是学长们浇筑的。" },
+    { "id": "hydro", "name": "水利机械楼", "building": "水利机械楼", "tier": 1, "blurb": "信在水边，容易受潮，也容易长故事。" },
+
+    { "id": "dorm-yunyuan", "name": "韵苑驿站", "building": "韵苑学生活动中心", "tier": 2, "blurb": "韵苑的信，晚上十一点最挤。" },
+    { "id": "dorm-zisong", "name": "紫菘驿站", "building": "紫菘学生活动空间", "tier": 2, "blurb": "紫菘的收发室阿姨记得每个人的名字。" },
+    { "id": "dorm-west5", "name": "西五舍", "building": "西五舍", "tier": 2, "blurb": "楼下那棵梧桐，替邮筒挡了十年雨。" },
+    { "id": "dorm-east9", "name": "东九舍", "building": "东九舍", "tier": 2, "blurb": "熄灯后，走廊尽头还有人在写信。" },
+
+    { "id": "canteen-baijing", "name": "百景园餐厅", "building": "百景园餐厅", "tier": 3, "blurb": "窗口的烟火气，是信封上最暖的邮戳。" },
+    { "id": "canteen-yuyuan", "name": "喻园餐厅", "building": "喻园餐厅", "tier": 3, "blurb": "饭点排队时，顺手就把信寄了。" },
+    { "id": "canteen-yunyuan", "name": "韵苑食堂", "building": "韵苑学生食堂", "tier": 3, "blurb": "这里的信常沾一点醋香。" },
+    { "id": "canteen-east1", "name": "东一食堂", "building": "东一食堂", "tier": 3, "blurb": "早餐时段的邮筒最清醒。" },
+    { "id": "canteen-west1", "name": "西一食堂", "building": "西一食堂", "tier": 3, "blurb": "西边的信，通常比东边晚到半天。" },
+    { "id": "canteen-xue12", "name": "学一学二食堂", "building": "学一学二学生食堂", "tier": 3, "blurb": "两个食堂共用一个邮筒，信也分不清南北。" },
+    { "id": "canteen-east3", "name": "东三食堂", "building": "东三食堂", "tier": 3, "blurb": "夜宵摊旁，总有人写给未来的自己。" },
+    { "id": "canteen-west2", "name": "西二食堂", "building": "西二食堂", "tier": 3, "blurb": "邮筒被油烟熏得很旧，但很暖。" },
+    { "id": "canteen-baihui", "name": "百惠园食堂", "building": "百惠园食堂", "tier": 3, "blurb": "寄信顺带买菜，生活就是这样。" },
+    { "id": "canteen-jijin", "name": "集锦园", "building": "集锦园", "tier": 3, "blurb": "名字像一本合集，信也是。" },
+    { "id": "cafe-huiyin", "name": "会饮咖啡厅", "building": "会饮咖啡厅", "tier": 3, "blurb": "在这里写信，咖啡渍也是落款。" },
+
+    { "id": "gym-guanggu", "name": "光谷体育馆", "building": "光谷体育馆", "tier": 3, "blurb": "比赛日的信，字里都带着比分。" },
+    { "id": "gym-yunyuan", "name": "韵苑体育馆", "building": "韵苑体育馆", "tier": 3, "blurb": "打完球来寄信，手还是抖的。" },
+    { "id": "field-center", "name": "中心操场", "building": "中心操场", "tier": 3, "blurb": "夜跑的人把信投进去，像投一个愿望。" },
+    { "id": "field-east", "name": "东操场", "building": "东操场", "tier": 3, "blurb": "东操的风，会把信纸吹得哗哗响。" },
+    { "id": "field-west", "name": "西操场", "building": "西操场", "tier": 3, "blurb": "西操的黄昏，适合寄一封不着急的信。" }
+  ]
+}

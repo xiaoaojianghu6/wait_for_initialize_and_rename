@@ -1,0 +1,821 @@
+{
+  "version": "HUSTmap V1.1",
+  "auditDate": "2026-12-12",
+  "sourceRoot": "C:\\Users\\Caesa\\Pictures\\PPIO-Image-Studio",
+  "pngAudit": "Pillow read-only decode, PNG IHDR and alpha histogram; originals and generated derivatives each viewed directly. png[] preserves the original 12 supplied files; runtimePixelLandmarks[] audits the active generated sprites.",
+  "licenseProvenance": "User supplied the local originals and explicitly instructed project integration; no external license, ownership or redistribution claim is made.",
+  "runtimeApproval": "User approved a uniform pixel-art interactive map and pixel-art redraws of all three landmarks. The supplied 12-PNG byte/SHA audit is retained; only the three generated *-pixel.png derivatives are loaded for L3 at runtime.",
+  "png": [
+    {
+      "id": "food",
+      "kind": "poi",
+      "sourceRelativePath": "assets/icons/food@48.png",
+      "path": "public/assets/hustmap/icons/food.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 3692,
+      "sourceSha256": "6a7a8f64291887b075f8401abcd3e4dd454868fb5ddaf8ea021116eb4b16a2db",
+      "sha256": "6a7a8f64291887b075f8401abcd3e4dd454868fb5ddaf8ea021116eb4b16a2db",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1325,
+        "partialPixels": 671,
+        "opaquePixels": 308,
+        "nonzeroBounds": [
+          3,
+          5,
+          47,
+          43
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 2,
+      "cssWidth": 24,
+      "cssHeight": 24,
+      "runtimeEnabled": true
+    },
+    {
+      "id": "tea",
+      "kind": "poi",
+      "sourceRelativePath": "assets/icons/tea@48.png",
+      "path": "public/assets/hustmap/icons/tea.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 2316,
+      "sourceSha256": "a796c52618fd1f024d940a87765da648fdb91db7e0960edc85d944d93c737f06",
+      "sha256": "a796c52618fd1f024d940a87765da648fdb91db7e0960edc85d944d93c737f06",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1661,
+        "partialPixels": 360,
+        "opaquePixels": 283,
+        "nonzeroBounds": [
+          2,
+          5,
+          45,
+          42
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 2,
+      "cssWidth": 24,
+      "cssHeight": 24,
+      "runtimeEnabled": true
+    },
+    {
+      "id": "print",
+      "kind": "poi",
+      "sourceRelativePath": "assets/icons/print@48.png",
+      "path": "public/assets/hustmap/icons/print.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 4606,
+      "sourceSha256": "ad7ea75dfa6b9a562a79eac6d4e4de9424acb722837259bc02d94d06928d496f",
+      "sha256": "ad7ea75dfa6b9a562a79eac6d4e4de9424acb722837259bc02d94d06928d496f",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 941,
+        "partialPixels": 422,
+        "opaquePixels": 941,
+        "nonzeroBounds": [
+          1,
+          2,
+          47,
+          45
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 2,
+      "cssWidth": 24,
+      "cssHeight": 24,
+      "runtimeEnabled": true
+    },
+    {
+      "id": "study",
+      "kind": "poi",
+      "sourceRelativePath": "assets/icons/study@48.png",
+      "path": "public/assets/hustmap/icons/study.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 4093,
+      "sourceSha256": "06a1d7535c1697041974f4a6bf72563e53919408453736ceac008bce7b8e0a8d",
+      "sha256": "06a1d7535c1697041974f4a6bf72563e53919408453736ceac008bce7b8e0a8d",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1003,
+        "partialPixels": 454,
+        "opaquePixels": 847,
+        "nonzeroBounds": [
+          1,
+          7,
+          47,
+          41
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 2,
+      "cssWidth": 24,
+      "cssHeight": 24,
+      "runtimeEnabled": true
+    },
+    {
+      "id": "sport",
+      "kind": "poi",
+      "sourceRelativePath": "assets/icons/sport@48.png",
+      "path": "public/assets/hustmap/icons/sport.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 4993,
+      "sourceSha256": "d5be942cb4152f690654723cff7270757059e933a0944767ede9bbfb7741f6f6",
+      "sha256": "d5be942cb4152f690654723cff7270757059e933a0944767ede9bbfb7741f6f6",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 739,
+        "partialPixels": 477,
+        "opaquePixels": 1088,
+        "nonzeroBounds": [
+          2,
+          1,
+          47,
+          47
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 2,
+      "cssWidth": 24,
+      "cssHeight": 24,
+      "runtimeEnabled": true
+    },
+    {
+      "id": "service",
+      "kind": "poi",
+      "sourceRelativePath": "assets/icons/service@48.png",
+      "path": "public/assets/hustmap/icons/service.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 3431,
+      "sourceSha256": "c33f69e1e32516583d8acccb829a67d6df096ab206fd9e82e46709f674ed9c40",
+      "sha256": "c33f69e1e32516583d8acccb829a67d6df096ab206fd9e82e46709f674ed9c40",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1465,
+        "partialPixels": 458,
+        "opaquePixels": 381,
+        "nonzeroBounds": [
+          1,
+          1,
+          47,
+          47
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 2,
+      "cssWidth": 24,
+      "cssHeight": 24,
+      "runtimeEnabled": true
+    },
+    {
+      "id": "bike",
+      "kind": "poi",
+      "sourceRelativePath": "assets/icons/bike@48.png",
+      "path": "public/assets/hustmap/icons/bike.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 4359,
+      "sourceSha256": "b2a546bdef21e287b89ec8c13133472b77bfeba8af1d4eababf0f9bff728d6cf",
+      "sha256": "b2a546bdef21e287b89ec8c13133472b77bfeba8af1d4eababf0f9bff728d6cf",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1136,
+        "partialPixels": 520,
+        "opaquePixels": 648,
+        "nonzeroBounds": [
+          1,
+          7,
+          47,
+          41
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 2,
+      "cssWidth": 24,
+      "cssHeight": 24,
+      "runtimeEnabled": true
+    },
+    {
+      "id": "charging",
+      "kind": "poi",
+      "sourceRelativePath": "assets/icons/charging@48.png",
+      "path": "public/assets/hustmap/icons/charging.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 2684,
+      "sourceSha256": "27a3dbcbf670cc97ee6b9682fcf81cf9927142bdf0d09e69d3523daab3606301",
+      "sha256": "27a3dbcbf670cc97ee6b9682fcf81cf9927142bdf0d09e69d3523daab3606301",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1600,
+        "partialPixels": 447,
+        "opaquePixels": 257,
+        "nonzeroBounds": [
+          3,
+          1,
+          45,
+          45
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 2,
+      "cssWidth": 24,
+      "cssHeight": 24,
+      "runtimeEnabled": true
+    },
+    {
+      "id": "east9",
+      "kind": "landmark",
+      "sourceRelativePath": "assets/buildings/building-dongjiu.png",
+      "path": "public/assets/hustmap/landmarks/east9.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 2259342,
+      "sourceSha256": "21c7b23d34c778a9415cb3649e9591e3f7205e6fd32f8f7aa3af0829172e1890",
+      "sha256": "21c7b23d34c778a9415cb3649e9591e3f7205e6fd32f8f7aa3af0829172e1890",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 897779,
+        "partialPixels": 28200,
+        "opaquePixels": 646885,
+        "nonzeroBounds": [
+          10,
+          18,
+          1525,
+          1008
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 4,
+      "visibleMinZoom": 17.5,
+      "cssWidthAtMinZoom": 180,
+      "cssHeightAtMinZoom": 120,
+      "runtimeEnabled": false,
+      "role": "Local illustration mother; archived on pics branch, excluded from mapnew publication; not runtime-loaded",
+      "supersededAtRuntimeBy": "public/assets/hustmap/landmarks/east9-pixel.png",
+      "legacyDisplayMetadata": "mapLibrePixelRatio/visibleMinZoom/cssWidthAtMinZoom/cssHeightAtMinZoom describe the original integration, not current runtime dimensions",
+      "localArchiveOnly": true,
+      "archiveUrl": "https://github.com/xiaoaojianghu6/wait_for_initialize_and_rename/blob/pics/pictures/PPIO-Image-Studio/assets/buildings/building-dongjiu.png"
+    },
+    {
+      "id": "main-library",
+      "kind": "landmark",
+      "sourceRelativePath": "assets/buildings/building-library.png",
+      "path": "public/assets/hustmap/landmarks/main-library.png",
+      "width": 1280,
+      "height": 1280,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 2498307,
+      "sourceSha256": "bb4c12d5bdaad8e728d86d6aabb2976183c102bc6344653a60141ea588bb5cf9",
+      "sha256": "bb4c12d5bdaad8e728d86d6aabb2976183c102bc6344653a60141ea588bb5cf9",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 887832,
+        "partialPixels": 13202,
+        "opaquePixels": 737366,
+        "nonzeroBounds": [
+          51,
+          126,
+          1223,
+          1155
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 4,
+      "visibleMinZoom": 17.5,
+      "cssWidthAtMinZoom": 168,
+      "cssHeightAtMinZoom": 168,
+      "runtimeEnabled": false,
+      "role": "Local illustration mother; archived on pics branch, excluded from mapnew publication; not runtime-loaded",
+      "supersededAtRuntimeBy": "public/assets/hustmap/landmarks/main-library-pixel.png",
+      "legacyDisplayMetadata": "mapLibrePixelRatio/visibleMinZoom/cssWidthAtMinZoom/cssHeightAtMinZoom describe the original integration, not current runtime dimensions",
+      "localArchiveOnly": true,
+      "archiveUrl": "https://github.com/xiaoaojianghu6/wait_for_initialize_and_rename/blob/pics/pictures/PPIO-Image-Studio/assets/buildings/building-library.png"
+    },
+    {
+      "id": "optics-valley-gym",
+      "kind": "landmark",
+      "sourceRelativePath": "assets/buildings/building-gym.png",
+      "path": "public/assets/hustmap/landmarks/optics-valley-gym.png",
+      "width": 1280,
+      "height": 1280,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 1682659,
+      "sourceSha256": "ff0998e580622ef9ca8f207718b9692ef4a1a95d2ca9374dabf29eeab89a7137",
+      "sha256": "ff0998e580622ef9ca8f207718b9692ef4a1a95d2ca9374dabf29eeab89a7137",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1152648,
+        "partialPixels": 12540,
+        "opaquePixels": 473212,
+        "nonzeroBounds": [
+          89,
+          284,
+          1227,
+          1015
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "mapLibrePixelRatio": 4,
+      "visibleMinZoom": 17.5,
+      "cssWidthAtMinZoom": 168,
+      "cssHeightAtMinZoom": 168,
+      "runtimeEnabled": false,
+      "role": "Local illustration mother; archived on pics branch, excluded from mapnew publication; not runtime-loaded",
+      "supersededAtRuntimeBy": "public/assets/hustmap/landmarks/optics-valley-gym-pixel.png",
+      "legacyDisplayMetadata": "mapLibrePixelRatio/visibleMinZoom/cssWidthAtMinZoom/cssHeightAtMinZoom describe the original integration, not current runtime dimensions",
+      "localArchiveOnly": true,
+      "archiveUrl": "https://github.com/xiaoaojianghu6/wait_for_initialize_and_rename/blob/pics/pictures/PPIO-Image-Studio/assets/buildings/building-gym.png"
+    },
+    {
+      "id": "squirrel",
+      "kind": "mascot",
+      "sourceRelativePath": "assets/mascot-cutout.png",
+      "path": "public/assets/hustmap/mascot/squirrel.png",
+      "width": 452,
+      "height": 706,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 198165,
+      "sourceSha256": "acbf3393fc2645477b97e7747de85899096f466f398fdbe83482cd55819b0eb8",
+      "sha256": "acbf3393fc2645477b97e7747de85899096f466f398fdbe83482cd55819b0eb8",
+      "exactCopy": true,
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 214720,
+        "partialPixels": 0,
+        "opaquePixels": 104392,
+        "nonzeroBounds": [
+          0,
+          0,
+          452,
+          706
+        ]
+      },
+      "inspectedVisually": true,
+      "transformation": "none: original bytes copied; no crop/resample/compression",
+      "cssWidthDesktop": 68,
+      "cssWidthAtMax420": 58,
+      "cssHeight": "auto",
+      "knownSourceArtifact": "Additional detached colored fragment on the source right edge near y214..318; full original retained, plus isolated alpha pixels at canvas edges.",
+      "runtimeEnabled": true
+    }
+  ],
+  "textures": [
+    {
+      "id": "grass",
+      "path": "public/assets/hustmap/textures/grass.svg",
+      "width": 32,
+      "height": 32,
+      "bytes": 905,
+      "sha256": "69d77589e8ee63e6c519f18291dd8951f2506aa6f9cf5e27a5474a08967396ed",
+      "origin": "Original rectangle definitions in src/map/art/pixel-textures.ts; generated by scripts/gen-map-textures.ts",
+      "runtime": "32x32 RGBA Uint8Array, transparent base, drawn rectangles alpha=255, wrapped edges, addImage(pixelRatio=1,sdf=false)",
+      "colorSource": "design/tokens/base.tokens.yaml via src/styles/tokens.ts",
+      "shapeRendering": "crispEdges",
+      "logicalPixelGrid": 4
+    },
+    {
+      "id": "water",
+      "path": "public/assets/hustmap/textures/water.svg",
+      "width": 32,
+      "height": 32,
+      "bytes": 846,
+      "sha256": "488514a6c7d8db9e5ba3592f2e0f5364ad0f86ebbcc5afd961330c2f6f614a79",
+      "origin": "Original rectangle definitions in src/map/art/pixel-textures.ts; generated by scripts/gen-map-textures.ts",
+      "runtime": "32x32 RGBA Uint8Array, transparent base, drawn rectangles alpha=255, wrapped edges, addImage(pixelRatio=1,sdf=false)",
+      "colorSource": "design/tokens/base.tokens.yaml via src/styles/tokens.ts",
+      "shapeRendering": "crispEdges",
+      "logicalPixelGrid": 4
+    },
+    {
+      "id": "building",
+      "path": "public/assets/hustmap/textures/building.svg",
+      "width": 32,
+      "height": 32,
+      "bytes": 772,
+      "sha256": "61d15fd516fd5010c95f8e97c414c6f6a53fe783e1db6080f26780c24077dccb",
+      "origin": "Original rectangle definitions in src/map/art/pixel-textures.ts; generated by scripts/gen-map-textures.ts",
+      "runtime": "32x32 RGBA Uint8Array, transparent base, drawn rectangles alpha=255, wrapped edges, addImage(pixelRatio=1,sdf=false)",
+      "colorSource": "design/tokens/base.tokens.yaml via src/styles/tokens.ts",
+      "shapeRendering": "crispEdges",
+      "logicalPixelGrid": 4
+    },
+    {
+      "id": "wood",
+      "path": "public/assets/hustmap/textures/wood.svg",
+      "width": 32,
+      "height": 32,
+      "bytes": 1728,
+      "sha256": "c5c958fac99597622b9f5b0da264a218d3078278e311c65400102cd61f8cdbbc",
+      "origin": "Original rectangle definitions in src/map/art/pixel-textures.ts; generated by scripts/gen-map-textures.ts",
+      "runtime": "32x32 RGBA Uint8Array, transparent base, drawn rectangles alpha=255, wrapped edges, addImage(pixelRatio=1,sdf=false)",
+      "colorSource": "design/tokens/base.tokens.yaml via src/styles/tokens.ts",
+      "shapeRendering": "crispEdges",
+      "logicalPixelGrid": 4
+    }
+  ],
+  "pngBytes": 6668647,
+  "landmarkBytes": 6440308,
+  "campusPreservation": {
+    "baselineManifest": "C:\\Users\\Caesa\\AppData\\Local\\Temp\\hustmap-v11-8KpuHG\\baseline-manifest.json",
+    "fileCount": 17,
+    "allUnchanged": true,
+    "files": [
+      {
+        "path": "campus/ANNOTATIONS.md",
+        "beforeSha256": "e36f1a5f20f4381d6adcf8d4232c554da87a69f7c99be721ef0e05b52fff379d",
+        "afterSha256": "e36f1a5f20f4381d6adcf8d4232c554da87a69f7c99be721ef0e05b52fff379d",
+        "unchanged": true
+      },
+      {
+        "path": "campus/annotations.yaml",
+        "beforeSha256": "2c506b1a41ab6b4aedaa1fa6e236efe489d3e2a6fc8bb4c350d4708bc98c5d16",
+        "afterSha256": "2c506b1a41ab6b4aedaa1fa6e236efe489d3e2a6fc8bb4c350d4708bc98c5d16",
+        "unchanged": true
+      },
+      {
+        "path": "campus/boundary-relation.xml",
+        "beforeSha256": "ef00d7635287b4ed94f799cc0ea5dd3bdc4b2ef38866447fea4b2cf621a3d49b",
+        "afterSha256": "ef00d7635287b4ed94f799cc0ea5dd3bdc4b2ef38866447fea4b2cf621a3d49b",
+        "unchanged": true
+      },
+      {
+        "path": "campus/boundary.json",
+        "beforeSha256": "3a34d687405c7651425d694bf762b9005c46af09fb840a001c821ca79ce1ae93",
+        "afterSha256": "3a34d687405c7651425d694bf762b9005c46af09fb840a001c821ca79ce1ae93",
+        "unchanged": true
+      },
+      {
+        "path": "campus/buildings.json",
+        "beforeSha256": "793691538deb5135810a8b24adc90b33504a941166969cf752106281e3bf6ea7",
+        "afterSha256": "793691538deb5135810a8b24adc90b33504a941166969cf752106281e3bf6ea7",
+        "unchanged": true
+      },
+      {
+        "path": "campus/bus-routes.json",
+        "beforeSha256": "bf400cf5fce135f80d612e0b119078e887d32e911046921bfcd765e1d14cf9d1",
+        "afterSha256": "bf400cf5fce135f80d612e0b119078e887d32e911046921bfcd765e1d14cf9d1",
+        "unchanged": true
+      },
+      {
+        "path": "campus/bus-routes.yaml",
+        "beforeSha256": "9d3f6c33eeaaab15c0531401c6a8fcb63f49330caa4435bda4cd9e58962d43ac",
+        "afterSha256": "9d3f6c33eeaaab15c0531401c6a8fcb63f49330caa4435bda4cd9e58962d43ac",
+        "unchanged": true
+      },
+      {
+        "path": "campus/cuts.json",
+        "beforeSha256": "3b7b7fce2928e620ac6966bdcfd345a3540f78f53ff6551203138827e22e97ca",
+        "afterSha256": "3b7b7fce2928e620ac6966bdcfd345a3540f78f53ff6551203138827e22e97ca",
+        "unchanged": true
+      },
+      {
+        "path": "campus/edits.yaml",
+        "beforeSha256": "37c1c477464528c7896fd54a4b5edba84d3131102cbc243f9d867a7fca4c6779",
+        "afterSha256": "37c1c477464528c7896fd54a4b5edba84d3131102cbc243f9d867a7fca4c6779",
+        "unchanged": true
+      },
+      {
+        "path": "campus/events.json",
+        "beforeSha256": "ccacc4beae16ea2479c0c09606e51e93158bf0a9617cbeee399d72eab95278c3",
+        "afterSha256": "ccacc4beae16ea2479c0c09606e51e93158bf0a9617cbeee399d72eab95278c3",
+        "unchanged": true
+      },
+      {
+        "path": "campus/gazetteer.json",
+        "beforeSha256": "19d3d632acbcc7d803364bb88bd468af2b6a168e62d756bf264f5aca0995ec52",
+        "afterSha256": "19d3d632acbcc7d803364bb88bd468af2b6a168e62d756bf264f5aca0995ec52",
+        "unchanged": true
+      },
+      {
+        "path": "campus/graph.json",
+        "beforeSha256": "e8399acfc6a06711bf3067ea8049a363b0fed4b5017b67966ee9ea4b1aa1571e",
+        "afterSha256": "e8399acfc6a06711bf3067ea8049a363b0fed4b5017b67966ee9ea4b1aa1571e",
+        "unchanged": true
+      },
+      {
+        "path": "campus/group-labels.json",
+        "beforeSha256": "d4a923df5e1fb2b52f6b0beb3246a2e6ee60ced89a836aec5995f26d349b896b",
+        "afterSha256": "d4a923df5e1fb2b52f6b0beb3246a2e6ee60ced89a836aec5995f26d349b896b",
+        "unchanged": true
+      },
+      {
+        "path": "campus/labels.yaml",
+        "beforeSha256": "f2751c83f5a7e7ec2620c025275cd40c0a310c8f2bbbeb156267f3029417589d",
+        "afterSha256": "f2751c83f5a7e7ec2620c025275cd40c0a310c8f2bbbeb156267f3029417589d",
+        "unchanged": true
+      },
+      {
+        "path": "campus/osm.xml.gz",
+        "beforeSha256": "2479fa30d69973a8ad582a397db33753a76e71320ddfd71d196784edb07d697b",
+        "afterSha256": "2479fa30d69973a8ad582a397db33753a76e71320ddfd71d196784edb07d697b",
+        "unchanged": true
+      },
+      {
+        "path": "campus/places.json",
+        "beforeSha256": "e2e8b73ac0019ed127d61807640c7ef199980a3a0833c40737d3f230aebb3f3a",
+        "afterSha256": "e2e8b73ac0019ed127d61807640c7ef199980a3a0833c40737d3f230aebb3f3a",
+        "unchanged": true
+      },
+      {
+        "path": "campus/pois.yaml",
+        "beforeSha256": "df41a7c00209e46e9e106d8cdd74c2102354b9a0d8e3984a67c365bbcaf8859e",
+        "afterSha256": "df41a7c00209e46e9e106d8cdd74c2102354b9a0d8e3984a67c365bbcaf8859e",
+        "unchanged": true
+      }
+    ]
+  },
+  "browserValidation": "Not asserted by this asset audit; see the separate V1.1 implementation report and screenshots.",
+  "runtimePixelLandmarks": [
+    {
+      "id": "east9",
+      "kind": "landmark-pixel",
+      "runtimeEnabled": true,
+      "path": "public/assets/hustmap/landmarks/east9-pixel.png",
+      "url": "/assets/hustmap/landmarks/east9-pixel.png",
+      "width": 1448,
+      "height": 1086,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 850305,
+      "sha256": "db995c0c96c6353dd0f85c6d0adb850eecb467e6fccbb9ad94d54709ef5ada1e",
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1043860,
+        "partialPixels": 527756,
+        "opaquePixels": 912,
+        "nonzeroBounds": [
+          0,
+          8,
+          1438,
+          1062
+        ],
+        "visibleBoundsAlphaGt127": [
+          175,
+          148,
+          1269,
+          989
+        ],
+        "note": "Generated RGBA includes partial alpha and extremely low-alpha fringe specks. Visible bounds use alpha > 127; no crop or alpha cleanup was applied."
+      },
+      "inspectedVisually": true,
+      "generation": {
+        "tool": "built-in image_gen.imagegen",
+        "workflow": "one reference-based style-transfer draft and one targeted coarser-pixel redraw per landmark; transparent_background=true",
+        "promptDoc": "docs/mapnew/V1.1_PIXEL_ASSETS.md",
+        "motherPath": "public/assets/hustmap/landmarks/east9.png",
+        "motherSourceRelativePath": "assets/buildings/building-dongjiu.png",
+        "motherSourceSha256": "21c7b23d34c778a9415cb3649e9591e3f7205e6fd32f8f7aa3af0829172e1890",
+        "screenshotReference": "C:\\Users\\Caesa\\Pictures\\jietu\\Screenshot_2026-12-11-16-38-06-96_e39d2c7de19156b.jpg",
+        "transformationAfterGeneration": "none: exact generated PNG bytes copied into the workspace",
+        "strictIndexedPaletteOr4xGridAsserted": false
+      },
+      "binding": {
+        "buildingId": "way/1023544717",
+        "groundAnchorUV": [
+          0.527,
+          0.704
+        ],
+        "displayAnchor": [
+          114.421251208125,
+          30.5151743875
+        ],
+        "navigationDestination": "existing place linked by dupOfBuilding; unchanged",
+        "geometryAndRoutingPreserved": true
+      },
+      "mapLibrePixelRatio": 4,
+      "visibleMinZoom": 17.5,
+      "viewportBoundsPaddingFraction": 0.15,
+      "footprintScaleFullCanvas": 0.978557,
+      "visibleWidthFractionOfProjectedFootprintBeforeGroupAdjustment": 0.739324,
+      "sizePolicy": "Projected live building footprint, corrected for transparent margins; shared group adjustment at zoom stops 17.5/18/18.5/19/20/21 preserves relative sizes; canvas-width cap min(520 CSS px, viewport width*0.72), group minimum 120 CSS px where cap permits. Not fixed-size stamps."
+    },
+    {
+      "id": "main-library",
+      "kind": "landmark-pixel",
+      "runtimeEnabled": true,
+      "path": "public/assets/hustmap/landmarks/main-library-pixel.png",
+      "url": "/assets/hustmap/landmarks/main-library-pixel.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 1121809,
+      "sha256": "b7cf849bfa1110dea9bfdfbf1bd197db9ca06d421c445230fa712368cd593425",
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 764670,
+        "partialPixels": 806134,
+        "opaquePixels": 1712,
+        "nonzeroBounds": [
+          0,
+          33,
+          1218,
+          1232
+        ],
+        "visibleBoundsAlphaGt127": [
+          60,
+          126,
+          1188,
+          1197
+        ],
+        "note": "Generated RGBA includes partial alpha and extremely low-alpha fringe specks. Visible bounds use alpha > 127; no crop or alpha cleanup was applied."
+      },
+      "inspectedVisually": true,
+      "generation": {
+        "tool": "built-in image_gen.imagegen",
+        "workflow": "one reference-based style-transfer draft and one targeted coarser-pixel redraw per landmark; transparent_background=true",
+        "promptDoc": "docs/mapnew/V1.1_PIXEL_ASSETS.md",
+        "motherPath": "public/assets/hustmap/landmarks/main-library.png",
+        "motherSourceRelativePath": "assets/buildings/building-library.png",
+        "motherSourceSha256": "bb4c12d5bdaad8e728d86d6aabb2976183c102bc6344653a60141ea588bb5cf9",
+        "screenshotReference": "C:\\Users\\Caesa\\Pictures\\jietu\\Screenshot_2026-12-11-16-37-16-75_e39d2c7de19156b.jpg",
+        "transformationAfterGeneration": "none: exact generated PNG bytes copied into the workspace",
+        "strictIndexedPaletteOr4xGridAsserted": false
+      },
+      "binding": {
+        "buildingId": "way/1023153414",
+        "groundAnchorUV": [
+          0.5,
+          0.771
+        ],
+        "displayAnchor": [
+          114.405932256,
+          30.514707562
+        ],
+        "navigationDestination": "existing place linked by dupOfBuilding; unchanged",
+        "geometryAndRoutingPreserved": true,
+        "displayAnchorSelection": "Verified interior point closest to footprint bounding-box centre on a 100x100 candidate grid; keeps sprite clear of west-side road. Navigation point unchanged."
+      },
+      "mapLibrePixelRatio": 4,
+      "visibleMinZoom": 17.5,
+      "viewportBoundsPaddingFraction": 0.15,
+      "footprintScaleFullCanvas": 0.821931,
+      "visibleWidthFractionOfProjectedFootprintBeforeGroupAdjustment": 0.739345,
+      "sizePolicy": "Projected live building footprint, corrected for transparent margins; shared group adjustment at zoom stops 17.5/18/18.5/19/20/21 preserves relative sizes; canvas-width cap min(520 CSS px, viewport width*0.72), group minimum 120 CSS px where cap permits. Not fixed-size stamps."
+    },
+    {
+      "id": "optics-valley-gym",
+      "kind": "landmark-pixel",
+      "runtimeEnabled": true,
+      "path": "public/assets/hustmap/landmarks/optics-valley-gym-pixel.png",
+      "url": "/assets/hustmap/landmarks/optics-valley-gym-pixel.png",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "pngBitDepth": 8,
+      "pngColorType": 6,
+      "bytes": 704926,
+      "sha256": "a5b728bb364ded5484441326985dd27f8cf2cf4da6975daa22a7a577b5c1dafe",
+      "alpha": {
+        "channel": true,
+        "transparentPixels": 1041455,
+        "partialPixels": 529167,
+        "opaquePixels": 1894,
+        "nonzeroBounds": [
+          0,
+          36,
+          1226,
+          1244
+        ],
+        "visibleBoundsAlphaGt127": [
+          78,
+          275,
+          1188,
+          1028
+        ],
+        "note": "Generated RGBA includes partial alpha and extremely low-alpha fringe specks. Visible bounds use alpha > 127; no crop or alpha cleanup was applied."
+      },
+      "inspectedVisually": true,
+      "generation": {
+        "tool": "built-in image_gen.imagegen",
+        "workflow": "one reference-based style-transfer draft and one targeted coarser-pixel redraw per landmark; transparent_background=true",
+        "promptDoc": "docs/mapnew/V1.1_PIXEL_ASSETS.md",
+        "motherPath": "public/assets/hustmap/landmarks/optics-valley-gym.png",
+        "motherSourceRelativePath": "assets/buildings/building-gym.png",
+        "motherSourceSha256": "ff0998e580622ef9ca8f207718b9692ef4a1a95d2ca9374dabf29eeab89a7137",
+        "screenshotReference": "C:\\Users\\Caesa\\Pictures\\jietu\\Screenshot_2026-12-11-16-37-50-89_e39d2c7de19156b.jpg",
+        "transformationAfterGeneration": "none: exact generated PNG bytes copied into the workspace",
+        "strictIndexedPaletteOr4xGridAsserted": false
+      },
+      "binding": {
+        "buildingId": "way/1023153563",
+        "groundAnchorUV": [
+          0.521,
+          0.67
+        ],
+        "displayAnchor": [
+          114.4126962,
+          30.5103797
+        ],
+        "navigationDestination": "existing place linked by dupOfBuilding; unchanged",
+        "geometryAndRoutingPreserved": true
+      },
+      "mapLibrePixelRatio": 4,
+      "visibleMinZoom": 17.5,
+      "viewportBoundsPaddingFraction": 0.15,
+      "footprintScaleFullCanvas": 0.835248,
+      "visibleWidthFractionOfProjectedFootprintBeforeGroupAdjustment": 0.739334,
+      "sizePolicy": "Projected live building footprint, corrected for transparent margins; shared group adjustment at zoom stops 17.5/18/18.5/19/20/21 preserves relative sizes; canvas-width cap min(520 CSS px, viewport width*0.72), group minimum 120 CSS px where cap permits. Not fixed-size stamps."
+    }
+  ],
+  "originalSuppliedPngCount": 12,
+  "pngBytesScope": "retained original 12 supplied files, including the three landmark mothers",
+  "landmarkBytesScope": "retained original three illustration mothers; not runtime-loaded",
+  "runtimeLandmarkBytes": 2677040,
+  "runtimePngBytes": 2905379,
+  "storedPngBytes": 9345687,
+  "poiCoverage": {
+    "enabledImageCategories": 8,
+    "matchedPlaces": 163,
+    "totalPlaces": 577,
+    "mappingChangedInPixelLandmarkPass": false
+  },
+  "materialFollowup": {
+    "date": "2026-12-12",
+    "grid": 4,
+    "roof": "large stepped roof bevel blocks",
+    "grass": "stepped leaf clumps",
+    "water": "thick stepped reflections",
+    "wood": "pixel crowns only on verified wood-class landcover",
+    "sourceGeometryChanged": false,
+    "pngFilesChanged": false
+  },
+  "explorerAssets": [
+    {
+      "path": "public/assets/hustmap/explorer/journal-cover.webp",
+      "width": 1056,
+      "height": 352,
+      "bytes": 129726,
+      "sha256": "a92c844f9c51db291ba5c0211e145180926971d7cdf569fb54175f6a96180413",
+      "source": "design/source/hust-explorer-reference-20261212.html CSS journal-cover WebP data URI",
+      "transformation": "base64 decode only; original WebP bytes",
+      "role": "decorative sheet and journal cover, not GIS map"
+    }
+  ],
+  "storedPngBytesScope": "All local copies including three local-only illustration mothers; not repository publication size"
+}
