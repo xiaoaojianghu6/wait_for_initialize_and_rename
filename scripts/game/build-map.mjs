@@ -872,10 +872,12 @@ const CAT_BLURB = {
   staff: "教职工区",
   other: "校园建筑",
 };
+// 与手工地标完全同位的重复楼（醉晚亭）：地标已覆盖，不再生成「醉晚亭·2」这种重复地点
+const SKIP_PLACE_IDS = new Set(["way/103495743"]);
 for (const b of bd) {
   // 用户要求：所有出现的建筑都必须可点开（不管是不是地标）。有名字的楼全部建 place；
   // 重名的楼用「名字·N」区分，保证每栋都有自己的卡片。
-  if (!b.name) continue;
+  if (!b.name || SKIP_PLACE_IDS.has(String(b.id))) continue;
   let name = b.name;
   if (usedNames.has(name)) {
     let n = 2;
@@ -900,6 +902,27 @@ for (const b of bd) {
   });
 }
 places.sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name, "zh"));
+
+// 楼栋注册表：给服务端「未命名建筑命名」用（全部画出楼的中文名/坐标/类别）
+const pidByBuildingReg = new Map(places.filter((p) => p.kind === "building").map((p) => [p.building, p]));
+const registry = bd.map((b) => {
+  const [x, y] = pointInside(b.ring);
+  const lng = LNG0 + (x * MPP) / KX;
+  const lat = LAT0 - (y * MPP) / KY;
+  const pidRow = pidByBuildingReg.get(`b-${String(b.id).replace(/[^a-z0-9]+/gi, "-")}`);
+  return {
+    id: String(b.id),
+    name: b.name || null,
+    placeId: pidRow ? pidRow.id : null,
+    cat: b.cat,
+    batch: b.meta.batch,
+    x: Math.round(x * 10) / 10,
+    y: Math.round(y * 10) / 10,
+    lng: Math.round(lng * 1e7) / 1e7,
+    lat: Math.round(lat * 1e7) / 1e7,
+  };
+});
+fs.writeFileSync(path.join(OUT_DATA, "buildings-registry.json"), JSON.stringify({ buildings: registry }, null, 1));
 
 // ───────────────────────── 地标：和楼栋同一套 2.5D 画法，不贴图 ─────────────────────────
 const INK = "#54402f";
@@ -1113,14 +1136,20 @@ for (const p of places) {
 }
 svg.push(`<g id="bd-hits">`);
 let hitCount = 0;
+let unnamedHits = 0;
 for (const b of bd) {
-  const pid = pidByBuilding.get(String(b.id).replace(/[^a-z0-9]+/gi, "/"));
-  if (!pid) continue;
   const pts = b.ring.slice(0, -1).map(([x, y]) => `${f1(x)},${f1(y)}`).join(" ");
-  svg.push(`<polygon data-footprint="${pid}" points="${pts}"/>`);
-  hitCount++;
+  const pid = pidByBuilding.get(String(b.id).replace(/[^a-z0-9]+/gi, "/"));
+  if (pid) {
+    svg.push(`<polygon data-footprint="${pid}" points="${pts}"/>`);
+    hitCount++;
+  } else {
+    // 未命名建筑：开发者模式可点击命名（普通用户模式下 CSS 禁掉指针）
+    svg.push(`<polygon class="hit-un" data-bid="${b.id}" points="${pts}"/>`);
+    unnamedHits++;
+  }
 }
-console.log(`  楼栋点击热区：${hitCount} 个`);
+console.log(`  楼栋点击热区：${hitCount} 个（未命名可命名 ${unnamedHits} 个）`);
 svg.push(`</g>`);
 
 // ───────────────────────── 地标点击热区（延续新分支的 landmark-footprints） ─────────────────────────
@@ -1158,7 +1187,36 @@ const labels = places
   .filter((p) => !(p.tier === 3 && p.kind === "building" && p.name.length >= 7))
   .slice()
   .sort((a, b) => a.tier - b.tier || a.name.length - b.name.length);
+
+// 群组名只写一次：宿舍/教职工区这类成片楼（高层小区N栋、喻园1#、喻园1/2单元、紫菘公寓10栋…）
+// 按去掉编号后的前缀聚簇，≥3 栋就在簇心写一个群组名，成员楼不再单独出字（用户明确要求）
+const unitRe = /[0-9一二三四五六七八九十百]+/g;
+const baseOf = (name) => name.replace(unitRe, "").replace(/[/#]/g, "").replace(/(栋|号楼|单元|座|楼|号)$/g, "").replace(/[·・.。\s]+$/g, "");
+const placeByName = new Map(places.map((p) => [p.name, p]));
+const labelBase = new Map(); // place.id -> 群组名（仅当群组真正聚簇时才写入）
+const clusterByBase = new Map();
 for (const p of labels) {
+  if (p.kind !== "building" || (p.category !== "dorm" && p.category !== "staff")) continue;
+  const base = baseOf(p.name);
+  if (!base || base === p.name || base.length < 2) continue;
+  const arr = clusterByBase.get(base) ?? [];
+  arr.push(p);
+  clusterByBase.set(base, arr);
+}
+const clusterLabels = [];
+for (const [base, arr] of clusterByBase) {
+  if (arr.length < 3 || placeByName.has(base)) continue;
+  for (const p of arr) labelBase.set(p.id, base);
+  clusterLabels.push({
+    name: base,
+    x: arr.reduce((s, p) => s + p.x, 0) / arr.length,
+    y: arr.reduce((s, p) => s + p.y, 0) / arr.length,
+    lvl: 2,
+  });
+}
+if (clusterLabels.length) console.log(`  群组标签：${clusterLabels.map((c) => c.name).join("、")}（成员楼不再单独出字）`);
+for (const p of labels) {
+  if (labelBase.has(p.id)) continue;
   const lvl = p.tier <= 1 ? 1 : p.tier === 2 ? 2 : 3;
   const kind = marksById[p.id];
   const tall = kind === "gate" || kind === "statue" || kind === "pavilion";
@@ -1171,6 +1229,16 @@ for (const p of labels) {
   labelCount++;
   svg.push(
     `<text class="lbl${FEAT_LABELS.has(p.id) ? " feat" : ""}" data-pid="${p.id}" data-lvl="${lvl}" data-cx="${f1(p.x)}" data-cy="${f1(y)}" x="${f1(p.x)}" y="${f1(y)}" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">${p.name.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`,
+  );
+}
+for (const c of clusterLabels) {
+  const y = c.y + 2.6;
+  const w = Math.min(78, c.name.length * 8.4 + 5);
+  if (labelBoxes.some((b) => c.x - w / 2 < b.x1 && c.x + w / 2 > b.x0 && y - 7 < b.y1 && y + 3.6 > b.y0)) continue;
+  labelBoxes.push({ x0: c.x - w / 2, x1: c.x + w / 2, y0: y - 7, y1: y + 3.6 });
+  labelCount++;
+  svg.push(
+    `<text class="lbl lbl-cluster" data-lvl="${c.lvl}" data-cx="${f1(c.x)}" data-cy="${f1(y)}" x="${f1(c.x)}" y="${f1(y)}" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">${c.name.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`,
   );
 }
 svg.push(`</g>`);

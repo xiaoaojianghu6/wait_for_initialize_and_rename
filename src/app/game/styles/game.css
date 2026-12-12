@@ -1091,3 +1091,20 @@ h1, h2, h3 { font-weight: 700; }
   transform: translateY(2px);
   box-shadow: none;
 }
+
+/* 开发者：删除按钮（危险色）与未命名楼命中区 */
+.text-button.dev-danger {
+  color: #b04a3a;
+}
+#bd-hits polygon.hit-un {
+  cursor: pointer;
+}
+/* 基础规则只放行 [data-footprint]，未命名楼要在开发者模式单独放行 */
+svg[data-dev="1"] #bd-hits polygon.hit-un {
+  pointer-events: visiblePainted;
+}
+svg[data-dev="0"] #bd-hits polygon.hit-un,
+svg:not([data-dev]) #bd-hits polygon.hit-un {
+  pointer-events: none;
+  cursor: default;
+}

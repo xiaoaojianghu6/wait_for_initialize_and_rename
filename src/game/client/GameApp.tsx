@@ -264,6 +264,71 @@ export default function GameApp() {
     }
   }
 
+  // 开发者模式：未命名建筑命名 + 删除地点
+  const [devCreate, setDevCreate] = useState<{ bid: string; cat: string } | null>(null);
+  const [devCreateName, setDevCreateName] = useState("");
+
+  const injectPlaceLabel = (id: string, name: string, x: number, y: number) => {
+    const labels = document.querySelector("#bd-labels");
+    if (!labels) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const t = document.createElementNS(ns, "text");
+    // 开发者新建的标签立刻可见可点（zoomLabel effect 会在下次缩放时按 data-lvl 重算）
+    t.setAttribute("class", "lbl on");
+    t.setAttribute("data-pid", id);
+    t.setAttribute("data-lvl", "3");
+    t.setAttribute("data-cx", String(Math.round(x)));
+    t.setAttribute("data-cy", String(Math.round(y + 2.6)));
+    t.setAttribute("x", String(Math.round(x)));
+    t.setAttribute("y", String(Math.round(y + 2.6)));
+    t.setAttribute("fill", "#3d2f24");
+    t.setAttribute("stroke", "#fff6e6");
+    t.setAttribute("stroke-width", "2.6");
+    t.setAttribute("stroke-opacity", "0.9");
+    t.setAttribute("paint-order", "stroke");
+    t.textContent = name;
+    labels.appendChild(t);
+  };
+
+  async function doCreatePlace() {
+    if (!devCreate || !devCreateName.trim()) return;
+    const name = devCreateName.trim();
+    try {
+      const created = await api.createPlace(devCreate.bid, name);
+      // 命中多边形从「未命名」转为正式地点；标签即时插入，不用重建地图
+      document.querySelectorAll(`#bd-hits polygon[data-bid="${CSS.escape(devCreate.bid)}"]`).forEach((node) => {
+        node.setAttribute("data-footprint", created.id);
+        node.removeAttribute("data-bid");
+        node.removeAttribute("class");
+      });
+      injectPlaceLabel(created.id, created.name, created.x, created.y);
+      setDevCreate(null);
+      setDevCreateName("");
+      say(`已命名「${created.name}」`);
+      await refresh();
+    } catch (error) {
+      say(error instanceof Error ? error.message : "命名没有成功");
+    }
+  }
+
+  async function doDeletePlace() {
+    if (!selected) return;
+    if (!window.confirm(`删除「${selected.name}」？它的故事、点赞、到访记录会一起删除。`)) return;
+    try {
+      await api.deletePlace(selected.id);
+      const esc = CSS.escape(selected.id);
+      document.querySelectorAll(`#bd-labels text.lbl[data-pid="${esc}"]`).forEach((node) => node.remove());
+      document.querySelectorAll(`#bd-hits polygon[data-footprint="${esc}"]`).forEach((node) => node.remove());
+      document.querySelectorAll(`#footprints ellipse[data-footprint="${esc}"]`).forEach((node) => node.remove());
+      document.querySelectorAll(`.bd-mark[data-id="${esc}"]`).forEach((node) => node.remove());
+      setSelectedId(null);
+      say(`已删除「${selected.name}」`);
+      await refresh();
+    } catch (error) {
+      say(error instanceof Error ? error.message : "删除没有成功");
+    }
+  }
+
   const navigateTo = useCallback(
     async (place: Place) => {
       openPlace(place);
@@ -673,6 +738,11 @@ export default function GameApp() {
         focus={focus}
         storyNotes={storyNotes}
         onLikeStory={(storyId) => void likeStory(storyId)}
+        devMode={devMode}
+        onDevCreate={(bid, cat) => {
+          setDevCreateName("");
+          setDevCreate({ bid, cat });
+        }}
       />
 
       {routeView ? (
@@ -796,17 +866,22 @@ export default function GameApp() {
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 {devMode ? (
-                  <button
-                    type="button"
-                    className="text-button"
-                    style={{ marginTop: 0 }}
-                    onClick={() => {
-                      setDevName(selected.name);
-                      setDevEditing(true);
-                    }}
-                  >
-                    改名
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="text-button"
+                      style={{ marginTop: 0 }}
+                      onClick={() => {
+                        setDevName(selected.name);
+                        setDevEditing(true);
+                      }}
+                    >
+                      改名
+                    </button>
+                    <button type="button" className="text-button dev-danger" style={{ marginTop: 0 }} onClick={() => void doDeletePlace()}>
+                      删除
+                    </button>
+                  </>
                 ) : null}
                 <button type="button" className="mini-button" onClick={() => void navigateTo(toPlace(selected))}>
                   <Icon name="compass" /> 去这里
@@ -1218,6 +1293,41 @@ export default function GameApp() {
       {booth ? (
         <div className="modal-layer" role="dialog" aria-modal="true" aria-label="照相亭">
           <div className={`modal-card pixel-panel ${booth.cls}`} dangerouslySetInnerHTML={{ __html: booth.html }} />
+        </div>
+      ) : null}
+
+      {devCreate ? (
+        <div className="modal-layer" role="dialog" aria-modal="true" aria-label="给未命名建筑命名" onClick={(e) => e.target === e.currentTarget && setDevCreate(null)}>
+          <div className="modal-card pixel-panel">
+            <header className="modal-header">
+              <h1>给这栋楼命名</h1>
+              <button type="button" className="icon-btn" aria-label="关闭" onClick={() => setDevCreate(null)}>
+                ×
+              </button>
+            </header>
+            <div className="modal-body">
+              <div className="form-row">
+                <input
+                  type="text"
+                  value={devCreateName}
+                  maxLength={24}
+                  autoFocus
+                  placeholder="地点名（1–24 字）"
+                  onChange={(event) => setDevCreateName(event.target.value)}
+                  onKeyDown={(event) => event.key === "Enter" && void doCreatePlace()}
+                />
+              </div>
+              <p className="form-hint">类别 {devCreate.cat} · 坐标取自真实楼栋轮廓，命名后立即可到访、写故事、被占领。</p>
+            </div>
+            <footer className="modal-footer">
+              <button type="button" className="secondary-button" onClick={() => setDevCreate(null)}>
+                取消
+              </button>
+              <button type="button" className="primary-button" onClick={() => void doCreatePlace()}>
+                保存
+              </button>
+            </footer>
+          </div>
         </div>
       ) : null}
 

@@ -27,6 +27,9 @@ export type GameMapProps = {
   storyNotes?: Record<string, { id: string; title: string; author: string; likes: number; liked: boolean }>;
   /** 点赞气泡里的故事 */
   onLikeStory?: (storyId: string) => void;
+  /** 开发者模式：点击未命名建筑弹出命名弹窗 */
+  devMode?: boolean;
+  onDevCreate?: (bid: string, cat: string) => void;
 };
 
 // 她的 storyTokens：每个地点一个小物件便签（16×16 像素图标），逐字照抄
@@ -52,6 +55,8 @@ export default function GameMap({
   focus,
   storyNotes = {},
   onLikeStory,
+  devMode,
+  onDevCreate,
 }: GameMapProps) {
   const world = useMemo(() => ({ w: meta.width, h: meta.height }), [meta.width, meta.height]);
   const { viewportRef, size, cam, fit, ready, dragging, movedRef, zoomBy, flyTo, fitAll, centerWorld, handlers } =
@@ -142,11 +147,14 @@ export default function GameMap({
     }
   }, [selectedId, bdOk]);
 
-  // 缩小的时候把花草/草丛这些细碎件藏起来，少画几千个节点
+  // 缩小的时候把花草/草丛这些细碎件藏起来，少画几千个节点；data-dev 控制「未命名楼可点」只在开发者模式生效
   useEffect(() => {
     const svg = bdRef.current?.querySelector("svg");
-    if (svg) svg.setAttribute("data-zoom", String(zoomLevel));
-  }, [zoomLevel, bdOk]);
+    if (svg) {
+      svg.setAttribute("data-zoom", String(zoomLevel));
+      svg.setAttribute("data-dev", devMode ? "1" : "0");
+    }
+  }, [zoomLevel, bdOk, devMode]);
 
   // 程序化飞行
   useEffect(() => {
@@ -187,12 +195,20 @@ export default function GameMap({
   // 点击 SVG 里的楼栋名、地标命中区
   const onLayerClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element;
+    if (movedRef.current) return;
     const pidHit = target.closest?.("[data-pid]")?.getAttribute("data-pid");
     const fpHit = target.closest?.("[data-footprint]")?.getAttribute("data-footprint");
     const pid = pidHit ?? fpHit;
-    if (!pid || movedRef.current) return;
-    const p = places.find((x) => x.id === pid);
-    if (p) onSelect?.(p);
+    if (pid) {
+      const p = places.find((x) => x.id === pid);
+      if (p) onSelect?.(p);
+      return;
+    }
+    // 开发者模式：点未命名建筑可以直接命名
+    if (devMode && onDevCreate) {
+      const bid = target.closest?.("[data-bid]")?.getAttribute("data-bid");
+      if (bid) onDevCreate(bid, "other");
+    }
   };
 
   return (

@@ -2,7 +2,8 @@ import { handleRoute } from "@/game/server/http";
 import { getGameDatabase } from "@/game/server/db";
 import { getGameService } from "@/game/server/services/game-service";
 import { currentPlayer } from "@/game/server/session";
-import { listPlaces, updatePlaceNaming } from "@/game/server/repos/places";
+import { deletePlace, getPlace, updatePlaceNaming } from "@/game/server/repos/places";
+import { QUEST_DEFS } from "@/game/domain/quest";
 import { GameError } from "@/game/domain/errors";
 
 export const dynamic = "force-dynamic";
@@ -35,10 +36,28 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       blurb: blurb === undefined ? undefined : blurb,
     });
     if (!ok) {
-      const exists = listPlaces(db).some((place) => place.id === id);
+      const exists = getPlace(db, id);
       if (!exists) throw new GameError("PLACE_NOT_FOUND", "没有这个地点。", 404);
     }
-    const place = listPlaces(db).find((item) => item.id === id) ?? null;
+    const place = getPlace(db, id) ?? null;
     return { id, ...(place ? { name: place.name, blurb: place.blurb } : {}) };
+  });
+}
+
+/** DELETE：开发者模式删除地点（故事/点赞/到访/图鉴/信件级联删除；委托占用的地点拒绝删） */
+export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  return handleRoute(async () => {
+    const { id } = await ctx.params;
+    const { db } = getGameDatabase();
+    const place = getPlace(db, id);
+    if (!place) throw new GameError("PLACE_NOT_FOUND", "没有这个地点。", 404);
+    const questNames = new Set<string>();
+    for (const quest of QUEST_DEFS) for (const step of quest.steps) questNames.add(step.placeName);
+    if (questNames.has(place.name)) {
+      throw new GameError("VALIDATION_ERROR", `「${place.name}」被校园委托占用，不能删除。`, 409);
+    }
+    const ok = deletePlace(db, id);
+    if (!ok) throw new GameError("PLACE_NOT_FOUND", "没有这个地点。", 404);
+    return { id, deleted: true };
   });
 }

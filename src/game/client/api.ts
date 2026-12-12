@@ -250,6 +250,13 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(fields),
     }),
+  createPlace: (bid: string, name: string, blurb?: string) =>
+    request<{ id: string; name: string; blurb: string; tier: number; x: number; y: number }>("/api/game/places", {
+      method: "POST",
+      body: JSON.stringify({ bid, name, blurb }),
+    }),
+  deletePlace: (id: string) =>
+    request<{ id: string; deleted: boolean }>(`/api/game/places/${encodeURIComponent(id)}`, { method: "DELETE" }),
   visit: (placeId: string) =>
     request<{ visit: unknown; created: boolean; special: { kind: string; title: string; fresh: boolean } | null }>(
       "/api/game/visit",
