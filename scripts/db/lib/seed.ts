@@ -17,6 +17,7 @@ import { withTransaction } from "../../../src/game/server/sqlite";
 import type { PlaceInput } from "./places";
 import {
   AUTO_STORY_AUTHORS,
+  AUTO_STORY_IMAGES,
   MAX_SEED_STORIES_PER_PLACE,
   SEED_LETTERS,
   SEED_PLAYERS,
@@ -140,7 +141,7 @@ function writeContent(db: DatabaseSync, places: readonly PlaceInput[]): SeedRepo
         author,
         title: seed.title,
         body: seed.body,
-        image: "",
+        image: seed.image ?? "",
         likes: seed.likes,
         createdAt: seedTime(1000 + index * 60),
       },
@@ -175,7 +176,7 @@ function writeContent(db: DatabaseSync, places: readonly PlaceInput[]): SeedRepo
           author,
           title: title.slice(0, STORY_TITLE_MAX),
           body: body.slice(0, STORY_BODY_MAX),
-          image: "",
+          image: AUTO_STORY_IMAGES.get(place.name) ?? "",
           likes,
           createdAt: seedTime(100000 + index * 60),
         },

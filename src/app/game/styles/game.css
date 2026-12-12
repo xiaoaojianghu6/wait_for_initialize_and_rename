@@ -924,3 +924,6 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 
 /* 全局-1：tailwind preflight 把 h1-h6 抹成 inherit，还原她的 700 */
 h1, h2, h3 { font-weight: 700; }
+
+/* 种子故事挂的是真实校园照片，保持平滑渲染而不是像素放大 */
+.story-card .story-photo{image-rendering:auto;height:150px}

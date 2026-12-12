@@ -60,6 +60,8 @@ export type SeedStory = {
   title: string;
   body: string;
   likes: number;
+  /** 真实校园照片（Wikimedia Commons，见 public/game/assets/stories/） */
+  image?: string;
 };
 
 /** 原型 STORY_SEEDS，点赞数作为 base_likes 写入 */
@@ -71,6 +73,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "我读书太猛了",
     body: "在三楼找到了靠窗的位置。今天读完了最后一章，也看见了树影慢慢爬过书页。",
     likes: 128,
+    image: "/game/assets/stories/library.jpg",
   },
   {
     id: "library-mine",
@@ -79,6 +82,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "开学后的第一本书",
     body: "给自己留一个安静的下午。从第一本书开始，把喜欢的日子一页页收好。",
     likes: 128,
+    image: "/game/assets/stories/library2.jpg",
   },
   {
     id: "library-challenger",
@@ -87,6 +91,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "今天也在偷偷升级",
     body: "终于搞懂了困扰我一周的题。走出图书馆时，感觉天都比昨天亮了一点。",
     likes: 124,
+    image: "/game/assets/stories/library.jpg",
   },
   {
     id: "museum-first",
@@ -95,6 +100,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "在老照片里遇见华科",
     body: "校史馆里的一张张照片，把熟悉的道路变成了一段段新的故事。",
     likes: 67,
+    image: "/game/assets/stories/main-building.jpg",
   },
   {
     id: "park-first",
@@ -103,6 +109,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "青年园的风有自己的节奏",
     body: "带上一本书，坐在长椅上，和树叶一起享受了半小时的发呆。",
     likes: 86,
+    image: "/game/assets/stories/sign.jpg",
   },
   {
     id: "park-second",
@@ -119,6 +126,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "早八路上的一束光",
     body: "赶在铃声前走进教室，发现朝阳刚好落在空着的座位上。",
     likes: 42,
+    image: "/game/assets/stories/east-campus.jpg",
   },
   {
     id: "east9-first",
@@ -127,6 +135,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "连廊尽头的小惊喜",
     body: "下课后多走了一层楼，收获了今天最好看的天空。",
     likes: 74,
+    image: "/game/assets/stories/sunset.jpg",
   },
   {
     id: "field-first",
@@ -135,6 +144,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "三公里以后，烦恼下线",
     body: "晚风很舒服，跑道上的每一个人都在用自己的速度向前。",
     likes: 95,
+    image: "/game/assets/stories/stadium.jpg",
   },
   {
     id: "gym-first",
@@ -143,6 +153,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "这次终于接住了",
     body: "和朋友打了一下午羽毛球。输赢不重要，一起笑到肚子疼才是正事。",
     likes: 61,
+    image: "/game/assets/stories/stadium.jpg",
   },
   {
     id: "wutong-first",
@@ -151,6 +162,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "咖啡旁边写下一个新点子",
     body: "本来只是想歇一会儿，结果和朋友聊出了一个好玩的校园计划。",
     likes: 58,
+    image: "/game/assets/stories/east-campus.jpg",
   },
   {
     id: "lake-first",
@@ -159,6 +171,7 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "把日落装进口袋",
     body: "今天的喻家湖有一整片橘子汽水色的天空，适合慢慢走，也适合不说话。",
     likes: 109,
+    image: "/game/assets/stories/snow.jpg",
   },
   {
     id: "mountain-first",
@@ -167,8 +180,31 @@ export const SEED_STORIES: readonly SeedStory[] = [
     title: "走进森林的周末",
     body: "沿着小路爬上喻家山，才发现离宿舍这么近的地方，藏着这么多绿色。",
     likes: 88,
+    image: "/game/assets/stories/snow.jpg",
   },
 ];
+
+/** 高优先级地点自动补故事时的配图（真实校园照片） */
+export const AUTO_STORY_IMAGES: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    南大门: "/game/assets/stories/gate.jpg",
+    南一楼: "/game/assets/stories/main-building.jpg",
+    毛泽东像: "/game/assets/stories/gate2.jpg",
+    青年园: "/game/assets/stories/sign.jpg",
+    东九楼: "/game/assets/stories/east-campus.jpg",
+    西十二楼: "/game/assets/stories/east-campus.jpg",
+    喻家山: "/game/assets/stories/snow.jpg",
+    喻家湖: "/game/assets/stories/snow.jpg",
+    光谷体育馆: "/game/assets/stories/stadium.jpg",
+    中心操场: "/game/assets/stories/stadium.jpg",
+    主校区图书馆: "/game/assets/stories/library.jpg",
+    校史馆: "/game/assets/stories/main-building.jpg",
+    醉晚亭: "/game/assets/stories/east-campus.jpg",
+    紫菘学生公寓: "/game/assets/stories/dorm.jpg",
+    沁苑: "/game/assets/stories/dorm.jpg",
+    韵苑: "/game/assets/stories/dorm.jpg",
+  }),
+);
 
 /** 每个地点最多几条示例故事 */
 export const MAX_SEED_STORIES_PER_PLACE = 2;

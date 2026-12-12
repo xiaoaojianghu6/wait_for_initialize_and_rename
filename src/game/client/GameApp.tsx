@@ -813,6 +813,9 @@ export default function GameApp() {
                   <span className="author-name">@{story.author}</span>
                 </div>
                 <h2>{story.title}</h2>
+                {story.image ? (
+                  <img className="story-photo" src={story.image} alt={`${story.title}的照片`} loading="lazy" />
+                ) : null}
                 <p>{story.body}</p>
                 <div className="story-card-footer">
                   <button
