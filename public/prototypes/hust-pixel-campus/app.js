@@ -56,7 +56,7 @@
     const shirts = ['#449f9a', '#ee9ba5', '#a393cf', '#dca34e', '#78a88c'];
     return `<svg viewBox="0 0 16 19" aria-hidden="true" style="image-rendering:pixelated" shape-rendering="crispEdges"><path fill="#382d2b" d="M5 0h6v1h2v2h1v2h1v6h-2v2H3v-2H1V5h1V3h1V1h2z"/><path fill="#f4d1ad" d="M4 5h2V4h5v1h2v6h-2v2H5v-2H3V7h1z"/><path fill="#382d2b" d="M5 6h2v2H5zm5 0h2v2h-2z"/><path fill="#ee9a92" d="M4 9h2v1H4zm7 0h2v1h-2z"/><path fill="#a56855" d="M7 10h3v1H7z"/><path fill="${shirts[hue]}" d="M5 13h6v1h2v4H3v-4h2z"/><path fill="#f8deb4" d="M7 13h2v2H7z"/><path fill="#54403b" d="M4 18h3v1H4zm5 0h3v1H9z"/></svg>`;
   }
-  function pinSvg(occupied, mine) { return occupied ? `<svg viewBox="0 0 38 44" aria-hidden="true"><path d="M8 2v40" stroke="#61472d" stroke-width="3"/><path d="M9 4h25l-5 10 5 10H9z" fill="${mine ? '#64c4ac' : '#f6c65b'}" stroke="#71512b" stroke-width="2"/><path d="M5 42h9" stroke="#fff4d5" stroke-width="3"/></svg>` : `<svg viewBox="0 0 38 44" aria-hidden="true"><path d="M33 16c0 11-14 25-14 25S5 27 5 16a14 14 0 0 1 28 0Z" fill="#fff5df" stroke="#6c5139" stroke-width="2"/><path d="M29 16c0 8-10 20-10 20S9 24 9 16a10 10 0 0 1 20 0Z" fill="#38ab9b"/><circle cx="19" cy="15" r="4" fill="#fff8e2"/></svg>`; }
+  function pinSvg(occupied, mine) { return occupied ? `<svg viewBox="0 0 38 44" aria-hidden="true"><path d="M8 2v40" stroke="#61472d" stroke-width="3"/><path d="M9 4h25l-5 10 5 10H9z" fill="${mine ? '#c1c66d' : '#f6c65b'}" stroke="#71512b" stroke-width="2"/><path d="M5 42h9" stroke="#fff4d5" stroke-width="3"/></svg>` : `<svg viewBox="0 0 38 44" aria-hidden="true"><path d="M33 16c0 11-14 25-14 25S5 27 5 16a14 14 0 0 1 28 0Z" fill="#fff5df" stroke="#6c5139" stroke-width="2"/><path d="M29 16c0 8-10 20-10 20S9 24 9 16a10 10 0 0 1 20 0Z" fill="#53adab"/><circle cx="19" cy="15" r="4" fill="#fff8e2"/></svg>`; }
   const badgeEmoji = { library: '📚', museum: '🏛️', park: '🌿', west12: '☀️', east9: '💡', field: '🏃', gym: '🏸', wutong: '☕', lake: '🌊', mountain: '🌳', southgate: '🚩' };
   function mapBackground(place, size = 800) { return `background-image:var(--campus-art);background-size:${size}px auto;background-position:${place.x * 100}% ${place.y * 100}%`; }
   function persist() {
@@ -121,6 +121,7 @@
     viewport.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
     viewport.style.backgroundSize = `${240 * cam.scale}px ${160 * cam.scale}px`;
     world.style.setProperty('--inverse-scale', String(1 / cam.scale));
+    world.classList.toggle('compact-overview', cam.scale < .48);
     const bubbles = cam.scale >= cam.cover * 1.15;
     app.classList.toggle('stories-visible', bubbles);
     $('#discover-stories').innerHTML = bubbles ? '<span>✦</span> 点击气泡，看看同学的故事' : '<span>✦</span> 放大地图，发现故事';

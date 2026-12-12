@@ -30,10 +30,10 @@
 }
 
 .gear-dock .nav-item.active {
-  --cap: #b4cf9a;
-  --lip: #81a478;
-  --gleam: #d6e8b8;
-  color: #253e32;
+  --cap: var(--campus-leaf-light);
+  --lip: #9a9d61;
+  --gleam: #eeedb9;
+  color: #35452d;
   font-weight: 800;
 }
 
@@ -43,8 +43,8 @@
   top: 6px;
   left: 6px;
   bottom: auto;
-  background: #386648;
-  box-shadow: 0 1px #d6e8b8;
+  background: var(--campus-leaf);
+  box-shadow: 0 1px #eeedb9;
 }
 
 .gear-dock .nav-icon,
@@ -69,13 +69,13 @@
 }
 
 .floating-publish.gear-letter {
-  background: #efd297;
+  background: var(--campus-apricot);
   border: 2px solid #564432;
   border-radius: 4px;
   color: #513d2d;
   padding: 2px;
   gap: 1px;
-  box-shadow: inset 2px 2px #ffeabe, inset -2px -3px #c6a36e, 0 3px #755840, 0 5px 8px #43352330;
+  box-shadow: inset 2px 2px #ffedc2, inset -2px -3px #c6a36e, 0 3px #755840, 0 5px 8px #43352330;
 }
 
 .floating-publish.gear-letter small {
