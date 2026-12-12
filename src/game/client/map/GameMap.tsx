@@ -156,10 +156,14 @@ export default function GameMap({
   useEffect(() => {
     const layer = bdRef.current;
     if (!layer) return;
+    // 标签密度借用她 map-labels.css 的 compact-overview 思路：
+    // 低倍只留少量关键地名，中倍起逐级放开，宿舍群组名永远不给单个楼
+    const FEAT = new Set(["library", "yujia-lake", "south-gate", "field", "yujia-hill"]);
+    const rel = zoomLevel;
     for (const t of Array.from(layer.querySelectorAll<SVGTextElement>("text.lbl"))) {
       const lvl = Number(t.dataset.lvl ?? 3);
-      const feat = t.classList.contains("feat");
-      t.classList.toggle("on", zoomLevel >= lvl || feat);
+      const feat = FEAT.has(t.getAttribute("data-pid") ?? "");
+      t.classList.toggle("on", feat || rel >= lvl);
     }
     for (const m of Array.from(layer.querySelectorAll<SVGGElement>(".bd-mark"))) {
       m.classList.toggle("on", zoomLevel >= 1);
