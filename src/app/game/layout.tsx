@@ -6,6 +6,8 @@ import "./styles/gear-keys.css";
 import "./styles/photo-booth.css";
 import "./styles/mission-scenery.css";
 import "./styles/quest-book.css";
+import "./styles/map-labels.css";
+import "./styles/story-bubbles.css";
 import "./styles/game.css";
 
 export const metadata: Metadata = {

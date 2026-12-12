@@ -68,6 +68,20 @@ export function countStoriesByPlace(db: DatabaseSync): Map<string, number> {
   return counts;
 }
 
+/** 每个地点点赞最高的一条故事（地图气泡用）；同票取最新。 */
+export function topStoryByPlace(db: DatabaseSync): Map<string, { id: string; title: string; likes: number }> {
+  const top = new Map<string, { id: string; title: string; likes: number }>();
+  for (const row of queryAll(
+    db,
+    "SELECT s.place_id, s.id, s.title, s.base_likes + (SELECT COUNT(*) FROM story_likes l WHERE l.story_id = s.id) AS likes FROM stories s ORDER BY s.place_id ASC, likes DESC, s.created_at DESC, s.seq DESC",
+  )) {
+    const placeId = text(row, "place_id");
+    if (top.has(placeId)) continue;
+    top.set(placeId, { id: text(row, "id"), title: text(row, "title"), likes: numberOf(row, "likes") });
+  }
+  return top;
+}
+
 /** base_likes 只给种子故事用，玩家发布的故事从 0 开始 */
 export function insertStory(db: DatabaseSync, story: Story, baseLikes = 0): void {
   db.prepare(

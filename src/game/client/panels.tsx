@@ -8,16 +8,18 @@
 
 import { useState } from "react";
 import type {
+  AvatarOptionsView,
   BingyanView,
   HotView,
   LessonView,
   MatchView,
+  MeView,
   PeopleView,
   PlaceView,
   SquadActivityView,
   SquadView,
 } from "./api";
-import { avatarSvg } from "./vendor";
+import { avatarSvg, stampSvg } from "./vendor";
 
 type IntelProps = {
   data: BingyanView | null;
@@ -245,6 +247,346 @@ export function PeoplePanel({ squads, people, squadId, busy, activity, onJoin, o
           </div>
         ))}
         {people.length === 0 ? <p className="gq-empty">多盖几个章，就会遇到走过同一条路的人。</p> : null}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- 探索手账（React 版队友 journal） ---------------- */
+
+/** 图鉴收录的 24 个地标，按队友的四类分页 */
+const JOURNAL_TAB_NAMES: Record<string, string> = {
+  主校区图书馆: "学习",
+  西十二楼: "学习",
+  东九楼: "学习",
+  南一楼: "学习",
+  逸夫科技楼: "学习",
+  校史馆: "风景",
+  青年园: "风景",
+  喻家山: "风景",
+  喻家湖: "风景",
+  东九湖: "风景",
+  荷塘: "风景",
+  源湖: "风景",
+  毛泽东像: "风景",
+  爱因斯坦广场: "风景",
+  醉晚亭: "风景",
+  建校纪念碑: "风景",
+  南大门: "风景",
+  中心操场: "运动",
+  光谷体育馆: "运动",
+  游泳馆: "运动",
+  沁苑: "生活",
+  韵苑: "生活",
+  集锦园: "生活",
+  百景园餐厅: "生活",
+};
+const JOURNAL_TABS = ["学习", "风景", "运动", "生活"] as const;
+const CATEGORY_CN: Record<string, string> = {
+  teaching: "上课",
+  college: "学院",
+  landmark: "风景",
+  sports: "运动",
+  dorm: "宿舍",
+  canteen: "食堂",
+  public: "公共",
+};
+const METER_INKS = ["", "green", "coral", "blue"] as const;
+
+type JournalProps = {
+  me: MeView;
+  places: PlaceView[];
+  avatarOptions: AvatarOptionsView;
+  busy: boolean;
+  squads: SquadView[];
+  people: PeopleView[];
+  squadId: string | null;
+  activity: SquadActivityView | null;
+  onClose: () => void;
+  onOpenBooth: () => void;
+  onMe: (patch: { name?: string; look?: string; tone?: string; item?: string; title?: string }) => void;
+  onGo: (placeId: string) => void;
+  onJoin: (squadId: string | null) => void;
+  onCreate: (name: string) => void;
+};
+
+export function Journal({
+  me,
+  places,
+  avatarOptions,
+  busy,
+  squads,
+  people,
+  squadId,
+  activity,
+  onClose,
+  onOpenBooth,
+  onMe,
+  onGo,
+  onJoin,
+  onCreate,
+}: JournalProps) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [tab, setTab] = useState<(typeof JOURNAL_TABS)[number]>("学习");
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const earned = new Set(me.achievements.map((a) => a.placeId));
+  const atlas = places.filter((p) => JOURNAL_TAB_NAMES[p.name] === tab);
+  const detail = detailId ? places.find((p) => p.id === detailId) ?? null : null;
+  const detailEarned = detail ? earned.has(detail.id) : false;
+  const wearing = detail ? me.titlePlaceId === detail.id : false;
+  const bars = me.preferences.categories.slice().sort((a, b) => b.count - a.count).slice(0, 4);
+  const maxBar = Math.max(1, ...bars.map((b) => b.count));
+
+  return (
+    <div className="modal-layer" role="dialog" aria-modal="true" aria-label="探索手账" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal-card journal-card">
+        <header className="modal-header">
+          <h1>探索手账 · 华科校园</h1>
+          <button type="button" className="icon-btn" aria-label="关闭手账" onClick={onClose}>
+            ×
+          </button>
+        </header>
+
+        <div className="journal-scroll">
+          <div className="journal-cover">
+            <div className="journal-id">
+              <button type="button" className="journal-portrait" aria-label="去照相亭换个形象" onClick={onOpenBooth}>
+                <span
+                  dangerouslySetInnerHTML={{
+                    __html: avatarSvg({ look: me.look, tone: me.tone, item: me.item } as Parameters<typeof avatarSvg>[0], "idle"),
+                  }}
+                />
+              </button>
+              <div className="journal-identity">
+                <h2>{me.name}</h2>
+                <button type="button" className="journal-title-button" onClick={() => setPickerOpen((v) => !v)} aria-expanded={pickerOpen}>
+                  <span
+                    dangerouslySetInnerHTML={{
+                      __html: stampSvg(
+                        me.achievements.find((a) => a.placeId === me.titlePlaceId)?.art ?? "ribbon",
+                      ),
+                    }}
+                  />
+                  <span>
+                    <small>当前称号</small>
+                    <strong>{me.title}</strong>
+                  </span>
+                  <b>{pickerOpen ? "收起" : "换"}</b>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {pickerOpen ? (
+            <div className="journal-picker">
+              <div className="title-options">
+                {me.titleOptions.map((option) => (
+                  <button
+                    key={option.id || "default"}
+                    type="button"
+                    aria-pressed={me.titlePlaceId === option.id}
+                    disabled={busy}
+                    onClick={() => {
+                      onMe({ title: option.id });
+                      setPickerOpen(false);
+                    }}
+                  >
+                    {option.title}
+                  </button>
+                ))}
+              </div>
+              <p className="field-note">称号来自你占领过的地点，占领一个新地方就能解锁一枚新锦旗。</p>
+            </div>
+          ) : null}
+
+          <div className="journal-stats">
+            <div>
+              <b>{me.summary.visitedCount}</b>
+              <span>到过</span>
+            </div>
+            <div>
+              <b>{me.summary.storyCount}</b>
+              <span>故事</span>
+            </div>
+            <div>
+              <b>{me.summary.achievementCount}</b>
+              <span>称号</span>
+            </div>
+          </div>
+
+          <div className="journal-pages">
+            <div className="journal-block">
+              <h2>
+                成就图鉴 <small>占领地点解锁</small>
+              </h2>
+              <div className="journal-tabs" role="tablist">
+                {JOURNAL_TABS.map((name) => (
+                  <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div className="journal-stamps">
+                {atlas.map((place) => {
+                  const has = earned.has(place.id);
+                  return (
+                    <button
+                      key={place.id}
+                      type="button"
+                      className={`journal-stamp${has ? " earned" : " locked"}${detailId === place.id ? "" : ""}`}
+                      aria-expanded={detailId === place.id}
+                      onClick={() => setDetailId(detailId === place.id ? null : place.id)}
+                    >
+                      <span className={`stamp-picture${has ? "" : " locked"}`}>
+                        {place.sprite ? (
+                          <img src={`/game/assets/landmarks/${place.sprite}-sm.png`} alt="" draggable={false} />
+                        ) : (
+                          <span dangerouslySetInnerHTML={{ __html: stampSvg(place.stampArt) }} />
+                        )}
+                      </span>
+                      <span className="stamp-label">
+                        <strong>{place.name}</strong>
+                        <small>{has ? place.achievement : "尚未解锁"}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {detail ? (
+                <div className="stamp-detail">
+                  <div className="stamp-detail-heading">
+                    <strong>
+                      {detail.name} · {detail.achievement}
+                    </strong>
+                    <small>{detailEarned ? "已解锁" : "未解锁"}</small>
+                  </div>
+                  <p>
+                    {detailEarned
+                      ? `你在 ${detail.name} 留下了足迹并成为占领者，这枚称号已经写进你的手账。`
+                      : `到 ${detail.name} 盖一枚章，再写下一条点赞最高的故事，就能把这枚锦旗带回家。`}
+                  </p>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button type="button" className="journal-action" onClick={() => onGo(detail.id)}>
+                      去看看
+                    </button>
+                    {detailEarned && !wearing ? (
+                      <button type="button" className="journal-action" disabled={busy} onClick={() => onMe({ title: detail.id })}>
+                        佩戴此称号
+                      </button>
+                    ) : null}
+                    {wearing ? <span className="field-note" style={{ alignSelf: "center" }}>正戴着这枚称号</span> : null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="journal-side">
+              <div className="journal-block preference-block">
+                <h2>
+                  偏好总结 <small>去过 {me.preferences.totalVisits} 次</small>
+                </h2>
+                <p className="preference-head">
+                  {bars.length
+                    ? "你去过的地方大概是这种构成——"
+                    : "还没盖章，先去校园里走一走吧。"}
+                </p>
+                <ul className="preference-bars">
+                  {bars.map((bar, index) => (
+                    <li key={bar.category}>
+                      <b>{CATEGORY_CN[bar.category] ?? bar.category}</b>
+                      <span className={`journal-meter ${METER_INKS[index] ?? ""}`.trim()}>
+                        <i style={{ width: `${Math.round((bar.count / maxBar) * 100)}%` }} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="journal-block journal-stories">
+                <h2>
+                  我的故事 <small>{me.myStories.length} 条</small>
+                </h2>
+                {me.myStories.map((story) => (
+                  <button key={story.id} type="button" className="my-story-row" onClick={() => onGo(story.placeId)}>
+                    <span>
+                      <strong>{story.title}</strong>
+                      <small>
+                        {story.placeName} · {story.likes} 赞
+                      </small>
+                    </span>
+                    <span>›</span>
+                  </button>
+                ))}
+                {me.myStories.length === 0 ? <p className="field-note">到一个地方，写一条故事，它就会收进这里。</p> : null}
+              </div>
+
+              <div className="journal-block">
+                <h2>
+                  委托纪念章 <small>{me.questStamps.length} 枚</small>
+                </h2>
+                <div className="journal-stamps">
+                  {me.questStamps.map((stamp) => (
+                    <div key={stamp.questId} className="journal-stamp earned">
+                      <span className="stamp-picture">
+                        <span dangerouslySetInnerHTML={{ __html: stampSvg(stamp.art) }} />
+                      </span>
+                      <span className="stamp-label">
+                        <strong>{stamp.name}</strong>
+                        <small>委托完成纪念</small>
+                      </span>
+                    </div>
+                  ))}
+                  {me.questStamps.length === 0 ? <p className="field-note">接一份委托并走完它，就能得到第一枚纪念章。</p> : null}
+                </div>
+              </div>
+
+              <div className="journal-block">
+                <h2>我的形象</h2>
+                <div className="gq-field" style={{ display: "grid", gap: 8, marginTop: 9 }}>
+                  <select value={me.look} disabled={busy} onChange={(e) => onMe({ look: e.target.value })} aria-label="样子">
+                    {Object.entries(avatarOptions.look).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        样子：{label}
+                      </option>
+                    ))}
+                  </select>
+                  <select value={me.tone} disabled={busy} onChange={(e) => onMe({ tone: e.target.value })} aria-label="肤色">
+                    {Object.entries(avatarOptions.tone).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        肤色：{label}
+                      </option>
+                    ))}
+                  </select>
+                  <select value={me.item} disabled={busy} onChange={(e) => onMe({ item: e.target.value })} aria-label="手里拿着">
+                    {Object.entries(avatarOptions.item).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        手里：{label}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="journal-action" disabled={busy} onClick={onOpenBooth}>
+                    去照相亭拍一张
+                  </button>
+                </div>
+              </div>
+
+              <div className="journal-block">
+                <h2>小队与同行</h2>
+                <PeoplePanel squads={squads} people={people} squadId={squadId} busy={busy} activity={activity} onJoin={onJoin} onCreate={onCreate} onGo={onGo} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer className="journal-footer">
+          <button type="button" className="journal-link" onClick={onOpenBooth}>
+            照相亭
+          </button>
+          <button type="button" className="journal-link" onClick={onClose}>
+            合上手账
+          </button>
+        </footer>
       </div>
     </div>
   );

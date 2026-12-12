@@ -55,10 +55,10 @@ const C = {
   forest: hex("#6f9a40"),
   forestLight: hex("#7fa94a"),
   forestDark: hex("#5c8536"),
-  water: hex("#37a6c7"),
-  waterEdge: hex("#2b8fae"),
-  waterLight: hex("#6cc3de"),
-  waterDark: hex("#2f97b8"),
+  water: hex("#53adab"),
+  waterEdge: hex("#3f9795"),
+  waterLight: hex("#9ccdc9"),
+  waterDark: hex("#46a09e"),
   pitch: hex("#8fbf55"),
   pitchLine: hex("#e6f0cf"),
   track: hex("#d9b98d"),
@@ -67,10 +67,10 @@ const C = {
   footCase: hex("#cbb9a2"),
   footFill: hex("#eadfce"),
   mist: hex("#dfe9c8"),
-  fogA: hex("#8fa77f"),
-  fogB: hex("#6f8b6e"),
-  fogC: hex("#587459"),
-  fogLight: hex("#b3c4a4"),
+  fogA: hex("#9db9cb"),
+  fogB: hex("#7fa3ba"),
+  fogC: hex("#6a92ad"),
+  fogLight: hex("#dcebf2"),
   shade: [58, 44, 30],
 };
 const TREES = [
@@ -83,9 +83,9 @@ const PALETTE = [
   C.forest, C.forestLight, C.forestDark, C.water, C.waterEdge, C.waterLight, C.waterDark,
   C.pitch, C.pitchLine, C.track, C.roadCase, C.roadFill, C.footCase, C.footFill, C.mist,
   C.fogA, C.fogB, C.fogC, C.fogLight,
-  // 雾的层次：多给几档，量化后才有云絮的明暗，不然边界外会糊成一片纯色
-  hex("#7d9876"), hex("#8ea985"), hex("#a1ba97"), hex("#b5cbaa"), hex("#c8dabe"), hex("#dbe7d3"),
-  hex("#6a8567"), hex("#5d7760"), hex("#516b58"),
+  // 雾的层次（新分支的蓝色云雾）：多给几档，量化后才有云絮的明暗，不然边界外会糊成一片纯色
+  hex("#8fb0c4"), hex("#a4bfce"), hex("#bad0db"), hex("#cfdee8"), hex("#dcebf2"), hex("#eaf3f7"),
+  hex("#5f8aa6"), hex("#527e9b"), hex("#46708d"),
   ...TREES.flatMap((t) => [t.dark, t.mid, t.light]),
   hex("#7c9c40"), hex("#93b04c"), hex("#c7d88a"), hex("#d3c5bd"), hex("#e4d8d4"),
 ].map((c) => c.map(Math.round));
@@ -1072,7 +1072,33 @@ for (const p of places) {
 }
 svg.push(`</g>`);
 
+// ───────────────────────── 地标点击热区（延续新分支的 landmark-footprints） ─────────────────────────
+// 每个地标一个不可见命中区：点楼、点湖、点山都能打开地点卡，选中时高亮轮廓
+const FOOTPRINT_R = {
+  "yujia-lake": [62, 26],
+  "east9-lake": [34, 15],
+  "yuanhu": [26, 12],
+  "hetang": [22, 10],
+  "cuichi": [16, 8],
+  "yujia-hill": [44, 22],
+  "youth-park": [36, 20],
+  "einstein": [30, 16],
+  "south-plaza": [24, 12],
+  "field": [46, 28],
+  "qinyuan": [30, 16],
+  "yunyuan": [30, 16],
+  "zisong": [30, 16],
+};
+svg.push(`<g id="footprints">`);
+for (const p of places) {
+  if (p.kind !== "landmark") continue;
+  const [rx, ry] = FOOTPRINT_R[p.id] ?? (p.tier <= 1 ? [24, 12] : [18, 9]);
+  svg.push(`<ellipse data-footprint="${p.id}" cx="${f1(p.x)}" cy="${f1(p.y)}" rx="${rx}" ry="${ry}"/>`);
+}
+svg.push(`</g>`);
+
 // ───────────────────────── 文字标签：按缩放等级出现，压缩时只留一个群组名 ─────────────────────────
+const FEAT_LABELS = new Set(["library", "yujia-lake", "south-gate", "field", "yujia-hill"]);
 svg.push(`<g id="bd-labels" font-family="'PingFang SC','Hiragino Sans GB','Noto Sans SC',system-ui,sans-serif" font-size="8.6" text-anchor="middle" paint-order="stroke">`);
 const labelBoxes = [];
 let labelCount = 0;
@@ -1092,7 +1118,7 @@ for (const p of labels) {
   labelBoxes.push(box);
   labelCount++;
   svg.push(
-    `<text class="lbl" data-pid="${p.id}" data-lvl="${lvl}" data-cx="${f1(p.x)}" data-cy="${f1(y)}" x="${f1(p.x)}" y="${f1(y)}" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">${p.name.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`,
+    `<text class="lbl${FEAT_LABELS.has(p.id) ? " feat" : ""}" data-pid="${p.id}" data-lvl="${lvl}" data-cx="${f1(p.x)}" data-cy="${f1(y)}" x="${f1(p.x)}" y="${f1(y)}" fill="#3d2f24" stroke="#fff6e6" stroke-width="2.6" stroke-opacity="0.9">${p.name.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`,
   );
 }
 svg.push(`</g>`);

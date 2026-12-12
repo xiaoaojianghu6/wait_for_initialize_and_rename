@@ -36,6 +36,28 @@ export type GameMapProps = {
   freshIds?: string[];
   /** 程序化飞到某地：seq 变化时触发 */
   focus?: { id: string; seq: number } | null;
+  /** 每个地点点赞最高的一条故事（地图气泡） */
+  storyNotes?: Record<string, { id: string; title: string; likes: number; liked: boolean }>;
+  /** 点赞气泡里的故事 */
+  onLikeStory?: (storyId: string) => void;
+};
+
+/** 队友 app.js 的 16×16 像素小图标：学习/风景/运动/生活四类（按地点 category 取） */
+const NOTE_TOKENS: Record<string, [string, string, string]> = {
+  book: ["M2 3h11v1h2v9H4v-1H2z", "M3 4h9v6H3z M4 11h9v1H4z", "M9 4h2v6l-1-1-1 1z"],
+  leaf: ["M2 12V8h2V6h2V4h4V3h4v5h-1v2h-2v2H8v1H4v2H2v-2H1v-1z", "M4 10V8h2V6h3V5h3v2h-2v2H7v2H4z", "M6 9h2V8h2V7h1v2H9v1H7v1H6z"],
+  shoe: ["M1 11h2V9h2V5h3v2h2V6h2v3h1v1h2v4H1z", "M3 11h3V8h2v1h3v1h2v2H3z", "M2 12h12v1H2z M7 8h1v1H7z M9 9h1v1H9z"],
+  cup: ["M3 5h8v1h3v1h1v3h-1v1h-3v1h-1v1H5v-1H4v-1H3z M2 14h11v1H2z", "M4 6h6v4H9v1H5v-1H4z M11 7h2v2h-2z", "M5 1h1v2H5z M8 2h1v2H8z M5 7h1v2H5z"],
+};
+/** category → token 样式类（借用队友 note-* 的配色） */
+const NOTE_CLASS: Record<string, string> = { book: "note-library", leaf: "note-park", shoe: "note-field", cup: "note-wutong" };
+const CATEGORY_TOKEN: Record<string, string> = {
+  teaching: "book",
+  college: "book",
+  landmark: "leaf",
+  sports: "shoe",
+  dorm: "cup",
+  canteen: "cup",
 };
 
 export default function GameMap({
@@ -49,6 +71,8 @@ export default function GameMap({
   meId = "",
   freshIds = [],
   focus,
+  storyNotes = {},
+  onLikeStory,
 }: GameMapProps) {
   const world = useMemo(() => ({ w: meta.width, h: meta.height }), [meta.width, meta.height]);
   const { viewportRef, size, cam, fit, ready, dragging, movedRef, zoomBy, flyTo, fitAll, centerWorld, handlers } =
@@ -189,19 +213,29 @@ export default function GameMap({
     };
   }, [places]);
 
-  // 文字标签：按缩放等级出现，直接显示名字（不靠悬停）
+  // 文字标签：按缩放等级出现，直接显示名字（不靠悬停）；重点地名全程可见
   const zoomLevel = cam.s / fit >= 1.85 ? 3 : cam.s / fit >= 1.45 ? 2 : cam.s / fit >= 1.12 ? 1 : 0;
   useEffect(() => {
     const layer = bdRef.current;
     if (!layer) return;
     for (const t of Array.from(layer.querySelectorAll<SVGTextElement>("text.lbl"))) {
       const lvl = Number(t.dataset.lvl ?? 3);
-      t.classList.toggle("on", zoomLevel >= lvl);
+      const feat = t.classList.contains("feat");
+      t.classList.toggle("on", zoomLevel >= lvl || feat);
     }
     for (const m of Array.from(layer.querySelectorAll<SVGGElement>(".bd-mark"))) {
       m.classList.toggle("on", zoomLevel >= 1);
     }
   }, [zoomLevel, bdOk]);
+
+  // 选中地点时高亮它的命中轮廓（队友的 landmark-footprints 交互）
+  useEffect(() => {
+    const layer = bdRef.current;
+    if (!layer) return;
+    for (const el of Array.from(layer.querySelectorAll<SVGElement>("[data-footprint]"))) {
+      el.classList.toggle("is-focused", el.getAttribute("data-footprint") === selectedId);
+    }
+  }, [selectedId, bdOk]);
 
   // 缩小的时候把花草/草丛这些细碎件藏起来，少画几千个节点
   useEffect(() => {
@@ -246,10 +280,12 @@ export default function GameMap({
     onSelect?.(p);
   };
 
-  // 点击 SVG 里的楼栋名或地标
+  // 点击 SVG 里的楼栋名、地标命中区
   const onLayerClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const hit = (e.target as Element).closest?.("[data-pid]");
-    const pid = hit?.getAttribute("data-pid");
+    const target = e.target as Element;
+    const pidHit = target.closest?.("[data-pid]")?.getAttribute("data-pid");
+    const fpHit = target.closest?.("[data-footprint]")?.getAttribute("data-footprint");
+    const pid = pidHit ?? fpHit;
     if (!pid || movedRef.current) return;
     const p = places.find((x) => x.id === pid);
     if (p) onSelect?.(p);
@@ -266,11 +302,13 @@ export default function GameMap({
     >
       <div
         className="map-world"
+        data-zoom={zoomLevel}
         style={{
           width: world.w,
           height: world.h,
           transform: `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.s})`,
-        }}
+          "--inverse-scale": String(1 / cam.s),
+        } as React.CSSProperties}
       >
         <img
           className="campus-map"
@@ -332,6 +370,52 @@ export default function GameMap({
             />
           </svg>
         ) : null}
+
+        {/* 地图上的故事气泡：放大后出现，沿用队友的像素便签样式 */}
+        {zoomLevel >= 2
+          ? places
+              .filter((p) => storyNotes[p.id] && storyNotes[p.id].title)
+              .map((p) => {
+                const sx = p.x * cam.s + cam.x;
+                const sy = p.y * cam.s + cam.y;
+                if (sx < -80 || sy < -80 || sx > size.w + 80 || sy > size.h + 80) return null;
+                const note = storyNotes[p.id];
+                const token = CATEGORY_TOKEN[p.category] ?? "leaf";
+                const [outline, body, detail] = NOTE_TOKENS[token];
+                return (
+                  <div key={`note-${p.id}`} className={`story-anchor ${NOTE_CLASS[token]}`} style={{ left: p.x, top: p.y }}>
+                    <div className="story-bubble">
+                      <button
+                        type="button"
+                        className="bubble-main"
+                        onClick={() => pick(p)}
+                        aria-label={`查看${p.name}的故事：${note.title}`}
+                      >
+                        <svg className="note-token" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+                          <path className="token-ink" d={outline} />
+                          <path className="token-fill" d={body} />
+                          <path className="token-detail" d={detail} />
+                        </svg>
+                        <span className="bubble-title">{note.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`bubble-like${note.liked ? " liked" : ""}`}
+                        onClick={() => onLikeStory?.(note.id)}
+                        aria-label={`${note.liked ? "取消点赞" : "点赞"}：${note.title}，${note.likes} 赞`}
+                        aria-pressed={note.liked}
+                      >
+                        <Icon name="heart" size={13} />
+                        <span>{note.likes}</span>
+                      </button>
+                      <span className="note-caption" aria-hidden="true">
+                        {p.name} · {note.title}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+          : null}
 
         <div className="map-pins">
           {dots.map(({ p, kind }) => (

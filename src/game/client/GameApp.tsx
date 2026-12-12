@@ -17,7 +17,7 @@ import {
   type WeatherView,
 } from "./api";
 import type { Place, PlaceCategory } from "./types";
-import { IntelPanel, PeoplePanel } from "./panels";
+import { IntelPanel, Journal } from "./panels";
 
 type Tab = "explore" | "footprints" | "publish" | "profile";
 
@@ -245,6 +245,24 @@ export default function GameApp() {
     for (const [placeId, info] of Object.entries(boot?.storiesByPlace ?? {})) if (info.ownerId) map[placeId] = info.ownerId;
     return map;
   }, [boot]);
+
+  // 地图气泡：每个地点点赞最高的一条故事（zoom 足够时直接在地图上点赞）
+  const storyNotes = useMemo(() => {
+    const map: Record<string, { id: string; title: string; likes: number; liked: boolean }> = {};
+    for (const [placeId, info] of Object.entries(boot?.storiesByPlace ?? {})) {
+      if (info.topStory) map[placeId] = info.topStory;
+    }
+    return map;
+  }, [boot]);
+
+  async function likeStory(storyId: string) {
+    try {
+      await api.like(storyId);
+      await refresh();
+    } catch (error) {
+      say(error instanceof Error ? error.message : "点赞失败");
+    }
+  }
 
   const brand = useMemo(
     () =>
@@ -521,6 +539,8 @@ export default function GameApp() {
         owners={owners}
         meId={boot.me.id}
         focus={focus}
+        storyNotes={storyNotes}
+        onLikeStory={(storyId) => void likeStory(storyId)}
       />
 
       {routeView ? (
@@ -799,119 +819,33 @@ export default function GameApp() {
               />
             ) : null}
 
-            {panel === "profile" ? (
-              <div className="gq-profile">
-                <div
-                  className="gq-profile-banner"
-                  style={{ backgroundImage: "url(/game/assets/profile-campus.webp)" }}
-                  aria-hidden="true"
-                />
-                <div className="gq-avatar" dangerouslySetInnerHTML={{ __html: avatarSvg({ look: boot.me.look, tone: boot.me.tone, item: boot.me.item } as Parameters<typeof avatarSvg>[0], "idle") }} />
-                <h3>{boot.me.name}</h3>
-                <p className="gq-title">{boot.me.title}</p>
-                <dl className="gq-stats">
-                  <div><dt>到访</dt><dd>{boot.me.summary.visitedCount}</dd></div>
-                  <div><dt>故事</dt><dd>{boot.me.summary.storyCount}</dd></div>
-                  <div><dt>守着的点</dt><dd>{boot.me.summary.ownedCount}</dd></div>
-                  <div><dt>称号</dt><dd>{boot.me.summary.achievementCount}</dd></div>
-                </dl>
-                {boot.me.achievements.length ? (
-                  <section className="gq-achievements" aria-label="成就">
-                    <h3>成就</h3>
-                    <div className="gq-stamp-grid">
-                      {boot.me.achievements.map((achievement) => (
-                        <div key={achievement.placeId} className="gq-stamp trophy">
-                          <span dangerouslySetInnerHTML={{ __html: stampSvg(achievement.art) }} />
-                          <small>{achievement.title}</small>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                ) : (
-                  <p className="gq-empty">还没有称号。选一个地点写下故事，被点赞最多的人会成为那里的占领者。</p>
-                )}
-                {boot.me.titleOptions.length > 1 ? (
-                  <label className="gq-field">
-                    <span>佩戴称号</span>
-                    <select
-                      value={boot.me.titlePlaceId}
-                      onChange={(event) => void doMe({ title: event.target.value })}
-                    >
-                      {boot.me.titleOptions.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                <div className="avatar-editor">
-                  {avatarOptions ? (
-                    <>
-                      <label className="gq-field">
-                        <span>样子</span>
-                        <select
-                          value={boot.me.look}
-                          disabled={busy}
-                          onChange={(e) => void doMe({ look: e.target.value })}
-                        >
-                          {Object.entries(avatarOptions.look).map(([value, label]) => (
-                            <option key={value} value={value}>{label}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="gq-field">
-                        <span>肤色</span>
-                        <select value={boot.me.tone} disabled={busy} onChange={(e) => void doMe({ tone: e.target.value })}>
-                          {Object.entries(avatarOptions.tone).map(([value, label]) => (
-                            <option key={value} value={value}>{label}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="gq-field">
-                        <span>手里</span>
-                        <select value={boot.me.item} disabled={busy} onChange={(e) => void doMe({ item: e.target.value })}>
-                          {Object.entries(avatarOptions.item).map(([value, label]) => (
-                            <option key={value} value={value}>{label}</option>
-                          ))}
-                        </select>
-                      </label>
-                    </>
-                  ) : null}
-                  <button type="button" className="gq-action" disabled={busy} onClick={openBooth}>
-                    去照相亭拍一张
-                  </button>
-                  {intel?.me ? (
-                    <button
-                      type="button"
-                      className="gq-action"
-                      disabled={busy || boot.me.name === intel.me.nickname}
-                      onClick={() => void doMe({ name: intel.me?.nickname ?? boot.me.name })}
-                    >
-                      {boot.me.name === intel.me.nickname ? `已使用 HUSToday 昵称 ${intel.me.nickname}` : `改用 HUSToday 昵称 ${intel.me.nickname}`}
-                    </button>
-                  ) : null}
-                </div>
-                <PeoplePanel
-                  squads={boot.squads}
-                  people={boot.people}
-                  squadId={boot.me.squadId}
-                  busy={busy}
-                  activity={boot.squadActivity}
-                  onJoin={(squadId) => void doMe({ squadId })}
-                  onCreate={(name) => void doCreateSquad(name)}
-                  onGo={(placeId) => {
-                    const place = boot.places.find((item) => item.id === placeId);
-                    if (!place) return;
-                    setPanel("none");
-                    setSelectedId(placeId);
-                    navigateTo(toPlace(place));
-                  }}
-                />
-              </div>
-            ) : null}
+            {panel === "profile" ? null : null}
           </div>
         </div>
+      ) : null}
+
+      {boot && panel === "profile" ? (
+        <Journal
+          me={boot.me}
+          places={boot.places}
+          avatarOptions={avatarOptions ?? { look: {}, tone: {}, item: {} }}
+          busy={busy}
+          squads={boot.squads}
+          people={boot.people}
+          squadId={boot.me.squadId}
+          activity={boot.squadActivity}
+          onClose={() => setPanel("none")}
+          onOpenBooth={openBooth}
+          onMe={(patch) => void doMe(patch)}
+          onGo={(placeId) => {
+            setPanel("none");
+            setSelectedId(placeId);
+            const place = boot.places.find((item) => item.id === placeId);
+            if (place) navigateTo(toPlace(place));
+          }}
+          onJoin={(squadId) => void doMe({ squadId })}
+          onCreate={(name) => void doCreateSquad(name)}
+        />
       ) : null}
 
       {booth ? (

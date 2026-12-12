@@ -164,9 +164,9 @@ export function renderVegetation(items, boxes, width, height) {
 
   const inFrontOfBuilding = (x, y) => {
     for (const box of boxes) {
-      // 只有站在楼栋南侧、树冠会压到墙体下缘的树才算「楼前」
-      if (x < box.x0 - 4 || x > box.x1 + 4) continue;
-      if (y < box.y1 - 2 || y > box.y1 + 20) continue;
+      // 只有紧贴楼栋南侧、树冠确实压到墙脚的少数树才算「楼前」（太宽会让楼像埋在树里）
+      if (x < box.x0 - 2 || x > box.x1 + 2) continue;
+      if (y < box.y1 - 2 || y > box.y1 + 10) continue;
       return true;
     }
     return false;
