@@ -100,9 +100,13 @@ body:has(.game-root) {
 #bd-labels text.lbl {
   opacity: 0;
   transition: opacity 0.28s ease;
+  pointer-events: none; /* 不可见的标签不挡楼身点击；.on 显示时才恢复可点 */
+  user-select: none;
+}
+#bd-labels text.lbl.on {
+  opacity: 1;
   pointer-events: auto;
   cursor: pointer;
-  user-select: none;
 }
 #bd-labels text.lbl.on {
   opacity: 1;
