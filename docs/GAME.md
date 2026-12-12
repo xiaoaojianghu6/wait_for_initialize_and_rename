@@ -167,6 +167,22 @@ public/game/data/props.json            细节精灵落点（树、长椅、车�
 - bootstrap 里带 `notices`：近 7 天别人给我故事点的赞（点赞人、地点、标题、时间），足迹面板顶部展示。
 - 不做推送：冰岩接口没有对外发通知的能力，只做进站可见的提醒，点击直接打开对应地点。
 
+
+### 5.9 地图故事气泡与地标命中区（延续队友 587e286）
+
+- `bootstrap` 的 `storiesByPlace[*].topStory` 是每个地点点赞最高的一条故事（`base_likes + story_likes` 计数，`topStoryByPlace`）；地图在 zoomLevel>=2 时给有故事的地点渲染队友 story-bubbles.css 的便签气泡，四类像素小图标（学习=书签、风景=树叶、运动=跑鞋、生活=咖啡杯）来自她 app.js 的 `storyTokens`，`bubble-like` 可直接点赞（`api.like` + refresh）。
+- `#footprints [data-footprint]`：生成器给 36 个地标各画一个不可见命中椭圆（`FOOTPRINT_R` 特例湖/山/广场的大小），点击直接开地点卡，选中时 `.is-focused` 高亮（map-labels.css 的延续）。
+- `FEAT_LABELS = {library, yujia-lake, south-gate, field, yujia-hill}` 五个重点地名全程可见；`.map-world[data-zoom="0"] .veg-front{opacity:0}` 让楼前树在总览时让位给建筑。
+- 树密度较上一版减半（FSTEP 6*SS keep .8、PSTEP 9*SS keep .62、GSTEP 11*SS、行道树 step 9*SS keep .68，建筑排除 pad 3.2），当前 4019 棵树 + 649 灌木 + 209 花草 + 903 草丛。
+- 调色板对齐 9019cf5：水体 creek #53adab 系、校外雾蓝 mist #c2d9e6 系。
+
+### 5.10 探索手账（React 版队友 journal）
+
+- 「我的档案」改为手账 modal（panels.tsx 的 `Journal`），复用她 profile.css 的全套 journal 样式：封面 portrait（点击开照相亭）、称号按钮 + picker（`titleOptions`，佩戴走 `PATCH /api/game/me {title}`）、三格统计、成就图鉴。
+- 图鉴收录 24 个有插画的地标，按她分支的四类分页（学习 5 / 风景 12 / 运动 3 / 生活 4）；earned = `me.achievements` 的 placeId，图鉴小图用 `/game/assets/landmarks/<sprite>-sm.png`，选中卡可 去看看 / 佩戴此称号。
+- 右栏：偏好总结（`me.preferences.categories` 前 4 名画 journal-meter）、我的故事（`bootstrap.me.myStories`，点行跳地点）、委托纪念章、我的形象（三 select + 照相亭）、小队与同行（PeoplePanel）。
+- `PLACE_TITLES` 扩到 25 个地点称号（南一楼元老、泳池飞鱼、百景园干饭王、醉晚亭听雨人等）。
+
 ## 6. 测试与验证
 
 - 规则层：`pnpm test`（`node:test`），覆盖到访去重、点赞重算占领者、委托状态机、头像参数、手账统计。
