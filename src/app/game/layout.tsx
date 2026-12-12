@@ -11,8 +11,9 @@ import "./styles/story-bubbles.css";
 import "./styles/game.css";
 
 export const metadata: Metadata = {
-  title: "华科探索 · 把校园走成你的故事",
-  description: "在真实路网与楼栋的像素校园里走委托、盖印章、留下你的故事。",
+  title: "HUSTory · 把校园走成你的故事",
+  description:
+    "HUSTory（HUST + history）：长在真实路网与楼栋上的像素校园地图游戏——走到、盖章、写故事、占领你喜欢的楼。Make campus your HUSTory.",
 };
 
 export const viewport: Viewport = {
