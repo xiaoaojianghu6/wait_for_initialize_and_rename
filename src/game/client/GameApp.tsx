@@ -636,7 +636,9 @@ export default function GameApp() {
 
       <section className="search-dock" aria-label="查找地点">
         <div className="search-box pixel-panel">
-          <Icon name="search" size={15} />
+          <span id="search-icon">
+            <Icon name="search" size={24} />
+          </span>
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -885,7 +887,9 @@ export default function GameApp() {
           }
         }}
       >
-        <Icon name="plus" />
+        <span id="floating-plus">
+          <Icon name="plus" size={32} />
+        </span>
         <small>留下故事</small>
       </button>
 
