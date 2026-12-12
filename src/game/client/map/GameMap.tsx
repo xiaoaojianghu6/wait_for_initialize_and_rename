@@ -8,18 +8,6 @@ import { useCamera } from "./useCamera";
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 type RevealItem = { el: SVGElement; b: number; cx: number; cy: number; on: boolean };
-type PropItem = { key: string; kind: string; x: number; y: number; h: number };
-
-/** 和地点绑定的几个道具：校门口停车、园子里长椅、图书馆路灯 */
-const PLACE_PROPS: { place: string; kind: string; dx: number; dy: number }[] = [
-  { place: "南大门", kind: "bike", dx: 26, dy: 8 },
-  { place: "青年园", kind: "bench", dx: -14, dy: 10 },
-  { place: "爱因斯坦广场", kind: "bench", dx: 16, dy: 12 },
-  { place: "主校区图书馆", kind: "lamp", dx: -18, dy: 16 },
-  { place: "校史馆", kind: "lamp", dx: 14, dy: 14 },
-  { place: "东九楼", kind: "bike", dx: -20, dy: 10 },
-];
-
 export type GameMapProps = {
   meta: MapMeta;
   places: Place[];
@@ -60,7 +48,6 @@ export default function GameMap({
   const [vegOk, setVegOk] = useState(0);
   const [svgText, setSvgText] = useState<string | null>(null);
   const [bdOk, setBdOk] = useState(false);
-  const [props, setProps] = useState<PropItem[]>([]);
   const bdRef = useRef<HTMLDivElement | null>(null);
   const itemsRef = useRef<RevealItem[]>([]);
   const camRef = useRef(cam);
@@ -162,34 +149,6 @@ export default function GameMap({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cam, fit, ready]);
-
-  // 高倍细节层：生成的树与道具，按缩放级别淡入，楼栋之前
-  useEffect(() => {
-    let alive = true;
-    fetch("/game/data/props.json")
-      .then((res) => res.json())
-      .then((data: { props?: { kind: string; x: number; y: number; s: number }[] }) => {
-        if (!alive) return;
-        const fixed: PropItem[] = [];
-        for (const item of PLACE_PROPS) {
-          const place = places.find((entry) => entry.name === item.place);
-          if (!place) continue;
-          fixed.push({ key: `p-${item.kind}-${item.place}`, kind: item.kind, x: place.x + item.dx, y: place.y + item.dy, h: 14 });
-        }
-        const trees: PropItem[] = (data.props ?? []).map((prop, index) => ({
-          key: `t-${index}`,
-          kind: prop.kind,
-          x: prop.x,
-          y: prop.y,
-          h: Math.round(12 * prop.s),
-        }));
-        setProps([...trees, ...fixed]);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [places]);
 
   // 文字标签：按缩放等级出现，直接显示名字（不靠悬停）；重点地名全程可见
   const zoomLevel = cam.s / fit >= 1.85 ? 3 : cam.s / fit >= 1.45 ? 2 : cam.s / fit >= 1.12 ? 1 : 0;
@@ -310,18 +269,6 @@ export default function GameMap({
           onLoad={() => setVegOk((n) => n + 1)}
           style={{ width: world.w, height: world.h }}
         />
-        <div className={`props-layer${zoomLevel >= 2 ? " on" : ""}`} aria-hidden="true">
-          {props.map((prop) => (
-            <img
-              key={prop.key}
-              className="prop"
-              src={`/game/assets/props/${prop.kind}.png`}
-              alt=""
-              draggable={false}
-              style={{ left: prop.x, top: prop.y, height: prop.h }}
-            />
-          ))}
-        </div>
         <div className="bd-layer" ref={bdRef} onClick={onLayerClick} />
         <img
           className="veg-layer veg-front"
