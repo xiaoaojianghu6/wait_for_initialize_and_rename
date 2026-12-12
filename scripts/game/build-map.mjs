@@ -1142,6 +1142,7 @@ const labelBoxes = [];
 let labelCount = 0;
 const labels = places
   .filter((p) => !(p.kind === "building" && p.category === "dorm" && p.tier !== 1))
+  .filter((p) => !(p.tier === 3 && p.kind === "building" && p.name.length >= 7))
   .slice()
   .sort((a, b) => a.tier - b.tier || a.name.length - b.name.length);
 for (const p of labels) {
