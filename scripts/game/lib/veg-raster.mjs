@@ -56,7 +56,7 @@ const TREE_SCALE = 0.72;
 const CANOPY_A = 0.5;
 const TRUNK_A = 0.6;
 
-function drawTree(r, kind, x, y, s) {
+export function drawTree(r, kind, x, y, s) {
   s *= TREE_SCALE;
   const palette = COLORS[kind] ?? COLORS.camphor;
   const shadow = [58, 44, 30];

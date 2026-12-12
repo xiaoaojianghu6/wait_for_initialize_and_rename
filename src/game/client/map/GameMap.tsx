@@ -61,7 +61,6 @@ export default function GameMap({
   const [svgText, setSvgText] = useState<string | null>(null);
   const [bdOk, setBdOk] = useState(false);
   const [props, setProps] = useState<PropItem[]>([]);
-  const [bdSprites, setBdSprites] = useState<{ id: string; x: number; y: number; w: number; batch: number }[]>([]);
   const bdRef = useRef<HTMLDivElement | null>(null);
   const itemsRef = useRef<RevealItem[]>([]);
   const camRef = useRef(cam);
@@ -167,12 +166,6 @@ export default function GameMap({
   // 高倍细节层：生成的树与道具，按缩放级别淡入，楼栋之前
   useEffect(() => {
     let alive = true;
-    fetch("/game/data/building-sprites.json")
-      .then((r) => (r.ok ? r.json() : { sprites: [] }))
-      .then((data: { sprites?: { id: string; x: number; y: number; w: number; batch: number }[] }) => {
-        setBdSprites(data.sprites ?? []);
-      })
-      .catch(() => undefined);
     fetch("/game/data/props.json")
       .then((res) => res.json())
       .then((data: { props?: { kind: string; x: number; y: number; s: number }[] }) => {
@@ -317,16 +310,6 @@ export default function GameMap({
           onLoad={() => setVegOk((n) => n + 1)}
           style={{ width: world.w, height: world.h }}
         />
-        {bdSprites.map((sp) => (
-          <img
-            key={`bds-${sp.id}`}
-            className={`bd-sprite${maxB >= sp.batch ? " in" : ""}`}
-            src={`/game/assets/landmarks/${sp.id}.png`}
-            alt=""
-            style={{ left: sp.x - sp.w / 2, top: sp.y, width: sp.w }}
-            aria-hidden="true"
-          />
-        ))}
         <div className={`props-layer${zoomLevel >= 2 ? " on" : ""}`} aria-hidden="true">
           {props.map((prop) => (
             <img

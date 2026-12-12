@@ -22,10 +22,18 @@ export class Raster {
       d[i + 3] = 255;
       return;
     }
-    d[i] = d[i] * (1 - alpha) + color[0] * alpha;
-    d[i + 1] = d[i + 1] * (1 - alpha) + color[1] * alpha;
-    d[i + 2] = d[i + 2] * (1 - alpha) + color[2] * alpha;
-    d[i + 3] = 255;
+    // source-over 直通 alpha 合成：透明画布上的半透明笔触要保留 alpha，
+    // 否则植被 PNG 会变成硬边不透明（用户反馈：树要有透明感）
+    const da = d[i + 3] / 255;
+    const oa = alpha + da * (1 - alpha);
+    if (oa <= 0) {
+      d[i + 3] = 0;
+      return;
+    }
+    d[i] = (color[0] * alpha + d[i] * da * (1 - alpha)) / oa;
+    d[i + 1] = (color[1] * alpha + d[i + 1] * da * (1 - alpha)) / oa;
+    d[i + 2] = (color[2] * alpha + d[i + 2] * da * (1 - alpha)) / oa;
+    d[i + 3] = oa * 255;
   }
 
   /**

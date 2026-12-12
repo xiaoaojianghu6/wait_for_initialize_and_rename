@@ -137,6 +137,7 @@ export default function GameApp() {
   const [compose, setCompose] = useState(false);
   const [storyImage, setStoryImage] = useState("");
   const [questTab, setQuestTab] = useState<string | null>(null);
+  const [questCardOpen, setQuestCardOpen] = useState(true);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -571,7 +572,7 @@ export default function GameApp() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={["app-shell", routeView ? "route-active" : "", selected ? "sheet-open" : "", panel !== "none" || compose ? "modal-open" : ""].filter(Boolean).join(" ")}>
       <header className="topbar pixel-panel">
         <div className="brand">
           <span className="brand-avatar" aria-hidden="true" dangerouslySetInnerHTML={{ __html: brand }} />
@@ -639,14 +640,16 @@ export default function GameApp() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="找一栋楼、一个地标"
-            aria-label="搜索地点"
+            placeholder="搜索地点、故事或委托"
+            aria-label="搜索地点或故事"
           />
           {query ? (
             <button type="button" className="search-clear" aria-label="清空" onClick={() => setQuery("")}>
               ✕
             </button>
-          ) : null}
+          ) : (
+            <kbd>/</kbd>
+          )}
         </div>
         {query.trim() ? (
           <div className="search-results pixel-panel">
@@ -663,22 +666,45 @@ export default function GameApp() {
         ) : null}
       </section>
 
-      {daily ? (
-        <aside className="quest-card pixel-panel" aria-label="今日委托">
+      {daily && questCardOpen ? (
+        <aside id="quest-card" className="quest-card pixel-panel" aria-label="校园委托板">
           <div className="quest-title">
-            <span className="quest-spark">✦</span>
-            <strong>{daily.name}</strong>
+            <span className="quest-spark" aria-hidden="true">✦</span>
+            <b>校园委托板</b>
+            <button
+              type="button"
+              className="icon-btn compact"
+              aria-label="收起委托板"
+              onClick={() => setQuestCardOpen(false)}
+            >
+              <Icon name="close" size={15} />
+            </button>
           </div>
+          <p>挑一张委托，去校园里找线索。</p>
           <div className="quest-progress">
             <span>{daily.trackerText || daily.phaseLabel}</span>
-            <span className="gq-bar" aria-hidden="true">
+            <span className="progress-track" aria-hidden="true">
               <i style={{ width: `${Math.round((daily.step / Math.max(1, daily.total)) * 100)}%` }} />
             </span>
-            <button type="button" className="gq-link" onClick={() => setPanel("quest")}>
-              {daily.phase === "available" ? "接这份委托" : daily.phase === "ready" ? "去领印章" : "看路线"}
+          </div>
+          <div className="quest-actions">
+            <button type="button" id="open-quests" onClick={() => setPanel("quest")}>
+              翻开委托
+            </button>
+            <button type="button" className="text-button" id="quest-library" onClick={() => {
+              const library = boot.places.find((place) => place.id === "library");
+              if (library) openPlace(toPlace(library));
+            }}>
+              从图书馆开始
             </button>
           </div>
         </aside>
+      ) : null}
+
+      {daily && !questCardOpen ? (
+        <button type="button" id="quest-bookmark" className="quest-bookmark" aria-label="展开校园委托板" onClick={() => setQuestCardOpen(true)}>
+          委托板
+        </button>
       ) : null}
 
       {selected ? (
@@ -735,13 +761,28 @@ export default function GameApp() {
             {(() => {
               const lessons = (intel?.lessons ?? []).filter((lesson) => lesson.placeId === selected.id);
               const match = (intel?.matches ?? []).find((item) => item.placeId === selected.id);
-              if (lessons.length === 0 && !match) return null;
+              const posts = (intel?.posts ?? []).filter((post) => post.placeId === selected.id).slice(0, 2);
+              if (lessons.length === 0 && !match && posts.length === 0) return null;
               return (
-                <p className="gq-hint place-intel">
-                  {lessons.length ? `今天在这里上课：${lessons.map((lesson) => lesson.course).join("、")}` : ""}
-                  {lessons.length && match ? " · " : ""}
-                  {match ? `${match.start.slice(11, 16)} 有球局，还差 ${match.slots} 人` : ""}
-                </p>
+                <div className="place-intel-cards">
+                  {lessons.length ? (
+                    <p className="gq-hint place-intel">今天在这里上课：{lessons.map((lesson) => lesson.course).join("、")}</p>
+                  ) : null}
+                  {match ? (
+                    <p className="gq-hint place-intel">
+                      {match.start.slice(11, 16)} 有球局，还差 {match.slots} 人
+                    </p>
+                  ) : null}
+                  {posts.map((post) => (
+                    <div key={post.id} className="hot-card pixel-panel">
+                      <b>{post.title}</b>
+                      <span>{post.excerpt}</span>
+                      <small>
+                        校园新鲜事 · ♥ {post.likes} · 评论 {post.comments}
+                      </small>
+                    </div>
+                  ))}
+                </div>
               );
             })()}
 
@@ -844,8 +885,8 @@ export default function GameApp() {
           }
         }}
       >
-        <Icon name="upload" />
-        <small>发布</small>
+        <Icon name="plus" />
+        <small>留下故事</small>
       </button>
 
       {panel !== "none" ? (

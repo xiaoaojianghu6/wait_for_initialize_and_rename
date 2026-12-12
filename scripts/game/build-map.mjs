@@ -461,35 +461,8 @@ svg.push(
 const drawn = bd.filter((b) => !b.open);
 console.log(`  露天运动场不画成楼：${bd.length - drawn.length} 个（其中球场范围里 ${skippedPitch} 个）`);
 
-// pics 分支的等距楼栋插画：这几栋直接贴素材，不再画矢量楼
-const SPRITE_BUILDINGS = [
-  { key: "library", names: ["主校区图书馆"] },
-  { key: "east9", names: ["东九楼", "东九教学楼"] },
-  { key: "gym", names: ["光谷体育馆"] },
-  { key: "museum", names: ["校史馆"] },
-];
+// 用户反馈：插画楼贴在底图上与真实轮廓对不上，全部恢复矢量楼；插画只留在地点卡 hero。
 const buildingSprites = [];
-const spriteIds = new Set();
-for (const spec of SPRITE_BUILDINGS) {
-  const b = drawn.find((x) => spec.names.includes(x.name));
-  if (!b) continue;
-  const bb = bboxOf(b.ring);
-  buildingSprites.push({
-    id: spec.key,
-    x: Math.round((bb.x0 + bb.x1) / 2),
-    y: Math.round(bb.y1),
-    w: Math.round((bb.x1 - bb.x0) * 1.55),
-    batch: b.meta.batch,
-  });
-  spriteIds.add(b.id);
-}
-if (buildingSprites.length) {
-  const only = drawn.filter((b) => !spriteIds.has(b.id));
-  const removed = drawn.length - only.length;
-  drawn.length = 0;
-  drawn.push(...only);
-  console.log(`  楼栋插画贴图：${buildingSprites.map((s) => s.id).join(",")}（矢量少画 ${removed} 栋）`);
-}
 // 分批弹出用的序号与质心（批次：0 学院/教学楼 · 1 宿舍 · 2 食堂/运动/公共 · 3 其余）
 const idxCount = [0, 0, 0, 0];
 for (const b of drawn) {
@@ -1167,7 +1140,6 @@ fs.writeFileSync(path.join(OUT_MAP, "buildings.svg"), svg.join("\n"));
 fs.writeFileSync(path.join(OUT_DATA, "places.json"), JSON.stringify({ places }, null, 1));
 // 高倍细节层：树/道具的落点，前端按缩放级别叠加生成的精灵
 fs.writeFileSync(path.join(OUT_DATA, "props.json"), JSON.stringify({ props: propSpots }));
-fs.writeFileSync(path.join(OUT_DATA, "building-sprites.json"), JSON.stringify({ sprites: buildingSprites }));
 console.log(`细节层落点 ${propSpots.length} 个`);
 fs.writeFileSync(
   path.join(OUT_DATA, "map-meta.json"),
