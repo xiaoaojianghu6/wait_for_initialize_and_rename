@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/game/client/icons";
-import { avatarSvg } from "@/game/client/vendor";
 import type { Cam, MapMeta, Place } from "../types";
 import { useCamera } from "./useCamera";
 
@@ -38,31 +37,7 @@ export type GameMapProps = {
   /** 程序化飞到某地：seq 变化时触发 */
   focus?: { id: string; seq: number } | null;
   /** 每个地点点赞最高的一条故事（地图气泡） */
-  storyNotes?: Record<string, { id: string; title: string; author: string; likes: number; liked: boolean }>;
   /** 点赞气泡里的故事 */
-  onLikeStory?: (storyId: string) => void;
-};
-
-/** 故事作者 → 稳定的像素头像（和 GameApp 的 defaultAvatarOptions 同一套哈希） */
-const LOOKS = ["ginkgo", "runner", "lens", "maker"];
-const TONES = ["peach", "honey", "umber"];
-const ITEMS = ["none", "book", "camera", "leaf"];
-
-function defaultBubbleAvatar(name: string): { look: string; tone: string; item: string } {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return { look: LOOKS[h % LOOKS.length], tone: TONES[(h >> 3) % TONES.length], item: ITEMS[(h >> 6) % ITEMS.length] };
-}
-
-/** category → token 样式类（借用队友 note-* 的配色） */
-const NOTE_CLASS: Record<string, string> = { book: "note-library", leaf: "note-park", shoe: "note-field", cup: "note-wutong" };
-const CATEGORY_TOKEN: Record<string, string> = {
-  teaching: "book",
-  college: "book",
-  landmark: "leaf",
-  sports: "shoe",
-  dorm: "cup",
-  canteen: "cup",
 };
 
 export default function GameMap({
@@ -76,8 +51,6 @@ export default function GameMap({
   meId = "",
   freshIds = [],
   focus,
-  storyNotes = {},
-  onLikeStory,
 }: GameMapProps) {
   const world = useMemo(() => ({ w: meta.width, h: meta.height }), [meta.width, meta.height]);
   const { viewportRef, size, cam, fit, ready, dragging, movedRef, zoomBy, flyTo, fitAll, centerWorld, handlers } =
@@ -88,6 +61,7 @@ export default function GameMap({
   const [svgText, setSvgText] = useState<string | null>(null);
   const [bdOk, setBdOk] = useState(false);
   const [props, setProps] = useState<PropItem[]>([]);
+  const [bdSprites, setBdSprites] = useState<{ id: string; x: number; y: number; w: number; batch: number }[]>([]);
   const bdRef = useRef<HTMLDivElement | null>(null);
   const itemsRef = useRef<RevealItem[]>([]);
   const camRef = useRef(cam);
@@ -193,6 +167,12 @@ export default function GameMap({
   // 高倍细节层：生成的树与道具，按缩放级别淡入，楼栋之前
   useEffect(() => {
     let alive = true;
+    fetch("/game/data/building-sprites.json")
+      .then((r) => (r.ok ? r.json() : { sprites: [] }))
+      .then((data: { sprites?: { id: string; x: number; y: number; w: number; batch: number }[] }) => {
+        setBdSprites(data.sprites ?? []);
+      })
+      .catch(() => undefined);
     fetch("/game/data/props.json")
       .then((res) => res.json())
       .then((data: { props?: { kind: string; x: number; y: number; s: number }[] }) => {
@@ -220,6 +200,7 @@ export default function GameMap({
 
   // 文字标签：按缩放等级出现，直接显示名字（不靠悬停）；重点地名全程可见
   const zoomLevel = cam.s / fit >= 1.85 ? 3 : cam.s / fit >= 1.45 ? 2 : cam.s / fit >= 1.12 ? 1 : 0;
+  const maxB = cam.s / fit >= 1.85 ? 3 : cam.s / fit >= 1.55 ? 2 : cam.s / fit >= 1.3 ? 1 : cam.s / fit >= 1.12 ? 0 : -1;
   useEffect(() => {
     const layer = bdRef.current;
     if (!layer) return;
@@ -336,6 +317,16 @@ export default function GameMap({
           onLoad={() => setVegOk((n) => n + 1)}
           style={{ width: world.w, height: world.h }}
         />
+        {bdSprites.map((sp) => (
+          <img
+            key={`bds-${sp.id}`}
+            className={`bd-sprite${maxB >= sp.batch ? " in" : ""}`}
+            src={`/game/assets/landmarks/${sp.id}.png`}
+            alt=""
+            style={{ left: sp.x - sp.w / 2, top: sp.y, width: sp.w }}
+            aria-hidden="true"
+          />
+        ))}
         <div className={`props-layer${zoomLevel >= 2 ? " on" : ""}`} aria-hidden="true">
           {props.map((prop) => (
             <img
@@ -375,63 +366,6 @@ export default function GameMap({
             />
           </svg>
         ) : null}
-
-        {/* 地图上的故事气泡：放大后出现，只挑屏幕里离视野中心最近的 6 个 + 选中地点，避免满屏 */}
-        {zoomLevel >= 2
-          ? (() => {
-              const cx = size.w / 2;
-              const cy = size.h / 2;
-              const visible = places
-                .filter((p) => storyNotes[p.id] && storyNotes[p.id].title)
-                .map((p) => {
-                  const sx = p.x * cam.s + cam.x;
-                  const sy = p.y * cam.s + cam.y;
-                  return { p, sx, sy, d: Math.hypot(sx - cx, sy - cy), on: sx > -60 && sy > -60 && sx < size.w + 60 && sy < size.h + 60 };
-                })
-                .filter((it) => it.on || it.p.id === selectedId)
-                .sort((a, b) => (a.p.id === selectedId ? -1 : b.p.id === selectedId ? 1 : a.d - b.d))
-                .slice(0, 7);
-              return visible.map(({ p, on }, idx) => {
-                if (!on) return null;
-                const note = storyNotes[p.id];
-                const token = CATEGORY_TOKEN[p.category] ?? "leaf";
-                return (
-                  // 离屏幕中心越近的气泡层级越高，叠在一起时最上面那张永远可以点
-                  <div key={`note-${p.id}`} className={`story-anchor ${NOTE_CLASS[token]}`} style={{ left: p.x, top: p.y, zIndex: 16 - idx }}>
-                    <div className="story-bubble">
-                      <span
-                        className="bubble-avatar"
-                        aria-hidden="true"
-                        dangerouslySetInnerHTML={{ __html: avatarSvg(defaultBubbleAvatar(note.author)) }}
-                      />
-                      <button
-                        type="button"
-                        className="bubble-main"
-                        onClick={() => pick(p)}
-                        aria-label={`查看${p.name}的故事：${note.title}`}
-                      >
-                        <span className="bubble-title">{note.title}</span>
-                        <span className="bubble-author">@{note.author}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`bubble-like${note.liked ? " liked" : ""}`}
-                        onClick={() => onLikeStory?.(note.id)}
-                        aria-label={`${note.liked ? "取消点赞" : "点赞"}：${note.title}，${note.likes} 赞`}
-                        aria-pressed={note.liked}
-                      >
-                        <Icon name="heart" size={13} />
-                        <span>{note.likes}</span>
-                      </button>
-                      <span className="note-caption" aria-hidden="true">
-                        {p.name} · {note.title}
-                      </span>
-                    </div>
-                  </div>
-                );
-              });
-            })()
-          : null}
 
         <div className="map-pins">
           {dots.map(({ p, kind }) => (

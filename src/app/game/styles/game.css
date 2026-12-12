@@ -817,3 +817,91 @@ svg[data-zoom="1"] .vg-mini { display: none; }
   opacity: 0;
   pointer-events: none;
 }
+
+/* pics 等距楼栋插画贴在地形上，按批次随楼一起弹出 */
+.bd-sprite {
+  position: absolute;
+  transform: translateY(-100%);
+  opacity: 0;
+  z-index: 4;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.bd-sprite.in {
+  opacity: 1;
+}
+
+/* 课表页的“今天要去哪里”摘要 */
+.intel-today {
+  background: #fff6dd;
+  border: 1px solid #d9c08c;
+  border-radius: 7px;
+  padding: 11px 13px;
+  margin-bottom: 13px;
+}
+.intel-today-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b512c;
+}
+.intel-today-title small {
+  font-weight: 400;
+  color: #9b8266;
+  margin-left: 4px;
+}
+.intel-today-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.intel-today-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fffdf4;
+  border: 1.5px solid #b9a074;
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-size: 12.5px;
+  color: var(--ink, #403024);
+}
+.intel-today-chip i {
+  font-style: normal;
+  font-weight: 700;
+  color: #fff;
+  background: var(--teal, #279d91);
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+}
+.intel-today-chip:hover {
+  background: #f7ecd0;
+}
+
+.sheet-category img {
+  image-rendering: pixelated;
+}
+
+/* 手机上情报条与委托卡上下错开，不再叠在一起 */
+@media (max-width: 700px) {
+  .intel-strip {
+    top: 96px;
+    left: 12px;
+    right: auto;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .intel-chip {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  .quest-card {
+    top: 136px;
+    width: 196px;
+  }
+}
+

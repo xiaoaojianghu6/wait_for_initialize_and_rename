@@ -157,7 +157,7 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
   };
 
   /* 1) 林地：稍密，樟/松/杉为主（用户反馈树太密挡楼，全线降密度） */
-  const FSTEP = 7.5 * SS;
+  const FSTEP = 11 * SS;
   for (let gy = 0; gy < forestMask.h; gy += FSTEP) {
     for (let gx = 0; gx < forestMask.w; gx += FSTEP) {
       const hx = hash(gx, gy, 41);
@@ -165,13 +165,13 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       const x = gx + hx * FSTEP;
       const y = gy + hy * FSTEP;
       if (!forestMask.at(x, y) || blocked(x, y)) continue;
-      if (hash(gx, gy, 47) > 0.72) continue;
+      if (hash(gx, gy, 47) > 0.18) continue;
       plantTree(x, y, 0.92 + hx * 0.55);
     }
   }
 
   /* 2) 公园：疏朗，梧桐/银杏多一点 */
-  const PSTEP = 10 * SS;
+  const PSTEP = 13 * SS;
   for (let gy = 0; gy < parkMask.h; gy += PSTEP) {
     for (let gx = 0; gx < parkMask.w; gx += PSTEP) {
       const hx = hash(gx, gy, 61);
@@ -179,7 +179,7 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       const x = gx + hx * PSTEP;
       const y = gy + hy * PSTEP;
       if (!parkMask.at(x, y) || forestMask.at(x, y) || blocked(x, y)) continue;
-      if (hash(gx, gy, 71) > 0.55) continue;
+      if (hash(gx, gy, 71) > 0.15) continue;
       plantTree(x, y, 0.9 + hx * 0.5);
     }
   }
@@ -194,9 +194,7 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       const y = gy + hy * GSTEP;
       if (blocked(x, y)) continue;
       const h = hash(gx, gy, 87);
-      if (h > 0.88 && !parkMask.at(x, y) && !forestMask.at(x, y)) {
-        plantTree(x, y, 0.85 + hx * 0.45);
-      } else if (h > 0.7) {
+      if (h > 0.7) {
         put("bush", x, y, 0.8 + hx * 0.5, 1);
         shrubs++;
       } else if (h > 0.56 && (parkMask.at(x, y) || hash(gx, gy, 91) > 0.45)) {
@@ -226,7 +224,7 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       for (let t = step * 0.45; t < len; t += step) {
         for (const side of [-1, 1]) {
           const h = hash(Math.round(ax + t), Math.round(ay + t) + side, 97);
-          if (h > 0.62) continue;
+          if (h > 0.5) continue;
           const off = r.w / 2 + (2.4 + h * 2.6) * SS;
           const x = ax + ux * t - uy * off * side;
           const y = ay + uy * t + ux * off * side;
@@ -234,6 +232,27 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
           plantTree(x, y, 0.88 + h * 0.42, true);
         }
       }
+    }
+  }
+
+  /* 5) 建筑旁的树：按用户要求，剩下的树以半透明形式贴着建筑长 */
+  for (const box of boxes) {
+    const x0 = box.x0 / SS;
+    const x1 = box.x1 / SS;
+    const y0 = box.y0 / SS;
+    const y1 = box.y1 / SS;
+    const w = x1 - x0;
+    const h = y1 - y0;
+    if (w < 8 || h < 6) continue;
+    const big = w * h > 900;
+    const n = big ? 4 : 2;
+    for (let i = 0; i < n; i++) {
+      const fx = hash(Math.round(x0) + i, Math.round(y1), 101);
+      const x = x0 + 2 + fx * Math.max(1, w - 4);
+      const y = y1 + 1.5 + hash(Math.round(x0) + i, Math.round(y1) + 7, 103) * 3.2;
+      if (hash(Math.round(x0) + i, Math.round(y1) + 3, 107) > 0.8) continue;
+      if (blocked(x, y, 1.2)) continue;
+      plantTree(x, y, 0.8 + fx * 0.35);
     }
   }
 

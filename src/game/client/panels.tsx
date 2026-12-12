@@ -85,6 +85,39 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
 
       {tab === "lesson" ? (
         <div className="intel-list">
+          {(() => {
+            // 按节次排序，抽取今天要跑的地点（去重），给你一条“今天要去哪里”的清单
+            const sorted = [...data.lessons].sort(
+              (a, b) => (a.startPeriod ?? 99) - (b.startPeriod ?? 99),
+            );
+            const seen = new Set<string>();
+            const route: { placeId: string; name: string; periods: number[] }[] = [];
+            for (const lesson of sorted) {
+              if (!lesson.placeId || seen.has(lesson.placeId)) continue;
+              seen.add(lesson.placeId);
+              route.push({
+                placeId: lesson.placeId,
+                name: lesson.placeName ?? lesson.location ?? "未知地点",
+                periods: [lesson.startPeriod ?? 0],
+              });
+            }
+            if (route.length === 0) return null;
+            return (
+              <div className="intel-today">
+                <p className="intel-today-title">
+                  今天 {data.lessons.length} 节课，要去 <b>{route.length}</b> 个地方
+                  <small>（同步自你登录的 HUSToday 课表）</small>
+                </p>
+                <div className="intel-today-chips">
+                  {route.map((stop, index) => (
+                    <button key={stop.placeId} type="button" className="intel-today-chip" onClick={() => go(stop.placeId)}>
+                      <i>{index + 1}</i> {stop.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           {data.day ? (
             <p className="gq-hint">
               {data.day.date} · 第 {data.day.week} 周 · 周{WEEKDAYS[data.day.weekday] ?? ""}
