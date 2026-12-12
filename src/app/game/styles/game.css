@@ -5,6 +5,9 @@ body:has(.game-root) {
   margin: 0;
   overflow: hidden;
   background: #c5cfc0;
+  /* 手机上禁掉下拉刷新/回弹，免得拖地图时整页跟着动 */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
 }
 
 .game-root {
@@ -23,6 +26,8 @@ body:has(.game-root) {
 /* 地图：未开发区域用队友的迷雾纹理；去掉 will-change，缩放停下来后矢量楼栋才会重新栅格化保持清晰 */
 .map-viewport {
   background-image: url("/game/assets/unexplored.svg");
+  /* 手机上双指缩放交给我们的手势处理，不要触发浏览器的页面缩放/滚动（iOS 无视 user-scalable=no） */
+  touch-action: none;
 }
 .map-world {
   /* 拖动/缩放全程只有一个 transform 属性在变：明确提示合成器提升为独立层，避免每帧重排大 SVG */

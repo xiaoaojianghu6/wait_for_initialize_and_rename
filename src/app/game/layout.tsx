@@ -27,10 +27,11 @@ export const viewport: Viewport = {
 export default function GameLayout({ children }: { children: ReactNode }) {
   return (
     <div className="game-root">
-      {/* 地图资源体积大，先预加载，避免首屏白一下再出图 */}
+      {/* 地图资源体积大，先预加载，避免首屏白一下再出图；b0 是第一批弹出的楼栋，也提前拉 */}
       <link rel="preload" as="image" href="/game/assets/map/terrain.png" />
       <link rel="preload" as="image" href="/game/assets/map/veg-back.png" />
       <link rel="preload" as="image" href="/game/assets/map/veg-front.png" />
+      <link rel="preload" as="image" href="/game/assets/map/bd-b0.png" />
       <style>{`html,body{background:#fff5df;margin:0} .game-root{min-height:100dvh}`}</style>
       {children}
     </div>

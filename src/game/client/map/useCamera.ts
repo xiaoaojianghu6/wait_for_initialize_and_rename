@@ -66,7 +66,20 @@ export function useCamera(world: { w: number; h: number } | null, maxZoom = 6) {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    // 浏览器在点击可聚焦元素（楼名标签/图钉按钮）时会滚动 overflow:hidden 的祖先
+    // 把元素滚进视野——这会把整个地图连 UI 一起顶出屏幕。视口永远不该被滚动，
+    // 一旦发生立即归零。
+    const killScroll = () => {
+      if (el.scrollLeft !== 0 || el.scrollTop !== 0) {
+        el.scrollLeft = 0;
+        el.scrollTop = 0;
+      }
+    };
+    el.addEventListener("scroll", killScroll, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", killScroll);
+    };
   }, []);
 
   // 第一次量到尺寸就初始化相机；之后尺寸变化时保持视口中心的世界点不动。
