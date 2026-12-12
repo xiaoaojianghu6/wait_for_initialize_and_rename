@@ -958,6 +958,7 @@ h1, h2, h3 { font-weight: 700; }
 }
 
 /* 手账两栏各自成列，块在栏内纵向排列，高度不齐也留白最少 */
+.journal-scroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
 .journal-pages{align-items:start}
 .journal-col{display:grid;gap:16px;align-content:start;min-width:0}
 @media (max-width:700px){
@@ -1057,4 +1058,36 @@ h1, h2, h3 { font-weight: 700; }
   flex: none;
   font-size: 12px;
   padding: 5px 8px;
+}
+
+/* 顶栏开发者开关：显式入口，激活时金色 */
+.dev-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 12px;
+  border: 2px solid var(--line, #d5bb91);
+  border-radius: 9px;
+  background: var(--paper, #fff9ec);
+  color: var(--muted, #806f5a);
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(123, 83, 58, 0.35);
+}
+.dev-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.dev-toggle b {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.dev-toggle.active {
+  border-color: var(--gold, #edb74a);
+  background: #fff3d6;
+  color: #9a6a1f;
+}
+.dev-toggle:active {
+  transform: translateY(2px);
+  box-shadow: none;
 }

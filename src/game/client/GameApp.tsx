@@ -202,15 +202,29 @@ export default function GameApp() {
 
   const places = useMemo(() => (boot ? boot.places.map(toPlace) : []), [boot]);
   const selected = useMemo(() => boot?.places.find((p) => p.id === selectedId) ?? null, [boot, selectedId]);
-  // 开发者模式：?dev=1 或 localStorage.devPlaces=1 时，地点卡里出现“改名”入口（沿用旧地图分支的开发者做法）
-  const devMode = useMemo(() => {
+  // 开发者模式：顶栏显式开关（也会记住在 localStorage.devPlaces，?dev=1 直接进入）
+  // 打开后地点卡里出现“改名”入口，可改地点名与一句话介绍
+  const [devMode, setDevMode] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
       return new URLSearchParams(window.location.search).has("dev") || window.localStorage.getItem("devPlaces") === "1";
     } catch {
       return false;
     }
-  }, []);
+  });
+  const toggleDevMode = () => {
+    setDevMode((v) => {
+      const next = !v;
+      try {
+        if (next) window.localStorage.setItem("devPlaces", "1");
+        else window.localStorage.removeItem("devPlaces");
+      } catch {
+        /* ignore */
+      }
+      say(next ? "开发者模式已开启：打开任意地点可改名" : "开发者模式已关闭");
+      return next;
+    });
+  };
   const [devEditing, setDevEditing] = useState(false);
   const [devName, setDevName] = useState("");
 
@@ -617,6 +631,16 @@ export default function GameApp() {
               <b>{weatherLabel(weather)} {weather.temp}°</b>
             </span>
           ) : null}
+          <button
+            type="button"
+            className={["dev-toggle", devMode ? "active" : ""].filter(Boolean).join(" ")}
+            aria-pressed={devMode}
+            title="开发者模式：打开地点卡可修改地点名称与介绍"
+            onClick={toggleDevMode}
+          >
+            <Icon name="info" />
+            <b>开发</b>
+          </button>
           <button type="button" className="icon-button" aria-label="我的档案" onClick={() => setPanel("profile")}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
