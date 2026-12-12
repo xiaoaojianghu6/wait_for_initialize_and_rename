@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="mission-scenery.css">
   <link rel="stylesheet" href="quest-book.css">
   <link rel="stylesheet" href="map-labels.css">
+  <link rel="stylesheet" href="story-bubbles.css">
   <script defer src="model.js"></script>
   <script defer src="avatar-sprites.js"></script>
   <script defer src="gear-keys.js"></script>
@@ -33,6 +34,19 @@
     <main id="map-viewport" class="map-viewport" aria-label="华科校园像素地图，可拖动、缩放和选择地点" tabindex="0">
       <div class="map-world" id="map-world">
         <img id="campus-map" class="campus-map" src="assets/campus-world.svg" alt="华科主校区像素地图。金绿色林地和清浅湖水环绕校园地标，校外的蓝色云雾标示未开发区域。" draggable="false" width="1586" height="992">
+        <svg class="landmark-footprints" viewBox="0 0 1586 992" aria-hidden="true" focusable="false">
+          <path data-footprint="library" d="M369 479H430V466H477V479H537V533H369Z"/>
+          <path data-footprint="museum" d="M650 491H663L682 473L697 488L720 468L742 490L757 475L775 488H790V531H650Z"/>
+          <path data-footprint="west12" d="M191 770L289 751L295 741L328 746L333 800L201 822L191 818Z"/>
+          <path data-footprint="east9" d="M1044 654L1079 595L1136 589L1141 606L1184 606V595H1220V605L1288 600L1328 593L1334 628L1306 638L1318 651L1318 684H1284L1252 666H1167L1145 684H1102V651L1072 665V684H1041Z"/>
+          <path data-footprint="gym" d="M657 827Q669 787 715 777Q771 766 808 800L809 836L797 857H657Z"/>
+          <path data-footprint="wutong" d="M633 309L640 298H689V292H738V298H790V341H738V360H691V342H633Z"/>
+          <path data-footprint="southgate" d="M466 876V858H485V842L517 834H548L568 846V857H581V892H466Z"/>
+          <path data-footprint="field" d="M767 689Q770 660 809 660H833Q862 663 865 694V758Q863 791 833 795H805Q770 789 768 761Z"/>
+          <path data-footprint="park" d="M281 567Q304 548 334 559Q364 555 381 575L389 604L403 631L406 659Q393 692 347 685L312 671L323 643L297 627Q270 617 281 567Z"/>
+          <path data-footprint="lake" d="M1270 96Q1342 107 1418 82L1476 123L1511 164L1517 226Q1476 242 1425 238L1375 265L1305 263L1238 243L1211 195L1226 142Z"/>
+          <path data-footprint="mountain" d="M609 126Q644 63 716 58L784 65L861 87L898 119L874 151L781 181L730 200L655 191L613 167Z"/>
+        </svg>
         <svg id="route-layer" class="route-layer" viewBox="0 0 1586 992" aria-hidden="true"></svg>
         <div id="map-pins" class="map-pins"></div>
         <div id="location-marker" class="location-anchor" hidden><span class="location-dot" title="体验到访位置"></span></div>

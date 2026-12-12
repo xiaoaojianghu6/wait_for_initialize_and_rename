@@ -26,6 +26,10 @@
   let storageWarningShown = false;
   let toastTimer = null;
   const cam = { scale: 1, x: 0, y: 0, cover: 1, min: .3, max: 3, initialized: false };
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let cameraFlight = null;
+  const framePadding = { left: 0, right: 0, top: 0, bottom: 0 };
+  let focusedFootprint = null;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const iconPaths = {
     plus: '<path d="M12 4v16M4 12h16"/>', minus: '<path d="M4 12h16"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>',
@@ -90,12 +94,41 @@
     marker.hidden = !p;
     if (p) { marker.style.left = `${p.x * W}px`; marker.style.top = `${p.y * H}px`; }
   }
+  // Small objects left by each place tell students where a story is tucked away.
+  const storyTokens = {
+    library: ['书签', 'M2 3h11v1h2v9H4v-1H2z', 'M3 4h9v6H3z M4 11h9v1H4z', 'M9 4h2v6l-1-1-1 1z'],
+    museum: ['老相机', 'M2 5h3V3h5v2h4v1h1v7H1V6h1z', 'M2 7h12v4H2z M6 4h3v1H6z', 'M7 7h3v1h1v2h-1v1H7v-1H6V8h1z M12 6h1v1h-1z'],
+    park: ['树叶', 'M2 12V8h2V6h2V4h4V3h4v5h-1v2h-2v2H8v1H4v2H2v-2H1v-1z', 'M4 10V8h2V6h3V5h3v2h-2v2H7v2H4z', 'M6 9h2V8h2V7h1v2H9v1H7v1H6z'],
+    field: ['跑鞋', 'M1 11h2V9h2V5h3v2h2V6h2v3h1v1h2v4H1z', 'M3 11h3V8h2v1h3v1h2v2H3z', 'M2 12h12v1H2z M7 8h1v1H7z M9 9h1v1H9z'],
+    wutong: ['咖啡杯', 'M3 5h8v1h3v1h1v3h-1v1h-3v1h-1v1H5v-1H4v-1H3z M2 14h11v1H2z', 'M4 6h6v4H9v1H5v-1H4z M11 7h2v2h-2z', 'M5 1h1v2H5z M8 2h1v2H8z M5 7h1v2H5z'],
+    lake: ['纸船', 'M1 9h2V7h2V5h2V3h1v3h2V5h1v3h2v1h2v2h-2v2H4v-1H3v-1H1z', 'M3 9h3V7h1V5h1v4h4v1H9v1H5v-1H3z', 'M5 8h1V7h1v2H5z M9 7h1v2H9z']
+  };
+  function mapStoryNote(place, story) {
+    const token = storyTokens[place.id];
+    if (!token || !story) return '';
+    const [object, outline, body, detail] = token;
+    const title = escape(story.title);
+    const liked = state.likedStoryIds.includes(story.id);
+    return `<div class="story-anchor note-${place.id}" style="left:${place.x * W}px;top:${place.y * H}px">
+      <div class="story-bubble">
+        <button class="bubble-main" data-place="${place.id}" data-story="${escape(story.id)}" aria-label="查看${escape(place.name)}的故事：${title}">
+          <svg class="note-token" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path class="token-ink" d="${outline}"/><path class="token-fill" d="${body}"/><path class="token-detail" d="${detail}"/></svg>
+          <span class="bubble-title">${title}</span>
+        </button>
+        <button class="bubble-like ${liked ? 'liked' : ''}" data-like="${escape(story.id)}"
+          aria-label="${liked ? '取消点赞' : '点赞'}：${title}，${story.likes} 赞" aria-pressed="${liked}">
+          ${icon('heart')}<span>${story.likes}</span>
+        </button>
+        <span class="note-caption" aria-hidden="true">${object} · ${title}</span>
+      </div>
+    </div>`;
+  }
   function renderPins() {
     $('#map-pins').innerHTML = state.places.map(place => {
       const owner = M.getOwner(state, place.id);
       const top = owner || M.getStories(state, place.id)[0];
       const mine = owner?.authorId === state.currentUser.id;
-      const stories = top && ['library', 'museum', 'park', 'field', 'lake', 'wutong'].includes(place.id) ? `<div class="story-anchor" style="left:${place.x * W}px;top:${place.y * H}px"><div class="story-bubble"><span class="bubble-avatar">${avatar(top.authorId)}</span><div><button class="bubble-main" data-place="${place.id}" data-story="${escape(top.id)}" aria-label="查看${escape(top.title)}"><span class="bubble-title">${escape(top.title)}</span><span class="bubble-author">@${escape(top.author)}</span></button><div class="bubble-bottom"><button class="bubble-main" data-place="${place.id}" data-story="${escape(top.id)}" aria-label="打开${escape(place.name)}的故事"><span class="bubble-photo" style="${mapBackground(place, 600)};display:block"></span></button><button class="bubble-like ${state.likedStoryIds.includes(top.id) ? 'liked' : ''}" data-like="${escape(top.id)}" aria-label="给${escape(top.author)}的故事点赞" aria-pressed="${state.likedStoryIds.includes(top.id)}">${icon('heart')}<span>${top.likes}</span></button></div></div></div></div>` : '';
+      const stories = mapStoryNote(place, top);
       return `<div class="pin-anchor" style="left:${place.x * W}px;top:${place.y * H}px"><button class="place-pin ${owner ? '' : 'empty'}" data-place="${place.id}" aria-label="探索${escape(place.name)}${owner ? `，占领者${escape(owner.author)}` : '，待占领'}">${pinSvg(!!owner, mine)}${owner ? `<span class="flag-avatar">${mine ? '★' : '♟'}</span>` : ''}</button><span class="pin-label">${escape(place.name)}</span></div>${stories}`;
     }).join('');
     const destination = Q.targetOf(state, Q.tracked(state, lastQuest));
@@ -107,15 +140,21 @@
     cam.min = Math.min(viewport.clientWidth / W, viewport.clientHeight / H) * .9;
     cam.max = Math.max(2.5, cam.cover * 3.1);
   }
-  function clampCamera() {
-    const vw = viewport.clientWidth, vh = viewport.clientHeight;
-    cam.scale = Math.max(cam.min, Math.min(cam.max, cam.scale));
-    const sw = W * cam.scale, sh = H * cam.scale;
-    cam.x = sw <= vw ? (vw - sw) / 2 : Math.min(35, Math.max(vw - sw - 35, cam.x));
-    cam.y = sh <= vh ? (vh - sh) / 2 : Math.min(35, Math.max(vh - sh - 35, cam.y));
+  function constrainAxis(position, mapSize, viewportSize, nearEdge, farEdge) {
+    const gap = viewportSize - mapSize;
+    const min = gap >= 0 ? gap / 2 : gap - 35;
+    const max = gap >= 0 ? gap / 2 : 35;
+    // A flight may pass an edge to frame the landmark. Manual movement can only
+    // use the remaining overshoot on that edge, which shrinks on the way back.
+    const next = cameraFlight ? position : Math.max(min - framePadding[farEdge], Math.min(max + framePadding[nearEdge], position));
+    framePadding[nearEdge] = Math.max(0, next - max);
+    framePadding[farEdge] = Math.max(0, min - next);
+    return next;
   }
   function applyCamera() {
-    clampCamera();
+    cam.scale = Math.max(cam.min, Math.min(cam.max, cam.scale));
+    cam.x = constrainAxis(cam.x, W * cam.scale, viewport.clientWidth, 'left', 'right');
+    cam.y = constrainAxis(cam.y, H * cam.scale, viewport.clientHeight, 'top', 'bottom');
     world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.scale})`;
     // Align the unexplored terrain outside the illustration with the same tile inside it.
     viewport.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
@@ -123,17 +162,22 @@
     world.style.setProperty('--inverse-scale', String(1 / cam.scale));
     world.classList.toggle('compact-overview', cam.scale < .48);
     const bubbles = cam.scale >= cam.cover * 1.15;
-    app.classList.toggle('stories-visible', bubbles);
-    $('#discover-stories').innerHTML = bubbles ? '<span>✦</span> 点击气泡，看看同学的故事' : '<span>✦</span> 放大地图，发现故事';
+    if (bubbles !== app.classList.contains('stories-visible')) {
+      app.classList.toggle('stories-visible', bubbles);
+      $('#discover-stories').innerHTML = bubbles ? '<span>✦</span> 点击气泡，看看同学的故事' : '<span>✦</span> 放大地图，发现故事';
+    }
     viewport.setAttribute('data-zoom', cam.scale.toFixed(3));
   }
   function centerAt(x, y, scale, sx = viewport.clientWidth / 2, sy = viewport.clientHeight / 2) {
+    cancelFlight();
+    framePadding.left = framePadding.right = framePadding.top = framePadding.bottom = 0;
     cam.scale = Math.max(cam.min, Math.min(cam.max, scale));
     cam.x = sx - x * W * cam.scale;
     cam.y = sy - y * H * cam.scale;
     applyCamera();
   }
   function zoomAt(factor, sx = viewport.clientWidth / 2, sy = viewport.clientHeight / 2) {
+    cancelFlight();
     const wx = (sx - cam.x) / cam.scale, wy = (sy - cam.y) / cam.scale;
     const next = Math.max(cam.min, Math.min(cam.max, cam.scale * factor));
     cam.x = sx - wx * next;
@@ -148,11 +192,58 @@
       const mobile = viewport.clientWidth <= 700;
       centerAt(mobile ? .40 : .5, .51, cam.cover);
       cam.initialized = true;
+    } else if (cameraFlight) {
+      const { place, onArrival } = cameraFlight;
+      focusPlace(place, onArrival);
+    } else if (selectedPlaceId && !$('#place-sheet').hidden) {
+      focusPlace(M.getPlace(state, selectedPlaceId), undefined, true);
     } else applyCamera();
   }
-  function focusPlace(place) {
-    const mobile = viewport.clientWidth <= 700;
-    centerAt(place.x, place.y, Math.max(cam.scale, cam.cover * 1.35), viewport.clientWidth * (mobile ? .5 : .38), viewport.clientHeight * (mobile ? .23 : .51));
+  function markFootprint(id) {
+    focusedFootprint?.classList.remove('is-focused');
+    focusedFootprint = id ? world.querySelector('[data-footprint="' + CSS.escape(id) + '"]') : null;
+    focusedFootprint?.classList.add('is-focused');
+  }
+  function cancelFlight() {
+    if (!cameraFlight) return;
+    cancelAnimationFrame(cameraFlight.frame);
+    cameraFlight = null;
+    app.classList.remove('place-approach');
+    markFootprint(selectedPlaceId);
+  }
+  function focusPlace(place, onArrival, immediate = false) {
+    cancelFlight();
+    const width = viewport.clientWidth, height = viewport.clientHeight;
+    const mobile = width <= 700;
+    const aimX = width * (mobile ? .5 : .34);
+    const aimY = mobile ? (Math.min(height * .16, 80) + height * .40) / 2 : height * .50;
+    const startScale = cam.scale;
+    const endScale = Math.min(cam.max, Math.max(startScale, cam.cover * 1.78));
+    const startX = cam.x + place.x * W * startScale, startY = cam.y + place.y * H * startScale;
+    const distance = Math.hypot(aimX - startX, aimY - startY);
+    const duration = Math.min(920, 600 + distance * .21 + Math.log(endScale / startScale) * 65);
+    const startTime = performance.now();
+    const flight = { place, onArrival, frame: 0 };
+    cameraFlight = flight;
+    markFootprint(place.id);
+    app.classList.add('place-approach');
+    function move(progress) {
+      const t = progress * progress * (3 - 2 * progress);
+      cam.scale = startScale * Math.pow(endScale / startScale, t);
+      cam.x = startX + (aimX - startX) * t - place.x * W * cam.scale;
+      cam.y = startY + (aimY - startY) * t - place.y * H * cam.scale;
+      applyCamera();
+      if (progress < 1) {
+        flight.frame = requestAnimationFrame(now => {
+          if (cameraFlight === flight) move(reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (now - startTime) / duration)));
+        });
+      } else {
+        cameraFlight = null;
+        app.classList.remove('place-approach');
+        onArrival?.();
+      }
+    }
+    move(immediate || reducedMotion.matches || (distance < 1 && endScale === startScale) ? 1 : 0);
   }
   function renderStory(story, place, owner) {
     const liked = state.likedStoryIds.includes(story.id);
@@ -177,21 +268,32 @@
   function openPlace(id, refocus = true, storyId = null) {
     const place = M.getPlace(state, id);
     if (!place) return;
-    if (!selectedPlaceId) placeReturnFocus = document.activeElement;
-    selectedPlaceId = id;
-    renderPlace();
-    $('#place-sheet').hidden = false;
-    $('#sheet-backdrop').hidden = false;
-    app.classList.add('sheet-open');
+    const trigger = document.activeElement;
+    if (trigger.closest('.search-dock')) placeReturnFocus = $('#campus-search');
+    else if (trigger !== document.body && trigger !== viewport && !trigger.closest('#place-sheet')) placeReturnFocus = trigger;
+    else placeReturnFocus = world.querySelector('.place-pin[data-place="' + CSS.escape(id) + '"]');
+    closePlace(false);
+    if (trigger.closest('.search-dock')) viewport.focus({ preventScroll: true });
     hideSearch();
-    if (refocus) focusPlace(place);
-    requestAnimationFrame(() => {
-      if (storyId) $(`#story-${CSS.escape(storyId)}`)?.scrollIntoView({ block: 'nearest' });
-      $('[data-close-place]')?.focus({ preventScroll: true });
-    });
+    function reveal() {
+      selectedPlaceId = id;
+      renderPlace();
+      $('#place-sheet').hidden = false;
+      $('#sheet-backdrop').hidden = false;
+      app.classList.add('sheet-open');
+      requestAnimationFrame(() => {
+        if (selectedPlaceId !== id || modalKind) return;
+        if (storyId) $(`#story-${CSS.escape(storyId)}`)?.scrollIntoView({ block: 'nearest' });
+        $('[data-close-place]')?.focus({ preventScroll: true });
+      });
+    }
+    if (refocus) focusPlace(place, reveal);
+    else reveal();
   }
   function closePlace(restoreFocus = true) {
+    cancelFlight();
     selectedPlaceId = null;
+    markFootprint(null);
     $('#place-sheet').hidden = true;
     $('#sheet-backdrop').hidden = true;
     app.classList.remove('sheet-open');
@@ -216,6 +318,7 @@
   function setNav(name = 'explore') { $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === name)); }
   function modalHeader(title) { return `<header class="modal-header"><h1 id="modal-title">${escape(title)}</h1><button class="icon-btn" data-close-modal aria-label="关闭${escape(title)}">${icon('close')}</button></header>`; }
   function showModal(html, kind, extraClass = '') {
+    cancelFlight();
     const layer = $('#modal-layer');
     const focusedId = kind === modalKind && layer.contains(document.activeElement) ? document.activeElement.id : '';
     if (!modalKind) modalReturnFocus = document.activeElement;
@@ -476,13 +579,14 @@
     if (event.target.id === 'story-image') readUpload(event.target.files[0]);
   });
   app.addEventListener('submit', event => { if (event.target.id === 'compose-form') submitStory(event); });
-  $('#campus-search').addEventListener('focus', event => searchPlaces(event.target.value));
+  $('#campus-search').addEventListener('focus', event => { cancelFlight(); searchPlaces(event.target.value); });
   $('#campus-search').addEventListener('keydown', event => { const first = $('#search-results button'); if (event.key === 'Enter' && first && !$('#search-results').hidden) { event.preventDefault(); first.click(); } if (event.key === 'ArrowDown' && first && !$('#search-results').hidden) { event.preventDefault(); first.focus(); } });
   document.addEventListener('click', event => { if (!event.target.closest('.search-dock')) hideSearch(); });
   $('#sheet-backdrop').addEventListener('click', () => closePlace());
   $('#modal-layer').addEventListener('click', event => { if (event.target === $('#modal-layer')) closeModal(); });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); if (modalKind) closeModal(); else if (!$('#search-results').hidden) { hideSearch(); $('#campus-search').blur(); } else if (selectedPlaceId) closePlace(); return; }
+    if (event.key === 'Escape') { event.preventDefault(); if (modalKind) closeModal(); else if (!$('#search-results').hidden) { hideSearch(); $('#campus-search').blur(); } else if (selectedPlaceId || cameraFlight) closePlace(); return; }
+    if (event.key === 'Tab' && cameraFlight) cancelFlight();
     if (modalKind && event.key === 'Tab') {
       const focusables = $$('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]', $('#modal-layer')).filter(el => el.getClientRects().length);
       const first = focusables[0], last = focusables[focusables.length - 1];
@@ -496,10 +600,10 @@
       if (event.key === '+' || event.key === '=') zoomAt(1.2);
       if (event.key === '-') zoomAt(1 / 1.2);
       const moves = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
-      if (moves[event.key]) { event.preventDefault(); cam.x += moves[event.key][0]; cam.y += moves[event.key][1]; applyCamera(); }
+      if (moves[event.key]) { event.preventDefault(); cancelFlight(); cam.x += moves[event.key][0]; cam.y += moves[event.key][1]; applyCamera(); }
     }
   });
-  const pointers = new Map(); let gesture = null;
+  const pointers = new Map(); let gesture = null, suppressMapClick = false;
   function beginGesture() {
     const p = [...pointers.values()];
     if (p.length >= 2) { const mid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; gesture = { type: 'pinch', distance: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), scale: cam.scale, wx: (mid.x - cam.x) / cam.scale, wy: (mid.y - cam.y) / cam.scale }; }
@@ -507,19 +611,48 @@
     else gesture = null;
   }
   viewport.addEventListener('pointerdown', event => {
-    if (event.target.closest('button') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (event.button !== 0) return;
+    cancelFlight();
+    suppressMapClick = pointers.size > 0;
     const rect = viewport.getBoundingClientRect();
     pointers.set(event.pointerId, { x: event.clientX - rect.left, y: event.clientY - rect.top });
-    viewport.setPointerCapture(event.pointerId); viewport.classList.add('dragging'); beginGesture();
+    (event.target.closest('button') || event.target).setPointerCapture(event.pointerId);
+    beginGesture();
   });
   viewport.addEventListener('pointermove', event => {
     if (!pointers.has(event.pointerId)) return;
     const rect = viewport.getBoundingClientRect(); pointers.set(event.pointerId, { x: event.clientX - rect.left, y: event.clientY - rect.top });
     const p = [...pointers.values()];
     if (gesture?.type === 'pinch' && p.length >= 2) { const distance = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); const mid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; cam.scale = Math.max(cam.min, Math.min(cam.max, gesture.scale * distance / Math.max(gesture.distance, 1))); cam.x = mid.x - gesture.wx * cam.scale; cam.y = mid.y - gesture.wy * cam.scale; applyCamera(); }
-    else if (gesture?.type === 'pan' && p.length === 1) { cam.x = gesture.x + p[0].x - gesture.start.x; cam.y = gesture.y + p[0].y - gesture.start.y; applyCamera(); }
+    else if (gesture?.type === 'pan' && p.length === 1) {
+      const dx = p[0].x - gesture.start.x, dy = p[0].y - gesture.start.y;
+      if (!suppressMapClick && Math.hypot(dx, dy) < 6) return;
+      suppressMapClick = true;
+      viewport.classList.add('dragging');
+      cam.x = gesture.x + dx;
+      cam.y = gesture.y + dy;
+      applyCamera();
+    }
   });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => viewport.addEventListener(type, event => { pointers.delete(event.pointerId); if (!pointers.size) viewport.classList.remove('dragging'); beginGesture(); }));
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => viewport.addEventListener(type, event => {
+    if (!pointers.delete(event.pointerId)) return;
+    if (type !== 'pointerup') suppressMapClick = true;
+    if (!pointers.size) viewport.classList.remove('dragging');
+    beginGesture();
+  }));
+  viewport.addEventListener('click', event => {
+    if (event.detail && suppressMapClick) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      return;
+    }
+    if (event.target.closest('button')) return;
+    const footprint = event.target.closest('[data-footprint]');
+    const label = event.target.closest('.pin-label');
+    const placeId = footprint?.dataset.footprint || label?.parentElement.querySelector('button[data-place]')?.dataset.place;
+    if (placeId) openPlace(placeId);
+    else if (selectedPlaceId) closePlace(false);
+  }, true);
   viewport.addEventListener('wheel', event => { event.preventDefault(); const rect = viewport.getBoundingClientRect(); zoomAt(Math.exp(-event.deltaY * .0015), event.clientX - rect.left, event.clientY - rect.top); }, { passive: false });
   window.addEventListener('resize', initializeCamera);
   mapImage.addEventListener('load', () => { $('#map-loading').hidden = true; initializeCamera(); });
