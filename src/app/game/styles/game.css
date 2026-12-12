@@ -900,3 +900,24 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 .hot-card b { display: block; font-size: 13px; color: #403024; margin-bottom: 2px; }
 .hot-card span { display: block; color: #806f5a; }
 .hot-card small { display: block; margin-top: 4px; color: #bc4c54; }
+
+/* ---------- 无 hero 图的地点卡：图标贴在名字旁，不再铺绿色封面 ---------- */
+.sheet-flat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 17px 0;
+}
+.sheet-category-flat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  color: #69523a;
+}
+.sheet-category-flat img {
+  image-rendering: pixelated;
+}
