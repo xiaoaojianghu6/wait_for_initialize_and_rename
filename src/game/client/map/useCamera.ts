@@ -178,7 +178,12 @@ export function useCamera(world: { w: number; h: number } | null, maxZoom = 6) {
       // （capture 会把 click 事件重定向到 map-viewport，target 不再是楼身）
       if ((ev.target as Element | null)?.closest?.("button, a, [role='button'], [data-pid], [data-footprint]")) return;
       stop();
-      ev.currentTarget.setPointerCapture(ev.pointerId);
+      // 合成事件/指针已释放时 capture 会抛 NotFoundError，不能让它打断拖拽初始化
+      try {
+        ev.currentTarget.setPointerCapture(ev.pointerId);
+      } catch {
+        /* ignore */
+      }
       pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       movedRef.current = false;
       if (pointers.current.size === 2) {
