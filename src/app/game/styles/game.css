@@ -1129,3 +1129,74 @@ svg:not([data-dev]) #bd-hits polygon.hit-un {
 @keyframes loading-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @media (prefers-reduced-motion: reduce){.map-loading .loading-mascot{animation:none}}
 .empty-state .empty-mascot{width:72px;height:auto;image-rendering:pixelated;margin:0 auto 10px;display:block;opacity:.9}
+
+/* ---------- 定位与导航松鼠 ---------- */
+.map-tool.map-locate.is-busy svg {
+  animation: locate-spin 1s linear infinite;
+}
+@keyframes locate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.walker-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+/* 锚点是 0×0 的，body 必须给定宽度，否则 Tailwind preflight 的 img{max-width:100%} 会把松鼠压成 0 宽 */
+.walker-body {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 38px;
+  transform: translate(-50%, 0) scale(var(--inverse-scale, 1));
+  transform-origin: center bottom;
+  will-change: transform;
+}
+.walker-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 30px;
+  height: 8px;
+  margin-left: -15px;
+  border-radius: 50%;
+  background: rgba(58, 44, 30, 0.24);
+}
+.walker-sprite {
+  position: relative;
+  display: block;
+  height: 58px;
+  width: auto;
+  max-width: none;
+  margin: 0 auto;
+  image-rendering: pixelated;
+  transform-origin: 50% 100%;
+}
+/* 迈步只动 translate，交给合成器，不触发重绘（见 GAME.md 的性能教训） */
+.walker-body.is-walking .walker-sprite {
+  animation: walker-step 0.36s steps(2, end) infinite;
+}
+.walker-body.is-walking .walker-shadow {
+  animation: walker-shadow 0.36s steps(2, end) infinite;
+}
+@keyframes walker-step {
+  to {
+    translate: 0 -3px;
+  }
+}
+@keyframes walker-shadow {
+  to {
+    scale: 0.86 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-tool.map-locate.is-busy svg,
+  .walker-body.is-walking .walker-sprite,
+  .walker-body.is-walking .walker-shadow {
+    animation: none;
+  }
+}

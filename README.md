@@ -55,6 +55,14 @@ HUSToday 管「今天要查什么」，HUSTory 管「今天走过了什么」。
 每天有一条**今日委托**（三站路线，按顺序盖印，集齐领纪念章）；下雨天到访还能盖到
 「听雨章」这样的天气限定章（下雪「踏雪章」、起雾「雾行章」、打雷「雷雨章」）。
 
+地图右上角的**定位**按钮会读取设备当前的位置（需要你点一次授权）：地图上出现蓝色的位置点，
+地点卡上的「距你」改按真实位置计算；「我到了」也会带上定位，只有人真的在楼旁（100 米内、
+定位精度足够）才会被记为「已确认你在现场」。点「去这里」，松鼠吉祥物就沿着真实路网走给你看：
+有定位时它跟着你走，快到时提醒「到啦，盖个章吧」；没有定位时（比如在电脑上）它把整条路线
+预览一遍，让你先知道要怎么走。
+
+![导航：松鼠吉祥物沿真实路网带路，蓝色圆点是设备位置](docs/screenshots/shot-navigate.webp)
+
 底部「足迹」是像素手账：纪念章墙、到访/故事/占领/称号统计、成就图鉴、像素头像三参数
 （样子/肤色/手里，可去照相亭拍照）。「我的」里可以加入小队、一键改用 HUSToday 昵称、
 查看「可能同路的人」；每个小队每天同一条三点越野路线，能看到队友今天到过哪几站。
@@ -77,6 +85,7 @@ HUSToday 管「今天要查什么」，HUSTory 管「今天走过了什么」。
 ## 手机端
 
 手机（≤720px）不渲染故事气泡、楼栋批次图按需加载，触屏拖动与双指捏合都稳定 60fps。
+在手机上打开并点「定位」，松鼠会跟着你的真实位置一路走到目的地。
 
 ![手机端：地图、地点卡与底部导航](docs/screenshots/shot-mobile.webp)
 
@@ -201,7 +210,7 @@ map-meta.json     投影参数
 | GET | `/api/game/bootstrap` | 地点、今日委托、玩家状态、小队、同行推荐 |
 | GET/POST | `/api/game/session` | 获取/创建玩家 |
 | PATCH | `/api/game/me` | 更新昵称、头像、小队 |
-| POST | `/api/game/visit` | 记录到访 |
+| POST | `/api/game/visit` | 记录到访（可带设备定位，核验是否在现场） |
 | POST | `/api/game/stories` | 发布故事 |
 | POST | `/api/game/stories/[id]/like` | 点赞/取消 |
 | POST | `/api/game/quests/[id]/accept` | 接取委托 |
@@ -213,7 +222,7 @@ map-meta.json     投影参数
 | DELETE | `/api/game/places/[id]` | 开发者：删除地点 |
 | POST | `/api/game/squads` | 创建小队 |
 | GET | `/api/game/weather` | 实时天气 |
-| GET | `/api/game/route?from=&to=` | 步行路线 |
+| GET | `/api/game/route?from=&to=` | 步行路线；也可用 `to=&fromLng=&fromLat=` 从设备位置出发 |
 | GET | `/api/game/bingyan` | 冰岩数据 |
 
 ---

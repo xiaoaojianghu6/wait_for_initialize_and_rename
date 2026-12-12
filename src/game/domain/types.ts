@@ -62,6 +62,10 @@ export type Visit = {
   /** 到访所属的自然日（Asia/Shanghai），YYYY-MM-DD */
   day: string;
   kind: string;
+  /** 到访时设备到地点的距离（米）；没带定位则为空 */
+  geoM?: number | null;
+  /** 是否核验为人在现场 */
+  onsite?: boolean;
 };
 
 export type Achievement = {

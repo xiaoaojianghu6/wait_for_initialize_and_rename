@@ -12,13 +12,15 @@ function toVisit(row: Row): Visit {
     at: text(row, "at"),
     day: text(row, "day"),
     kind: text(row, "kind"),
+    geoM: row.geo_m === null || row.geo_m === undefined ? null : numberOf(row, "geo_m"),
+    onsite: numberOf(row, "onsite") === 1,
   };
 }
 
 export function listVisits(db: DatabaseSync, playerId: string): Visit[] {
   return queryAll(
     db,
-    "SELECT place_id, at, day, kind FROM visits WHERE player_id = ? ORDER BY at ASC",
+    "SELECT place_id, at, day, kind, geo_m, onsite FROM visits WHERE player_id = ? ORDER BY at ASC",
     playerId,
   ).map(toVisit);
 }
@@ -27,20 +29,25 @@ export function listVisits(db: DatabaseSync, playerId: string): Visit[] {
 export function listVisitsAtPlace(db: DatabaseSync, playerId: string, placeId: string): Visit[] {
   return queryAll(
     db,
-    "SELECT place_id, at, day, kind FROM visits WHERE player_id = ? AND place_id = ? ORDER BY at DESC",
+    "SELECT place_id, at, day, kind, geo_m, onsite FROM visits WHERE player_id = ? AND place_id = ? ORDER BY at DESC",
     playerId,
     placeId,
   ).map(toVisit);
 }
 
-export function insertVisit(db: DatabaseSync, playerId: string, visit: Visit): void {
-  db.prepare("INSERT INTO visits (player_id, place_id, day, at, kind) VALUES (?, ?, ?, ?, ?)").run(
-    playerId,
-    visit.placeId,
-    visit.day,
-    visit.at,
-    visit.kind,
-  );
+export type VisitGeo = { meters: number; onsite: boolean };
+
+export function insertVisit(db: DatabaseSync, playerId: string, visit: Visit, geo: VisitGeo | null = null): void {
+  db.prepare(
+    "INSERT INTO visits (player_id, place_id, day, at, kind, geo_m, onsite) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run(playerId, visit.placeId, visit.day, visit.at, visit.kind, geo ? geo.meters : null, geo?.onsite ? 1 : 0);
+}
+
+/** 今天已经记过一次到访，之后才拿到现场定位：把那条记录升级为「现场」 */
+export function markVisitOnsite(db: DatabaseSync, playerId: string, placeId: string, day: string, geo: VisitGeo): void {
+  db.prepare(
+    "UPDATE visits SET geo_m = ?, onsite = 1, kind = 'onsite' WHERE player_id = ? AND place_id = ? AND day = ? AND onsite = 0",
+  ).run(geo.meters, playerId, placeId, day);
 }
 
 /** 每个地点的总到访人次 */

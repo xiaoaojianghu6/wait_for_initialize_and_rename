@@ -58,6 +58,7 @@ import {
 } from "../../domain/story";
 import type { Achievement, AvatarItem, AvatarLook, AvatarTone, Place, Player, Story, Visit } from "../../domain/types";
 import { pickCheckpoints } from "../../domain/squad-activity";
+import { judgeOnsite, type GeoFix, type OnsiteVerdict } from "../../domain/geo";
 import { localDay, normalizeVisitKind, planVisit } from "../../domain/visit";
 import { type WeatherStamp } from "../../domain/weather";
 import { getGameDatabase } from "../db";
@@ -96,6 +97,7 @@ import {
   countVisitsByPlace,
   insertVisit,
   listVisits,
+  markVisitOnsite,
   listVisitsAtPlace,
   visitedByPlayer,
   visitsOnDay,
@@ -526,16 +528,28 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
   }
 
   /** 到访：同地点同一天只记一次；每次到访都会把「当前所在地点」更新成这里 */
+  /** 到访：同地点同一天只记一次；每次到访都会把「当前所在地点」更新成这里。
+   *  带设备定位时，服务端算一次到地点的距离，够近才记为「人在现场」 */
   function visit(
     playerId: string,
-    input: { placeId: string; kind?: string; specialStamp?: WeatherStamp | null },
-  ): { visit: Visit; created: boolean; special: (WeatherStamp & { fresh: boolean }) | null; me: MeView; quests: QuestView[] } {
+    input: { placeId: string; kind?: string; specialStamp?: WeatherStamp | null; geo?: GeoFix | null },
+  ): {
+    visit: Visit;
+    created: boolean;
+    special: (WeatherStamp & { fresh: boolean }) | null;
+    geo: OnsiteVerdict | null;
+    me: MeView;
+    quests: QuestView[];
+  } {
     return withTransaction(db, () => {
       requirePlayer(playerId);
       const place = requirePlace(input.placeId);
-      const kind = normalizeVisitKind(input.kind);
+      // 现场核验通过就把到达方式记成 onsite；否则沿用调用方给的，缺省为 demo
+      const geo = input.geo ? judgeOnsite(place, input.geo) : null;
+      const kind = geo?.onsite ? "onsite" : normalizeVisitKind(input.kind);
       const planned = planVisit(listVisitsAtPlace(db, playerId, place.id), place.id, nowIso(), kind);
-      if (planned.created) insertVisit(db, playerId, planned.visit);
+      if (planned.created) insertVisit(db, playerId, planned.visit, geo);
+      else if (geo?.onsite) markVisitOnsite(db, playerId, place.id, planned.visit.day, geo);
       let special: (WeatherStamp & { fresh: boolean }) | null = null;
       if (planned.created && input.specialStamp) {
         const day = localDay(planned.visit.at);
@@ -544,7 +558,7 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
       }
       updateCurrentPlace(db, playerId, place.id);
       const quests = advance("visit", place.id, playerId);
-      return { visit: planned.visit, created: planned.created, special, me: meView(requirePlayer(playerId)), quests };
+      return { visit: planned.visit, created: planned.created, special, geo, me: meView(requirePlayer(playerId)), quests };
     });
   }
 

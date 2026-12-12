@@ -257,11 +257,14 @@ export const api = {
     }),
   deletePlace: (id: string) =>
     request<{ id: string; deleted: boolean }>(`/api/game/places/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  visit: (placeId: string) =>
-    request<{ visit: unknown; created: boolean; special: { kind: string; title: string; fresh: boolean } | null }>(
-      "/api/game/visit",
-      { method: "POST", body: JSON.stringify({ placeId }) },
-    ),
+  /** 到访；带上设备定位时服务端会核验是否人在现场（geo 字段） */
+  visit: (placeId: string, geo?: { lng: number; lat: number; accuracy: number }) =>
+    request<{
+      visit: unknown;
+      created: boolean;
+      special: { kind: string; title: string; fresh: boolean } | null;
+      geo: { meters: number; onsite: boolean } | null;
+    }>("/api/game/visit", { method: "POST", body: JSON.stringify({ placeId, ...geo }) }),
   publish: (placeId: string, title: string, body: string, image = "") =>
     request<StoryView>("/api/game/stories", { method: "POST", body: JSON.stringify({ placeId, title, body, image }) }),
   like: (storyId: string) => request<{ likes: number; liked: boolean }>(`/api/game/stories/${encodeURIComponent(storyId)}/like`, { method: "POST" }),
@@ -278,6 +281,10 @@ export const api = {
   me: (patch: Record<string, unknown>) => request<MeView>("/api/game/me", { method: "PATCH", body: JSON.stringify(patch) }),
   route: (from: string, to: string) =>
     request<RouteView>(`/api/game/route?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+  /** 从设备实时位置出发的路线；from 只作兜底标识 */
+  /** 从设备实时位置走到某个地点 */
+  routeFromPoint: (lng: number, lat: number, to: string) =>
+    request<RouteView>(`/api/game/route?to=${encodeURIComponent(to)}&fromLng=${lng}&fromLat=${lat}`),
   bingyan: () => request<BingyanView>("/api/game/bingyan"),
   weather: () => request<WeatherView>("/api/game/weather"),
   session: () => request<SessionView>("/api/game/session"),

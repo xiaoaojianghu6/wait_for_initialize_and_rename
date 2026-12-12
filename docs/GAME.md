@@ -10,6 +10,9 @@
 - 「我到了」写入 `visits`，同一天同一地点只记一次（`day` 用 `Asia/Shanghai` 的日期）。
 - 到访是前置条件：没到过这里，不能留下故事。
 - 到访数决定「我的」里的第一个数字，也是「同路人」的推荐依据。
+- **现场核验**（`domain/geo.ts`）：请求带上设备定位 `lng/lat/accuracy` 时，服务端用 `judgeOnsite`
+  裁决——离地点中心 ≤100 米且精度 ≤150 米才记为 `kind = "onsite"`，并写入 `visits.geo_m`；
+  同一天先有演示到访、后到现场，会把那一条升级为 onsite。定位缺失、过期或精度太差时照旧记普通到访，不影响玩法。
 
 ### 故事与占领
 
@@ -77,16 +80,16 @@ SQLite（Node 内置 `node:sqlite`），迁移在 `scripts/db/migrations/0001_in
 | GET | `/api/game/bootstrap` | 地点（带 visited/owner/achievement）、今日委托、我、小队、同行、最新故事 |
 | GET/POST | `/api/game/session` | 取会话 / 用昵称新建玩家 |
 | PATCH | `/api/game/me` | 昵称、头像三参数、小队 |
-| POST | `/api/game/visit` | 到访 |
+| POST | `/api/game/visit` | 到访；body 可带 `lng/lat/accuracy`，返回 `geo: { meters, onsite } 或 null` |
 | POST | `/api/game/stories` | 留故事 |
 | POST | `/api/game/stories/[id]/like` | 点赞切换 |
 | POST | `/api/game/quests/[id]/{accept,answer,claim}` | 委托三步 |
 | GET | `/api/game/places/[id]` | 地点详情（故事、占领者、到访、成就、委托进度） |
-| GET | `/api/game/route?from=&to=` | 真实步行路线，复用 `src/map/graph/route.ts` 的 `planRoute` |
+| GET | `/api/game/route?from=&to=` | 真实步行路线，复用 `src/map/graph/route.ts` 的 `planRoute`；改成 `to=&fromLng=&fromLat=` 则从设备位置出发（`from` 可省） |
 | GET | `/api/game/bingyan` | 冰岩账号、今日课表、球局、热点 |
 | GET | `/api/game/weather` | 校园天气（open-meteo，缓存 30 分钟，失败不阻塞页面） |
 | POST | `/api/game/squads` | 建小队（2–20 字，创建者自动入队） |
-| POST | `/api/game/squads` | 建小队（2–20 字），创建者自动入队 |
+
 
 ## 4. 地图生成管线
 
@@ -186,9 +189,21 @@ public/game/assets/map/veg-front.png  楼前植被位图
 - 右栏：偏好总结（`me.preferences.categories` 前 4 名画 journal-meter）、我的故事（`bootstrap.me.myStories`，点行跳地点）、委托纪念章、我的形象（三 select + 照相亭）、小队与同行（PeoplePanel）。
 - `PLACE_TITLES` 扩到 25 个地点称号（南一楼元老、泳池飞鱼、百景园干饭王、醉晚亭听雨人等）。
 
+### 5.11 定位与导航松鼠
+
+- **定位**：`client/useGeolocation.ts` 封装 `navigator.geolocation`（`locate()` 取一次、`startWatch()` 持续跟随，9 秒兜底超时，`status` 区分 idle / requesting / ok / denied / unavailable）。
+  浏览器只在**安全来源**（localhost 或 https）下提供定位；局域网 http 访问时按钮会提示拿不到权限，其余功能不受影响。
+- **采用与否**在客户端和服务端各判一次：客户端 `usableFix` 要求定位新鲜（30 秒内）、精度 ≤150 米、落在地图范围附近，桌面浏览器按 IP 给出的几公里级定位直接丢弃；服务端 `judgeOnsite` 再独立裁决，不信任客户端结论。
+- **不改动「先到才能发」**：点定位不会改写 `me.currentPlaceId`，发布故事仍然要求先点「我到了」。
+- **导航**（`client/map/RouteWalker.tsx`）：点「去这里」立刻先用所在地点画一条路线（不等定位）；若已有可用定位，则改用 `routeFromPoint` 从真实位置出发并持续跟随，定位被投影到路线上（`projectOnto`）。
+  没有定位时按压缩过的时间预览整条路线（6–14 秒）。离终点 60 米内提示一次「到啦」。
+- **性能**：松鼠的位置每帧直接写 `style.left/top`，不经过 React；只有「还剩多少米」变化时才更新横幅。迈步动画只用 `translate`/`scale`，
+  遵守 4.5 节「常驻元素不挂重绘型动画」的约定；稳定后 60fps。
+- 相关常量都在 `domain/geo.ts`：`ONSITE_RADIUS_M=100`、`ARRIVE_RADIUS_M=60`、`MAX_ACCURACY_M=150`、`FIX_TTL_MS=30000`。
+
 ## 6. 测试与验证
 
-- 规则层：`pnpm test`（`node:test`），覆盖到访去重、点赞重算占领者、委托状态机、头像参数、手账统计。
+- 规则层：`pnpm test`（`node:test`），覆盖到访去重、点赞重算占领者、委托状态机、头像参数、手账统计、天气限定章、小队路线，以及定位的现场核验（近 58 米算在现场、192 米不算、精度 5 公里不算）、定位入参校验、30 秒新鲜度、到达阈值。
 - 类型：`pnpm typecheck`。
 - 浏览器：Playwright 脚本在 `/tmp/gametest`（不进仓库），覆盖桌面与 390×844：
   - 委托接取 → 到访 → 写故事 → 点赞 → 足迹出现印章；
@@ -196,6 +211,7 @@ public/game/assets/map/veg-front.png  楼前植被位图
   - 地标 12 个、楼名 111 个、细节精灵全部加载；
   - 搜索「图」能出结果并飞到地点；
   - 冰岩卡片显示真实错误文案；
+  - 定位：模拟「南大门」坐标并授权 → 出现位置点、地点卡显示真实距离（531m）→「去这里」后横幅为「从你的位置出发」→ 把坐标分步挪到目的地，松鼠跟着走并提示「到啦」→「我到了」返回 `geo.onsite = true`；不授权时提示拿不到权限，路线改为预览动画；390×844 下定位按钮可见、无横向溢出；
   - console 与 pageerror 均为空。
 
 ## 7. 探索线路（怎么走到今天）
@@ -215,4 +231,5 @@ public/game/assets/map/veg-front.png  楼前植被位图
 - 热点没有地点和时间字段，地点靠标题与正文前 300 字做词典匹配，可能匹配不到。
 - 占领者与故事目前是单机演示数据（13 个种子玩家），没有做多人实时。
 - 地标是矢量示意，不是对实物的精确建模；比例按「放大后能认出来」调。
+- 设备定位依赖浏览器的 Geolocation 权限和安全来源（localhost / https）；室内或关闭定位服务时精度可能不足，此时到访按普通到访记录，导航走路线预览。
 - 生成器对 OSM 数据的脏多边形比较敏感（超大 relation、跨校区 bbox），新增数据后建议先看 `trees / water / buildings` 三个计数是否异常。

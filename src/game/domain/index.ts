@@ -8,6 +8,7 @@ export * from "./avatar";
 export * from "./place";
 export * from "./story";
 export * from "./visit";
+export * from "./geo";
 export * from "./quest";
 export * from "./profile";
 export * from "./weather";

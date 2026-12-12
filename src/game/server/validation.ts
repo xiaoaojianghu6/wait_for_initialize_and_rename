@@ -43,7 +43,11 @@ export const UpdateMeSchema = z.object({
 export const VisitSchema = z.object({
   placeId: requiredString("地点").min(1, "请选择有效地点"),
   kind: optionalString("到达方式"),
-});
+  /** 设备定位（可选）：带上后服务端核验是否人在现场 */
+  lng: z.number({ error: "经度必须是数字" }).min(-180, "经度超出范围").max(180, "经度超出范围").optional(),
+  lat: z.number({ error: "纬度必须是数字" }).min(-90, "纬度超出范围").max(90, "纬度超出范围").optional(),
+  accuracy: z.number({ error: "定位精度必须是数字" }).min(0, "定位精度不能为负").optional(),
+}).refine((v) => (v.lng === undefined) === (v.lat === undefined), { message: "定位坐标不完整", path: ["lng"] });
 
 export const PublishStorySchema = z.object({
   placeId: requiredString("地点").min(1, "请选择有效地点"),
@@ -58,9 +62,16 @@ export const AnswerQuestSchema = z.object({
 });
 
 export const RouteQuerySchema = z.object({
-  from: requiredString("起点").min(1, "缺少起点"),
+  /** 起点地点；带了设备定位时可以不传 */
+  from: requiredString("起点").min(1, "缺少起点").optional(),
   to: requiredString("终点").min(1, "缺少终点"),
-});
+  /** 设备实时定位（可选）：有就从真实位置出发，而不是从所在地点的中心 */
+  // 查询串里的值都是字符串，这里要 coercive
+  fromLng: z.coerce.number({ error: "起点经度必须是数字" }).min(-180).max(180).optional(),
+  fromLat: z.coerce.number({ error: "起点纬度必须是数字" }).min(-90).max(90).optional(),
+})
+  .refine((v) => (v.fromLng === undefined) === (v.fromLat === undefined), { message: "起点坐标不完整", path: ["fromLng"] })
+  .refine((v) => Boolean(v.from) || (v.fromLng !== undefined && v.fromLat !== undefined), { message: "缺少起点", path: ["from"] });
 
 export const CreateSquadSchema = z.object({
   name: z.string({ error: "小队名必须是文字" }).trim().min(2, { error: "小队名至少 2 个字" }).max(20, { error: "小队名最多 20 个字" }),
