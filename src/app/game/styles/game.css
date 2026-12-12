@@ -197,6 +197,7 @@ body:has(.game-root) {
 .gq-like.on { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
 .gq-empty { font-size: 12px; color: var(--muted); border: 2px dashed var(--line); border-radius: 7px; padding: 12px; text-align: center; }
 .modal-card { width: min(620px, calc(100vw - 36px)); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; overflow: hidden; padding: 0; z-index: 41; }
+.modal-header { padding: 10px 16px; background: #fff2ce; }
 .gq-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .gq-modal-head h2 { margin: 0; font-size: 16px; }
 .gq-intro { margin: 0 0 9px; font-size: 12px; line-height: 1.6; color: #4d3b2c; }
@@ -627,20 +628,7 @@ svg[data-zoom="0"] .vg-mini,
 svg[data-zoom="1"] .vg-mini { display: none; }
 
 /* 顶栏天气：真实数据，拿不到就不显示 */
-.weather-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 9px;
-  border: 1.5px solid rgba(84, 64, 47, 0.45);
-  border-radius: 8px;
-  background: #fff7e4;
-  color: #6d5a44;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
+.weather-chip { display: none; } /* 换回她的 .weather 形态 */
 
 /* 小队今日路线 */
 .people-route { margin: 4px 0 14px; }
