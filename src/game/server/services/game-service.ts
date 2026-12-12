@@ -64,7 +64,7 @@ import { getGameDatabase } from "../db";
 import { refreshOwner } from "../owner";
 import { hasAchievement, insertAchievement, listAchievements } from "../repos/achievements";
 import { listLetters, type Letter } from "../repos/mail";
-import { getPlace, listPlaces } from "../repos/places";
+import { findPlaceByName, getPlace, listPlaces } from "../repos/places";
 import {
   getPlayer,
   insertPlayer,
@@ -399,7 +399,7 @@ export function createGameService(db: DatabaseSync, options: GameServiceOptions 
       item: avatar.item,
       squadId: null,
       titlePlaceId: "",
-      currentPlaceId: null,
+      currentPlaceId: findPlaceByName(db, "启明楼")?.id ?? null,
       demo: false,
       createdAt: nowIso(),
     };

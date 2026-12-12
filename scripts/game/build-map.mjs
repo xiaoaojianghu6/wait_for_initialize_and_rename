@@ -14,6 +14,9 @@ import { buildVegetation } from "./lib/veg.mjs";
 import { renderVegetation } from "./lib/veg-raster.mjs";
 import { Raster, Mask, hex, mix, hash2, valueNoise } from "./lib/raster.mjs";
 
+// 无名邻楼的挂名（恩明楼旁的启明楼，2026-12-12 用户指认）
+const NAME_OVERRIDES = { "way/1528757551": "启明楼" };
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const P = (...a) => path.join(ROOT, ...a);
 const readJson = (f) => JSON.parse(fs.readFileSync(P(f), "utf8"));
@@ -338,7 +341,7 @@ for (const f of buildingFC.features) {
     const maxY = Math.max(...ring.map((p) => p[1]));
     const ccx = ring.reduce((a, p) => a + p[0], 0) / ring.length;
     const ccy = ring.reduce((a, p) => a + p[1], 0) / ring.length;
-    const nm = f.properties.name || "";
+    const nm = NAME_OVERRIDES[f.properties.id] ?? (f.properties.name || "");
     const open = /操场|足球场|篮球场|网球场|排球场|球场|田径|泳池|游泳池|看台|体育场/.test(nm);
     // 只有「球场本身」和球场里没有名字的看台/棚子才不算楼；有名字的院系楼哪怕压到球场也照画
     const VENUE = /^(光谷体育馆|韵苑体育馆|游泳馆|球类馆|健身馆|体育部仓库|东体育馆|西体育馆)$/;
@@ -347,7 +350,7 @@ for (const f of buildingFC.features) {
       if (process.env.DBG && /东九/.test(nm)) console.log("skip-pitch", f.properties.id, nm, areaRaw, open);
       continue;
     }
-    bd.push({ id: f.properties.id, name: f.properties.name || "", cat, meta, ring, area, h, maxY, open, tier: f.properties.labelTier });
+    bd.push({ id: f.properties.id, name: nm || "", cat, meta, ring, area, h, maxY, open, tier: f.properties.labelTier });
   }
 }
 // 楼栋掩码（给树让位）

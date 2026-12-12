@@ -202,6 +202,17 @@ export default function GameApp() {
 
   const places = useMemo(() => (boot ? boot.places.map(toPlace) : []), [boot]);
   const selected = useMemo(() => boot?.places.find((p) => p.id === selectedId) ?? null, [boot, selectedId]);
+  // 开发者模式：?dev=1 或 localStorage.devPlaces=1 时，地点卡里出现“改名”入口（沿用旧地图分支的开发者做法）
+  const devMode = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return new URLSearchParams(window.location.search).has("dev") || window.localStorage.getItem("devPlaces") === "1";
+    } catch {
+      return false;
+    }
+  }, []);
+  const [devEditing, setDevEditing] = useState(false);
+  const [devName, setDevName] = useState("");
 
   const loadDetail = useCallback(async (id: string) => {
     try {
@@ -222,6 +233,22 @@ export default function GameApp() {
     },
     [loadDetail],
   );
+
+  async function doRenamePlace() {
+    if (!selected || !devName.trim()) return;
+    const name = devName.trim();
+    try {
+      await api.patchPlace(selected.id, { name });
+      document.querySelectorAll(`#bd-labels text.lbl[data-pid="${CSS.escape(selected.id)}"]`).forEach((node) => {
+        node.textContent = name;
+      });
+      setDevEditing(false);
+      say(`已改名为「${name}」`);
+      await refresh();
+    } catch (error) {
+      say(error instanceof Error ? error.message : "改名没有成功");
+    }
+  }
 
   const navigateTo = useCallback(
     async (place: Place) => {
@@ -743,10 +770,44 @@ export default function GameApp() {
                   <Icon name="footsteps" /> 距你 {psDistance(selected) || "—"}
                 </p>
               </div>
-              <button type="button" className="mini-button" onClick={() => void navigateTo(toPlace(selected))}>
-                <Icon name="compass" /> 去这里
-              </button>
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                {devMode ? (
+                  <button
+                    type="button"
+                    className="text-button"
+                    style={{ marginTop: 0 }}
+                    onClick={() => {
+                      setDevName(selected.name);
+                      setDevEditing(true);
+                    }}
+                  >
+                    改名
+                  </button>
+                ) : null}
+                <button type="button" className="mini-button" onClick={() => void navigateTo(toPlace(selected))}>
+                  <Icon name="compass" /> 去这里
+                </button>
+              </div>
             </div>
+            {devEditing && selected ? (
+              <div className="form-row" style={{ margin: "4px 0 10px" }}>
+                <input
+                  type="text"
+                  value={devName}
+                  maxLength={24}
+                  onChange={(event) => setDevName(event.target.value)}
+                  placeholder="新的地点名（1–24 字）"
+                />
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button type="button" className="primary-button" style={{ minHeight: 38 }} onClick={() => void doRenamePlace()}>
+                    保存
+                  </button>
+                  <button type="button" className="secondary-button" style={{ minHeight: 38 }} onClick={() => setDevEditing(false)}>
+                    取消
+                  </button>
+                </div>
+              </div>
+            ) : null}
             <p className="place-description">{selected.blurb || "校园的一角。"}</p>
 
             {detail?.owner ? (

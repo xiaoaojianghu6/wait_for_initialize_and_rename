@@ -245,6 +245,11 @@ export type WeatherView = { temp: number; code: number; isDay: boolean; at: numb
 export const api = {
   bootstrap: () => request<Bootstrap>("/api/game/bootstrap"),
   place: (id: string) => request<PlaceDetail>(`/api/game/places/${encodeURIComponent(id)}`),
+  patchPlace: (id: string, fields: { name?: string; blurb?: string }) =>
+    request<{ id: string; name?: string; blurb?: string }>(`/api/game/places/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(fields),
+    }),
   visit: (placeId: string) =>
     request<{ visit: unknown; created: boolean; special: { kind: string; title: string; fresh: boolean } | null }>(
       "/api/game/visit",
