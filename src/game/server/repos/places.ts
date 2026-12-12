@@ -44,3 +44,21 @@ export function countPlaces(db: DatabaseSync): number {
   const row = queryOne(db, "SELECT COUNT(*) AS n FROM places");
   return row ? numberOf(row, "n") : 0;
 }
+
+/** 开发者模式：改地点名与简介（演示用，无鉴权） */
+export function updatePlaceNaming(db: DatabaseSync, id: string, fields: { name?: string; blurb?: string }): boolean {
+  const sets: string[] = [];
+  const args: import("node:sqlite").SQLInputValue[] = [];
+  if (fields.name !== undefined) {
+    sets.push("name = ?");
+    args.push(fields.name);
+  }
+  if (fields.blurb !== undefined) {
+    sets.push("blurb = ?");
+    args.push(fields.blurb);
+  }
+  if (sets.length === 0) return false;
+  args.push(id);
+  const info = db.prepare(`UPDATE places SET ${sets.join(", ")} WHERE id = ?`).run(...args);
+  return info.changes > 0;
+}
