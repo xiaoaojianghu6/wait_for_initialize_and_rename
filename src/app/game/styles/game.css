@@ -1098,10 +1098,18 @@ h1, h2, h3 { font-weight: 700; }
 }
 #bd-hits polygon.hit-un {
   cursor: pointer;
+  /* SVG 默认 fill 是黑——不给 transparent 整栋楼就是一坨黑块（用户截图抓到过） */
+  fill: transparent;
+  stroke: none;
 }
 /* 基础规则只放行 [data-footprint]，未命名楼要在开发者模式单独放行 */
 svg[data-dev="1"] #bd-hits polygon.hit-un {
   pointer-events: visiblePainted;
+  /* 开发者模式下给一点金色虚线框，方便找到可命名的楼；普通模式完全隐形 */
+  fill: rgba(237, 183, 74, 0.14);
+  stroke: rgba(176, 74, 58, 0.55);
+  stroke-width: 0.5;
+  stroke-dasharray: 2.4 1.8;
 }
 svg[data-dev="0"] #bd-hits polygon.hit-un,
 svg:not([data-dev]) #bd-hits polygon.hit-un {
