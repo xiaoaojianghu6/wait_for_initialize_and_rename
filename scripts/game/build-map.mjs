@@ -815,9 +815,13 @@ for (const L of LANDMARKS) {
   // 喻家山/山体类地标：永远锚在 OSM 山峰节点，绝不落到同名建筑质心上（用户截图抓到过 label 长在宿舍楼上）
   if (L.key === "yujia-hill") {
     const peak = peaks.find((n) => /喻家山/.test(n.name));
-    if (peak) hit = { lng: peak.lng, lat: peak.lat, source: "osm-peak" };
+    if (peak) {
+      // 山体类地标永不回退到 places 行或建筑质心（曾出现 label 长在宿舍楼上的截图）
+      hit = { lng: peak.lng, lat: peak.lat, source: "osm-peak" };
+    }
+  } else if (row) {
+    hit = { lng: row.lng, lat: row.lat, source: "places" };
   }
-  if (row) hit = { lng: row.lng, lat: row.lat, source: "places" };
   else if (bld) {
     const [x, y] = pointInside(bld.ring);
     hit = { lng: LNG0 + (x * MPP) / KX, lat: LAT0 - (y * MPP) / KY, source: "building" };
@@ -866,14 +870,20 @@ const CAT_BLURB = {
   other: "校园建筑",
 };
 for (const b of bd) {
-  if (!b.name || usedNames.has(b.name)) continue;
-  const important = b.cat === "college" || b.cat === "teaching" || b.tier === 1;
-  if (!important) continue;
+  // 用户要求：所有出现的建筑都必须可点开（不管是不是地标）。有名字的楼全部建 place；
+  // 重名的楼用「名字·N」区分，保证每栋都有自己的卡片。
+  if (!b.name) continue;
+  let name = b.name;
+  if (usedNames.has(name)) {
+    let n = 2;
+    while (usedNames.has(`${name}·${n}`)) n += 1;
+    name = `${name}·${n}`;
+  }
   const [x, y] = pointInside(b.ring);
-  usedNames.add(b.name);
+  usedNames.add(name);
   places.push({
     id: `b-${String(b.id).replace(/[^a-z0-9]+/gi, "-")}`,
-    name: b.name,
+    name,
     tier: CAT_TIER[b.cat] ?? 4,
     blurb: CAT_BLURB[b.cat] ?? "校园建筑",
     category: b.cat,
