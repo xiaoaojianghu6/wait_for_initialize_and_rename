@@ -547,14 +547,6 @@ body:has(.game-root) {
   }
 }
 
-.map-dot.base {
-  width: 7px;
-  height: 7px;
-  border-width: 1.5px;
-  background: #fff6e0;
-  opacity: 0.85;
-}
-
 /* ---------- 路线提示 ---------- */
 .route-banner {
   position: absolute;
