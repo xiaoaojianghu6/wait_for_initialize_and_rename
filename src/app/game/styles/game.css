@@ -196,7 +196,7 @@ body:has(.game-root) {
 }
 .gq-like.on { background: var(--coral); border-color: var(--coral-dark); color: #fff; }
 .gq-empty { font-size: 12px; color: var(--muted); border: 2px dashed var(--line); border-radius: 7px; padding: 12px; text-align: center; }
-.modal-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 36px)); max-height: min(78vh, 620px); overflow: auto; padding: 16px 18px 18px; z-index: 41; }
+.modal-card { width: min(620px, calc(100vw - 36px)); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; overflow: hidden; padding: 0; z-index: 41; }
 .gq-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .gq-modal-head h2 { margin: 0; font-size: 16px; }
 .gq-intro { margin: 0 0 9px; font-size: 12px; line-height: 1.6; color: #4d3b2c; }
@@ -229,16 +229,15 @@ body:has(.game-root) {
 }
 .gq-field input:focus, .gq-field textarea:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
 @media (max-width: 720px) {
-  .place-sheet { top: auto; bottom: 118px; left: 12px; right: 12px; width: auto; max-height: 52vh; }
-  .quest-card { top: 96px; left: 12px; width: 208px; padding: 10px 12px; }
+  /* 手机端地点卡：她 700px 断点的全宽贴底模态（不再自制浮卡） */
+  .quest-card { left: 12px; width: 208px; padding: 10px 12px; }
   .gq-stats { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* ---------- 校园情报：她的 discover-chip 形态（搜索框上方） ---------- */
 .app-shell .discover-chip {
-  bottom: 180px; /* 我们的搜索 dock 在 bottom:118，chip 要在它上方 */
+  /* 还原她的 bottom:103（我们桌面搜索框已回到 bottom:34） */
   left: 25px;
-  z-index: 19;
 }
 .intel-strip { display: none; }
 .intel-chip {
@@ -420,18 +419,16 @@ body:has(.game-root) {
   gap: 2px;
 }
 .bottom-nav .nav-icon {
-  width: 22px;
-  height: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .bottom-nav .nav-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 25px;
+  height: 25px;
 }
 .bottom-nav .nav-text {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
 }
 
@@ -459,16 +456,7 @@ body:has(.game-root) {
   }
 }
 
-/* ---------- 搜索（复用队友 mission-scenery 的纸面质感） ---------- */
-.search-dock {
-  position: absolute;
-  left: 24px;
-  bottom: 118px;
-  z-index: 19;
-  width: 246px;
-  display: grid;
-  gap: 8px;
-}
+/* ---------- 搜索：还原她的位置（bottom 34 / 宽 345） ---------- */
 .search-box {
   display: flex;
   align-items: center;
@@ -941,3 +929,6 @@ svg[data-zoom="1"] .vg-mini { display: none; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* 全局-1：tailwind preflight 把 h1-h6 抹成 inherit，还原她的 700 */
+h1, h2, h3 { font-weight: 700; }

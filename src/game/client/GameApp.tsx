@@ -861,7 +861,11 @@ export default function GameApp() {
               if (t.id === "publish") selected && setCompose(true);
             }}
           >
-            <span className="nav-icon" data-icon aria-hidden="true" />
+            {t.id === "publish" ? (
+              <span className="publish-nav-icon" data-icon aria-hidden="true" />
+            ) : (
+              <span className="nav-icon" data-icon aria-hidden="true" />
+            )}
             <span className="nav-text">{t.label}</span>
           </button>
         ))}
@@ -892,7 +896,7 @@ export default function GameApp() {
         <small>留下故事</small>
       </button>
 
-      {panel !== "none" ? (
+      {(panel === "quest" || panel === "footprints" || panel === "intel") ? (
         <div className="modal-layer" role="dialog" aria-modal="true">
           <div className="modal-card pixel-panel">
             <header className="modal-header">
@@ -1087,7 +1091,6 @@ export default function GameApp() {
               />
             ) : null}
 
-            {panel === "profile" ? null : null}
           </div>
         </div>
       ) : null}
