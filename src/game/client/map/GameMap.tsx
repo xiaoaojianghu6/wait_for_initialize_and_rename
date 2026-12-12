@@ -218,16 +218,15 @@ export default function GameMap({
       const isSel = p.id === selectedId;
       const isQuest = questSet.has(p.id);
       const isFresh = freshSet.has(p.id);
-      // 全校视角下只给地标和一等地名留一个小点，避免满屏图钉；放大后楼名自己会出来
-      const isBase = (p.kind === "landmark" || p.tier === 1) && cam.s / fit < 1.12;
-      if (!isSel && !isQuest && !isFresh && !isBase) continue;
+      // 概览不再铺占位圆点：地标有矢量标记，楼名有标签，整栋楼身可点
+      if (!isSel && !isQuest && !isFresh) continue;
       const sx = p.x * cam.s + cam.x;
       const sy = p.y * cam.s + cam.y;
       if (sx < -30 || sy < -30 || sx > size.w + 30 || sy > size.h + 30) continue;
       out.push({ p, kind: isSel ? "sel" : isQuest ? "quest" : isFresh ? "fresh" : "base" });
     }
     return out;
-  }, [places, cam, size.w, size.h, questSet, freshSet, selectedId, fit]);
+  }, [places, cam, size.w, size.h, questSet, freshSet, selectedId]);
 
   const loading = !terrainOk || vegOk < 2 || !bdOk || !ready;
 
