@@ -61,6 +61,17 @@ const AVATAR_OPTIONS = {
 
 type BoothState = { html: string; cls: string };
 
+/** 地点类别 → pics 图标（把第二位贡献者的 9 类图标用起来） */
+const SHEET_CATEGORY_ICON: Record<string, string> = {
+  landmark: "/game/assets/icons/atlas.png",
+  teaching: "/game/assets/icons/study.png",
+  college: "/game/assets/icons/study.png",
+  canteen: "/game/assets/icons/food.png",
+  sports: "/game/assets/icons/sport.png",
+  dorm: "/game/assets/icons/service.png",
+  public: "/game/assets/icons/print.png",
+};
+
 const TABS: { id: Tab; label: string }[] = [
   { id: "explore", label: "探索" },
   { id: "footprints", label: "足迹" },
@@ -586,8 +597,6 @@ export default function GameApp() {
         owners={owners}
         meId={boot.me.id}
         focus={focus}
-        storyNotes={storyNotes}
-        onLikeStory={(storyId) => void likeStory(storyId)}
       />
 
       {routeView ? (
@@ -658,7 +667,12 @@ export default function GameApp() {
               <button type="button" className="icon-btn sheet-close" aria-label="关闭" onClick={() => setSelectedId(null)}>
                 <Icon name="close" size={17} />
               </button>
-              <span className="sheet-category">{selected.category === "landmark" ? "地标" : selected.category}</span>
+              <span className="sheet-category">
+                {SHEET_CATEGORY_ICON[selected.category] ? (
+                  <img src={SHEET_CATEGORY_ICON[selected.category]} alt="" width={16} height={16} />
+                ) : null}
+                {selected.category === "landmark" ? "地标" : selected.category}
+              </span>
             </div>
           ) : null}
 
