@@ -104,7 +104,7 @@ const pickTree = (h, roadside) => {
  * @param {Array} o.roads 道路（pts 为内部像素）
  * @param {number} o.SS
  */
-export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, parkMask, buildingMask, roads, inBound, SS }) {
+export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, parkMask, buildingMask, roads, inBound, SS, boxes = [] }) {
   const items = [];
   const props = [];
   let trees = 0;
@@ -117,6 +117,11 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
     const p = pad * SS;
     for (const [ox, oy] of [[0, 0], [p, 0], [-p, 0], [0, p], [0, -p], [p, p], [-p, -p], [p, -p], [-p, p]]) {
       if (buildingMask.at(x + ox, y + oy)) return true;
+    }
+    // 楼栋包围盒额外留白：树根不能贴着墙根长，否则树冠会糊在立面上
+    const m = 2.2 * SS;
+    for (const b of boxes) {
+      if (x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m * 1.6) return true;
     }
     return waterMask.at(x, y) || roadMask.at(x, y) || pitchMask.at(x, y) || !inBound(x, y);
   };
@@ -152,7 +157,7 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
   };
 
   /* 1) 林地：稍密，樟/松/杉为主（用户反馈树太密挡楼，全线降密度） */
-  const FSTEP = 6 * SS;
+  const FSTEP = 7.5 * SS;
   for (let gy = 0; gy < forestMask.h; gy += FSTEP) {
     for (let gx = 0; gx < forestMask.w; gx += FSTEP) {
       const hx = hash(gx, gy, 41);
@@ -160,13 +165,13 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       const x = gx + hx * FSTEP;
       const y = gy + hy * FSTEP;
       if (!forestMask.at(x, y) || blocked(x, y)) continue;
-      if (hash(gx, gy, 47) > 0.8) continue;
+      if (hash(gx, gy, 47) > 0.72) continue;
       plantTree(x, y, 0.92 + hx * 0.55);
     }
   }
 
   /* 2) 公园：疏朗，梧桐/银杏多一点 */
-  const PSTEP = 9 * SS;
+  const PSTEP = 10 * SS;
   for (let gy = 0; gy < parkMask.h; gy += PSTEP) {
     for (let gx = 0; gx < parkMask.w; gx += PSTEP) {
       const hx = hash(gx, gy, 61);
@@ -174,13 +179,13 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       const x = gx + hx * PSTEP;
       const y = gy + hy * PSTEP;
       if (!parkMask.at(x, y) || forestMask.at(x, y) || blocked(x, y)) continue;
-      if (hash(gx, gy, 71) > 0.62) continue;
+      if (hash(gx, gy, 71) > 0.55) continue;
       plantTree(x, y, 0.9 + hx * 0.5);
     }
   }
 
   /* 3) 草地零星树 + 灌木 + 花草 + 草丛 */
-  const GSTEP = 11 * SS;
+  const GSTEP = 12 * SS;
   for (let gy = 0; gy < forestMask.h; gy += GSTEP) {
     for (let gx = 0; gx < forestMask.w; gx += GSTEP) {
       const hx = hash(gx, gy, 81);
@@ -189,12 +194,12 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       const y = gy + hy * GSTEP;
       if (blocked(x, y)) continue;
       const h = hash(gx, gy, 87);
-      if (h > 0.86 && !parkMask.at(x, y) && !forestMask.at(x, y)) {
+      if (h > 0.88 && !parkMask.at(x, y) && !forestMask.at(x, y)) {
         plantTree(x, y, 0.85 + hx * 0.45);
-      } else if (h > 0.66) {
+      } else if (h > 0.7) {
         put("bush", x, y, 0.8 + hx * 0.5, 1);
         shrubs++;
-      } else if (h > 0.52 && (parkMask.at(x, y) || hash(gx, gy, 91) > 0.45)) {
+      } else if (h > 0.56 && (parkMask.at(x, y) || hash(gx, gy, 91) > 0.45)) {
         put("flower", x, y, 0.85 + hx * 0.5, 2, "vg-mini");
         flowers++;
       } else if (h > 0.28) {
@@ -217,11 +222,11 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       if (len < 1) continue;
       const ux = dx / len;
       const uy = dy / len;
-      const step = 9 * SS;
+      const step = 11 * SS;
       for (let t = step * 0.45; t < len; t += step) {
         for (const side of [-1, 1]) {
           const h = hash(Math.round(ax + t), Math.round(ay + t) + side, 97);
-          if (h > 0.68) continue;
+          if (h > 0.62) continue;
           const off = r.w / 2 + (2.4 + h * 2.6) * SS;
           const x = ax + ux * t - uy * off * side;
           const y = ay + uy * t + ux * off * side;

@@ -743,3 +743,53 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 .journal-card .journal-stamp.locked .stamp-picture img { filter: saturate(0.5) opacity(0.72); }
 .journal-card .journal-portrait svg { width: 57px; height: 70px; }
 .journal-card .journal-title-button > span:first-child svg { width: 25px; height: 25px; }
+
+/* —— 队友图标与吉祥物接入 —— */
+.intel-tabs .intel-tab img {
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
+}
+.intel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.intel-row > div {
+  position: relative;
+  padding-left: 34px;
+  min-width: 0;
+}
+.intel-row .intel-icon {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+.mascot-block {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.mascot-block img {
+  width: 64px;
+  height: 100px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex: none;
+}
+.mascot-block p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0;
+}
+.bubble-author {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}

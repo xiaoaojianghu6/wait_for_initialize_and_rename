@@ -156,15 +156,24 @@ function writeContent(db: DatabaseSync, places: readonly PlaceInput[]): SeedRepo
     .forEach((place, index) => {
       const authorId = AUTO_STORY_AUTHORS[stablePick(place.id, AUTO_STORY_AUTHORS.length)];
       const author = playerNames.get(authorId) ?? authorId;
-      const body = place.blurb.trim() || `在${place.name}寄出一张明信片，记下今天的天气。`;
+      const body = place.blurb.trim() || `在${place.name}坐了一会儿，记下今天的天气。`;
       const likes = 1 + stablePick(`${place.id}:likes`, 6);
+      const titleTemplates = [
+        `在${place.name}的半天`,
+        `路过${place.name}`,
+        `${place.name}门口的风`,
+        `把${place.name}装进口袋`,
+        `${place.name}的傍晚`,
+        `今天也在${place.name}`,
+      ];
+      const title = titleTemplates[stablePick(`${place.id}:title`, titleTemplates.length)];
       insertStory(
         {
           id: `seed-auto-${place.id}`,
           placeId: place.id,
           authorId,
           author,
-          title: `寄自${place.name}`.slice(0, STORY_TITLE_MAX),
+          title: title.slice(0, STORY_TITLE_MAX),
           body: body.slice(0, STORY_BODY_MAX),
           image: "",
           likes,
