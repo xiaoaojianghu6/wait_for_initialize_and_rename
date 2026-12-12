@@ -175,5 +175,6 @@ pnpm demo    # 起开发服务器（默认 3000）
 - 地点与活动：人工整理 + 冰岩开放平台。
 - 像素美术、印章、头像、照相亭：`feat/hust-pixel-campus-prototype` 分支资产。
 - 地点卡插画与楼栋参考：`pics` 分支生成的图像资产。
-- 另一条并行探索线 `mapnew`（MapLibre 底图上的像素皮肤）与本项目独立演进，两边的经验都沉淀在各自分支里。
+- 原始像素原型完整保留在 `public/prototypes/hust-pixel-campus/`（纯静态页，可直接打开），它的视觉体系是游戏客户端的基础。
+- 另一条并行探索线 `mapnew`（MapLibre 底图上的像素皮肤，`src/map/explore/`、`src/components/map-explore/`，报告在 `docs/mapnew/`）与本项目独立演进。
 - 种子故事的真实校园照片来自 Wikimedia Commons（CC BY-SA），清单见 `public/game/assets/stories/CREDITS.md`。
