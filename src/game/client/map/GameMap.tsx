@@ -24,8 +24,20 @@ export type GameMapProps = {
   freshIds?: string[];
   /** 程序化飞到某地：seq 变化时触发 */
   focus?: { id: string; seq: number } | null;
-  /** 每个地点点赞最高的一条故事（地图气泡） */
+  /** 每个地点点赞最高的一条故事（地图气泡，她的 story-anchor 形态） */
+  storyNotes?: Record<string, { id: string; title: string; author: string; likes: number; liked: boolean }>;
   /** 点赞气泡里的故事 */
+  onLikeStory?: (storyId: string) => void;
+};
+
+// 她的 storyTokens：每个地点一个小物件便签（16×16 像素图标），逐字照抄
+const STORY_TOKENS: Record<string, [string, string, string, string]> = {
+  library: ['书签', 'M2 3h11v1h2v9H4v-1H2z', 'M3 4h9v6H3z M4 11h9v1H4z', 'M9 4h2v6l-1-1-1 1z'],
+  museum: ['老相机', 'M2 5h3V3h5v2h4v1h1v7H1V6h1z', 'M2 7h12v4H2z M6 4h3v1H6z', 'M7 7h3v1h1v2h-1v1H7v-1H6V8h1z M12 6h1v1h-1z'],
+  'youth-park': ['树叶', 'M2 12V8h2V6h2V4h4V3h4v5h-1v2h-2v2H8v1H4v2H2v-2H1v-1z', 'M4 10V8h2V6h3V5h3v2h-2v2H7v2H4z', 'M6 9h2V8h2V7h1v2H9v1H7v1H6z'],
+  field: ['跑鞋', 'M1 11h2V9h2V5h3v2h2V6h2v3h1v1h2v4H1z', 'M3 11h3V8h2v1h3v1h2v2H3z', 'M2 12h12v1H2z M7 8h1v1H7z M9 9h1v1H9z'],
+  west12: ['咖啡杯', 'M3 5h8v1h3v1h1v3h-1v1h-3v1h-1v1H5v-1H4v-1H3z M2 14h11v1H2z', 'M4 6h6v4H9v1H5v-1H4z M11 7h2v2h-2z', 'M5 1h1v2H5z M8 2h1v2H8z M5 7h1v2H5z'],
+  'yujia-lake': ['纸船', 'M1 9h2V7h2V5h2V3h1v3h2V5h1v3h2v1h2v2h-2v2H4v-1H3v-1H1z', 'M3 9h3V7h1V5h1v4h4v1H9v1H5v-1H3z', 'M5 8h1V7h1v2H5z M9 7h1v2H9z'],
 };
 
 export default function GameMap({
@@ -39,6 +51,8 @@ export default function GameMap({
   meId = "",
   freshIds = [],
   focus,
+  storyNotes = {},
+  onLikeStory,
 }: GameMapProps) {
   const world = useMemo(() => ({ w: meta.width, h: meta.height }), [meta.width, meta.height]);
   const { viewportRef, size, cam, fit, ready, dragging, movedRef, zoomBy, flyTo, fitAll, centerWorld, handlers } =
@@ -312,6 +326,71 @@ export default function GameMap({
               onClick={() => pick(p)}
             />
           ))}
+          {zoomLevel >= 1 &&
+            (() => {
+              // 她的低倍节奏：气泡只在放大后出现，且一次只挑离屏幕中心最近的几张，避免满屏叠卡
+              const cx = size.w / 2;
+              const cy = size.h / 2;
+              const ranked = places
+                .filter((p) => storyNotes[p.id])
+                .map((p) => {
+                  const sx = p.x * cam.s + cam.x;
+                  const sy = p.y * cam.s + cam.y;
+                  return { p, sx, sy, inView: sx > -60 && sy > -80 && sx < size.w + 60 && sy < size.h + 80 };
+                })
+                .filter((r) => r.inView)
+                .sort((a, b) => (a.sx - cx) ** 2 + (a.sy - cy) ** 2 - ((b.sx - cx) ** 2 + (b.sy - cy) ** 2));
+              const selFirst = ranked.find((r) => r.p.id === selectedId);
+              const picked = (selFirst ? [selFirst, ...ranked.filter((r) => r.p.id !== selectedId)] : ranked).slice(0, 7);
+              // 世界坐标里做一次竖直避让：气泡宽 228px（世界像素），同一横带内上下错开
+              const lane: typeof picked = [];
+              for (const item of picked) {
+                let { sy } = item;
+                while (lane.some((o) => Math.abs(o.p.x - item.p.x) < 170 && Math.abs(o.sy - sy) < 64)) sy += 64;
+                lane.push({ ...item, sy });
+              }
+              const chosen = lane;
+              return chosen.map(({ p, sy }) => {
+                const note = storyNotes[p.id];
+                const token = STORY_TOKENS[p.id];
+                return (
+                  <div key={`note-${p.id}`} className="story-anchor" style={{ left: p.x, top: sy }}>
+                    <div className="story-bubble">
+                      <button
+                        type="button"
+                        className="bubble-main"
+                        onClick={() => pick(p)}
+                        aria-label={`查看${p.name}的故事：${note.title}`}
+                      >
+                        {token ? (
+                          <svg className="note-token" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                            <path className="token-ink" d={token[1]} />
+                            <path className="token-fill" d={token[2]} />
+                            <path className="token-detail" d={token[3]} />
+                          </svg>
+                        ) : null}
+                        <span className="bubble-title">{note.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`bubble-like${note.liked ? " liked" : ""}`}
+                        aria-label={`${note.liked ? "取消点赞" : "点赞"}：${note.title}，${note.likes} 赞`}
+                        aria-pressed={note.liked}
+                        onClick={() => onLikeStory?.(note.id)}
+                      >
+                        <Icon name="heart" size={19} />
+                        <span>{note.likes}</span>
+                      </button>
+                      {token ? (
+                        <span className="note-caption" aria-hidden="true">
+                          {token[0]} · {note.title}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              });
+            })()}
         </div>
       </div>
 

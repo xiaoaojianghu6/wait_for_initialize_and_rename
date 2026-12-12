@@ -907,3 +907,37 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 .sheet-category-flat img {
   image-rendering: pixelated;
 }
+
+/* ---------- 她的地图故事气泡（story-anchor / story-bubble / note-token） ---------- */
+.map-world .story-anchor {
+  display: block;
+}
+.map-world[data-zoom="0"] .story-anchor {
+  display: none;
+}
+.note-token {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.note-token .token-ink {
+  fill: #3b3042;
+}
+.note-token .token-fill {
+  fill: #e8b64c;
+}
+.note-token .token-detail {
+  fill: #fff3d9;
+}
+.note-caption {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: #8b7b65;
+  border-top: 1px dashed #d9c59f;
+  padding-top: 5px;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
