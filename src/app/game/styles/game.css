@@ -927,3 +927,6 @@ h1, h2, h3 { font-weight: 700; }
 
 /* 种子故事挂的是真实校园照片，保持平滑渲染而不是像素放大 */
 .story-card .story-photo{image-rendering:auto;height:150px}
+@media (max-width: 700px) {
+  .story-card .story-photo{height:108px}
+}
