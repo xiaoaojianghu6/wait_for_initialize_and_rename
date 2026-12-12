@@ -94,10 +94,13 @@ SQLite（Node 内置 `node:sqlite`），迁移在 `scripts/db/migrations/0001_in
 
 ```
 public/game/assets/map/terrain.png     1646×833 / 2046×1233（随外扩而变化）
-public/game/assets/map/buildings.svg   596 栋楼，按 data-b 分四批
-public/game/data/places.json           224 个地点，含画布坐标与地标类型
+public/game/assets/map/bd-b0..3.png   596 栋楼分四批栅格化位图
+public/game/assets/map/buildings.svg   标签、地标、点击热区（楼体已栅格化）
+public/game/data/places.json           397 个地点，含画布坐标与地标类型
+public/game/data/buildings-registry.json  楼栋登记表（开发者模式命名的校验源）
 public/game/data/map-meta.json         width/height/metersPerPixel/origin/kx/ky
-public/game/data/props.json            细节精灵落点（树、长椅、车、灯）
+public/game/assets/map/veg-back.png   楼后植被位图
+public/game/assets/map/veg-front.png  楼前植被位图
 ```
 
 ### 4.1 投影
@@ -125,11 +128,11 @@ public/game/data/props.json            细节精灵落点（树、长椅、车�
 
 ### 4.4 植被、地标与细节
 
-- 植被实体：`scripts/game/lib/veg.mjs` 生成树 / 灌木 / 花草 / 草丛，符号有 `plane`（梧桐）、`plane-gold`（约 22% 的秋色梧桐）、`camphor`、`ginkgo`、`pine`、`fir`、`bush`、`flower`、`grass`；本轮 7337 棵树 + 1397 丛灌木 + 485 处花草 + 1856 簇草。
+- 植被实体：`scripts/game/lib/veg.mjs` 生成树 / 灌木 / 花草 / 草丛，符号有 `plane`（梧桐）、`plane-gold`（约 22% 的秋色梧桐）、`camphor`、`ginkgo`、`pine`、`fir`、`bush`、`flower`、`grass`；当前密度约 1000 棵树（用户反馈后收了两轮，避免盖楼），渲染成楼前 / 楼后两张位图。
 - 落地规则：`blocked()` 检查建筑（9 点采样）、水体、道路、球场、边界，**球场和跑道上不长树**；行道树沿 graph 边按 7×SS 步长种。
-- 遮挡：楼栋和植被合并成一个 `worldItems`，按落点 y 排序后输出到 `<g id="world">`，因此树能挡楼、楼也能挡树，不是两层贴图。
+- 遮挡：楼栋和植被按落点 y 排序，树按「楼前 / 楼后」拆成 `veg-front.png` / `veg-back.png` 两张位图夹在楼图层前后，因此树能挡楼、楼也能挡树，不是两层贴图。
 - 地标：`markSvg` 画成 gate / statue / bust / ball / obelisk / pavilion 等矢量件，与楼栋同图层，`zoomLevel ≥ 1` 才显示。已有南大门、毛泽东像、爱因斯坦胸像、四年顶个球、建校纪念碑、胡吉伟纪念碑、孔子像、老子像、醉晚亭（`manual` 像素坐标）。
-- 细节精灵：`drawTree` 每 47 棵记录一个落点，落盘 `props.json`；长椅、单车、路灯等精灵是图像模型（doubao-seedream，透明底 PNG）生成后裁到 96px 高，文件在 `public/game/assets/props/`，`zoomLevel ≥ 2` 淡入。
+- 地点卡插画：pics 分支的透明底像素插画（东九楼、图书馆、校史馆、光谷体育馆、南一楼、逸夫楼、集锦园、百景园、沁苑、韵苑、源湖、荷塘、醉晚亭等），存 `public/game/assets/landmarks/`。
 
 ### 4.5 前端分层显示
 
@@ -137,7 +140,7 @@ public/game/data/props.json            细节精灵落点（树、长椅、车�
 - 楼栋批次按 `rel` 阈值（1.12 / 1.3 / 1.55 / 1.85）加入，缩回时按相反阈值移除（会真正淡出，不是只加不减）。
 - 楼名在 `rel ≥ 1.12` 时按 tier 淡入；宿舍楼不出单独名字，只留园区名。
 - 地标在 `zoomLevel ≥ 1` 弹出，细节精灵在 `zoomLevel ≥ 2` 出现；花草和草丛标 `vg-mini`，低缩放时隐藏。
-- 性能：批次弹出动画结束后稳定 60fps；不要在常驻元素上挂无限动画（地图圆点曾经用 `box-shadow` 脉冲，把整张 SVG 每帧重绘成 4fps，已改静态描边）。
+- 性能：批次弹出动画结束后稳定 60fps。两个历史教训——不要在常驻元素上挂无限动画（地图圆点曾经用 `box-shadow` 脉冲，把整幅 SVG 每帧重绘成 4fps）；六千扇矢量窗在 scale 变化时触发整幅重光栅化（缩放 26fps），因此楼栋按批次用 rsvg-convert 栅格成 `bd-b0..3.png`，前端首屏只加载前两批，放大到对应层级才拉后两批（缩放 54fps，手机实测 61fps）。
 
 ## 5. 冰岩接入
 
