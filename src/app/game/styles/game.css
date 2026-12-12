@@ -940,3 +940,87 @@ h1, h2, h3 { font-weight: 700; }
   opacity: 0;
   pointer-events: none;
 }
+
+/* ---------- 情报面板对齐与样式统一（m05640） ---------- */
+/* chip 与搜索 dock 同左同宽，堆成整齐一列 */
+.app-shell .discover-chip {
+  left: 24px;
+  width: min(345px, calc(100vw - 48px));
+}
+@media (min-width: 1500px) {
+  .app-shell .discover-chip {
+    left: 32px;
+    width: min(345px, calc(100vw - 64px));
+  }
+}
+@media (max-width: 1050px) and (min-width: 701px) {
+  .app-shell .discover-chip {
+    width: 270px;
+  }
+}
+@media (max-width: 700px) {
+  .app-shell .discover-chip {
+    left: 13px;
+    right: 13px;
+    width: auto;
+  }
+}
+
+/* tab 用她的委托页签语言：奶油底 + 激活深绿 */
+.intel-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px solid #a58456;
+  border-radius: 6px;
+  background: #fff8e6;
+  color: #6b533a;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 6px;
+  box-shadow: 0 2px 0 #b99a6e;
+}
+.intel-tab img {
+  image-rendering: pixelated;
+}
+.intel-tab b {
+  color: #a24a31;
+  font-size: 12px;
+}
+.intel-tab.on {
+  border-color: #3c5b3f;
+  background: #4f7d6a;
+  color: #fff6e2;
+  box-shadow: 0 2px 0 #33543f;
+}
+.intel-tab.on b {
+  color: #ffe08a;
+}
+.intel-tab:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #b99a6e;
+}
+
+/* 行卡片用她的 story-card 语言 */
+.intel-row {
+  align-items: flex-start;
+  background: #fffbf0;
+  border: 1px solid #d9c29c;
+  border-radius: 7px;
+  padding: 12px;
+  margin: 0;
+  box-shadow: 0 2px 0 #e3d0ae;
+}
+.intel-row strong {
+  font-size: 14px;
+}
+.intel-row small {
+  font-size: 12px;
+  color: #967f60;
+}
+.intel-row .mini-button {
+  flex: none;
+  font-size: 12px;
+  padding: 5px 8px;
+}

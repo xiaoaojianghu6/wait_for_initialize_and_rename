@@ -601,7 +601,14 @@ export default function GameApp() {
 
       <button type="button" className="discover-chip pixel-panel" onClick={() => setPanel("intel")} aria-label="校园情报">
         <span>✦</span>
-        {intel ? `${intel.lessons.length} 节课 · ${intel.matches.length} 场球 · ${intel.posts.length} 条新鲜事` : "校园情报"}
+        {(() => {
+          if (!intel) return "校园情报";
+          const parts = [];
+          if (intel.lessons.length > 0) parts.push(`${intel.lessons.length} 节课`);
+          if (intel.matches.length > 0) parts.push(`${intel.matches.length} 场球`);
+          if (intel.posts.length > 0) parts.push(`${intel.posts.length} 条新鲜事`);
+          return parts.length > 0 ? parts.join(" · ") : "校园情报";
+        })()}
       </button>
       <GameMap
         meta={boot.meta}

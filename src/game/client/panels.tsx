@@ -55,13 +55,41 @@ function placeIcon(place: PlaceView | undefined): string | null {
 }
 
 export function IntelPanel({ data, places, onGo }: IntelProps) {
-  const [tab, setTab] = useState<"lesson" | "match" | "post">("lesson");
+  const [preferred, setPreferred] = useState<"lesson" | "match" | "post" | null>(null);
   const byId = new Map(places.map((place) => [place.id, place]));
 
   if (!data) return <p className="gq-empty">正在取今天的校园情报…</p>;
   if (!data.hasKey) {
     return <p className="gq-empty">还没配冰岩 key，课表、球局和新鲜事暂时读不到。其他功能不受影响。</p>;
   }
+
+  // 只保留有数据的板块：课表要账号同步过才有，球局看上游，新鲜事基本常在。
+  const available = (
+    [
+      { key: "lesson" as const, count: data.lessons.length },
+      { key: "match" as const, count: data.matches.length },
+      { key: "post" as const, count: data.posts.length },
+    ]
+  ).filter((entry) => entry.count > 0);
+
+  if (available.length === 0) {
+    const reason =
+      data.degraded.badminton ??
+      data.degraded.schedule ??
+      data.degraded.hot ??
+      "冰岩服务暂时不可用，校园情报休息中，晚点再来看看。";
+    return (
+      <div className="empty-state">
+        <div className="empty-icon" aria-hidden="true">
+          🍵
+        </div>
+        <h3>校园情报暂时是空的</h3>
+        <p>{reason}</p>
+      </div>
+    );
+  }
+
+  const tab = preferred && available.some((entry) => entry.key === preferred) ? preferred : available[0].key;
 
   const go = (placeId: string | null) => {
     if (!placeId) return;
@@ -72,15 +100,24 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
   return (
     <div className="intel">
       <div className="intel-tabs" role="tablist">
-        <button type="button" className={`intel-tab${tab === "lesson" ? " on" : ""}`} onClick={() => setTab("lesson")}>
-          <img src="/game/assets/icons/study.png" alt="" width={22} height={22} /> 今天有课 <b>{data.lessons.length}</b>
-        </button>
-        <button type="button" className={`intel-tab${tab === "match" ? " on" : ""}`} onClick={() => setTab("match")}>
-          <img src="/game/assets/icons/sport.png" alt="" width={22} height={22} /> 约球 <b>{data.matches.length}</b>
-        </button>
-        <button type="button" className={`intel-tab${tab === "post" ? " on" : ""}`} onClick={() => setTab("post")}>
-          <img src="/game/assets/icons/tea.png" alt="" width={22} height={22} /> 新鲜事 <b>{data.posts.length}</b>
-        </button>
+        {available.map((entry) => {
+          const [icon, label] =
+            entry.key === "lesson"
+              ? ["/game/assets/icons/study.png", "今天有课"]
+              : entry.key === "match"
+                ? ["/game/assets/icons/sport.png", "约球"]
+                : ["/game/assets/icons/tea.png", "新鲜事"];
+          return (
+            <button
+              key={entry.key}
+              type="button"
+              className={`intel-tab${tab === entry.key ? " on" : ""}`}
+              onClick={() => setPreferred(entry.key)}
+            >
+              <img src={icon} alt="" width={22} height={22} /> {label} <b>{entry.count}</b>
+            </button>
+          );
+        })}
       </div>
 
       {tab === "lesson" ? (
@@ -137,7 +174,7 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
                 </small>
               </div>
               {lesson.placeId ? (
-                <button type="button" className="gq-link" onClick={() => go(lesson.placeId)}>
+                <button type="button" className="mini-button" onClick={() => go(lesson.placeId)}>
                   顺路去看看
                 </button>
               ) : null}
@@ -167,7 +204,7 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
                 </small>
               </div>
               {match.placeId ? (
-                <button type="button" className="gq-link" onClick={() => go(match.placeId)}>
+                <button type="button" className="mini-button" onClick={() => go(match.placeId)}>
                   去球场
                 </button>
               ) : null}
@@ -191,7 +228,7 @@ export function IntelPanel({ data, places, onGo }: IntelProps) {
                 <small>{post.excerpt}</small>
               </div>
               {post.placeId ? (
-                <button type="button" className="gq-link" onClick={() => go(post.placeId)}>
+                <button type="button" className="mini-button" onClick={() => go(post.placeId)}>
                   去这里
                 </button>
               ) : null}
