@@ -202,6 +202,8 @@ export default function GameApp() {
       setSelectedId(place.id);
       setDetail(null);
       setRouteView((prev) => (prev && prev.toId !== place.id ? null : prev));
+      // 从搜索或标签进来时把镜头带到那个地点，否则用户看不出点到了哪里
+      setFocus({ id: place.id, seq: Date.now() });
       void loadDetail(place.id);
     },
     [loadDetail],
@@ -260,7 +262,15 @@ export default function GameApp() {
   const matches = useMemo(() => {
     const needle = query.trim();
     if (!needle) return [];
-    return places.filter((place) => place.name.includes(needle) || place.blurb.includes(needle)).slice(0, 8);
+    const hit = places.filter((place) => place.name.includes(needle) || place.blurb.includes(needle));
+    // 名字命中的排前面，名字相等的排最前；避免 blurb 里带关键词的地点插队
+    hit.sort((a, b) => {
+      const an = a.name.includes(needle) ? 0 : 1;
+      const bn = b.name.includes(needle) ? 0 : 1;
+      if (an !== bn) return an - bn;
+      return a.name === needle ? -1 : b.name === needle ? 1 : 0;
+    });
+    return hit.slice(0, 8);
   }, [places, query]);
 
   const daily = boot?.quests.find((q) => q.phase === "active" || q.phase === "ready") ?? boot?.quests[0] ?? null;
