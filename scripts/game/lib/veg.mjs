@@ -156,8 +156,8 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
     }
   };
 
-  /* 1) 林地：稍密，樟/松/杉为主（用户反馈树太密挡楼，全线降密度） */
-  const FSTEP = 11 * SS;
+  /* 1) 林地：半透明树可以密一些（树冠 alpha 0.5，楼仍透出来） */
+  const FSTEP = 8 * SS;
   for (let gy = 0; gy < forestMask.h; gy += FSTEP) {
     for (let gx = 0; gx < forestMask.w; gx += FSTEP) {
       const hx = hash(gx, gy, 41);
@@ -165,13 +165,13 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       const x = gx + hx * FSTEP;
       const y = gy + hy * FSTEP;
       if (!forestMask.at(x, y) || blocked(x, y)) continue;
-      if (hash(gx, gy, 47) > 0.18) continue;
+      if (hash(gx, gy, 47) > 0.5) continue;
       plantTree(x, y, 0.92 + hx * 0.55);
     }
   }
 
-  /* 2) 公园：疏朗，梧桐/银杏多一点 */
-  const PSTEP = 13 * SS;
+  /* 2) 公园：梧桐/银杏多一点 */
+  const PSTEP = 10 * SS;
   for (let gy = 0; gy < parkMask.h; gy += PSTEP) {
     for (let gx = 0; gx < parkMask.w; gx += PSTEP) {
       const hx = hash(gx, gy, 61);
@@ -179,7 +179,7 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       const x = gx + hx * PSTEP;
       const y = gy + hy * PSTEP;
       if (!parkMask.at(x, y) || forestMask.at(x, y) || blocked(x, y)) continue;
-      if (hash(gx, gy, 71) > 0.15) continue;
+      if (hash(gx, gy, 71) > 0.42) continue;
       plantTree(x, y, 0.9 + hx * 0.5);
     }
   }
@@ -220,11 +220,11 @@ export function buildVegetation({ waterMask, roadMask, pitchMask, forestMask, pa
       if (len < 1) continue;
       const ux = dx / len;
       const uy = dy / len;
-      const step = 11 * SS;
+      const step = 9 * SS;
       for (let t = step * 0.45; t < len; t += step) {
         for (const side of [-1, 1]) {
           const h = hash(Math.round(ax + t), Math.round(ay + t) + side, 97);
-          if (h > 0.5) continue;
+          if (h > 0.65) continue;
           const off = r.w / 2 + (2.4 + h * 2.6) * SS;
           const x = ax + ux * t - uy * off * side;
           const y = ay + uy * t + ux * off * side;

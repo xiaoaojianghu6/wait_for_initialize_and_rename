@@ -428,10 +428,10 @@ export function Journal({
                     }}
                   />
                   <span>
-                    <small>当前称号</small>
+                    <small>佩戴称号</small>
                     <strong>{me.title}</strong>
                   </span>
-                  <b>{pickerOpen ? "收起" : "换"}</b>
+                  <b aria-hidden="true">▾</b>
                 </button>
               </div>
             </div>

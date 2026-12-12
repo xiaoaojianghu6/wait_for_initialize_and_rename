@@ -819,17 +819,6 @@ svg[data-zoom="1"] .vg-mini { display: none; }
 }
 
 /* pics 等距楼栋插画贴在地形上，按批次随楼一起弹出 */
-.bd-sprite {
-  position: absolute;
-  transform: translateY(-100%);
-  opacity: 0;
-  z-index: 4;
-  pointer-events: none;
-  transition: opacity 0.5s ease;
-}
-.bd-sprite.in {
-  opacity: 1;
-}
 
 /* 课表页的“今天要去哪里”摘要 */
 .intel-today {
@@ -905,3 +894,10 @@ svg[data-zoom="1"] .vg-mini { display: none; }
   }
 }
 
+
+/* 地点卡里的冰岩热点信息卡（沿用 pixel-panel 质感） */
+.place-intel-cards { display: flex; flex-direction: column; gap: 8px; }
+.hot-card { padding: 9px 12px 8px; font-size: 12px; line-height: 1.5; }
+.hot-card b { display: block; font-size: 13px; color: #403024; margin-bottom: 2px; }
+.hot-card span { display: block; color: #806f5a; }
+.hot-card small { display: block; margin-top: 4px; color: #bc4c54; }
