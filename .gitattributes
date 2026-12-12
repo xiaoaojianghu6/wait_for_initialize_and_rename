@@ -1,0 +1,3 @@
+# Preserve the imported read-only audit verbatim, including its blank indented Mermaid line.
+# Other files retain Git's normal whitespace checks.
+docs/mapnew/SOURCE_AUDIT.md whitespace=-blank-at-eol

@@ -1,0 +1,132 @@
+{
+  "campus": [
+    {
+      "path": "campus/ANNOTATIONS.md",
+      "before": "e36f1a5f20f4381d6adcf8d4232c554da87a69f7c99be721ef0e05b52fff379d",
+      "after": "e36f1a5f20f4381d6adcf8d4232c554da87a69f7c99be721ef0e05b52fff379d",
+      "unchanged": true
+    },
+    {
+      "path": "campus/annotations.yaml",
+      "before": "2c506b1a41ab6b4aedaa1fa6e236efe489d3e2a6fc8bb4c350d4708bc98c5d16",
+      "after": "2c506b1a41ab6b4aedaa1fa6e236efe489d3e2a6fc8bb4c350d4708bc98c5d16",
+      "unchanged": true
+    },
+    {
+      "path": "campus/boundary-relation.xml",
+      "before": "ef00d7635287b4ed94f799cc0ea5dd3bdc4b2ef38866447fea4b2cf621a3d49b",
+      "after": "ef00d7635287b4ed94f799cc0ea5dd3bdc4b2ef38866447fea4b2cf621a3d49b",
+      "unchanged": true
+    },
+    {
+      "path": "campus/boundary.json",
+      "before": "3a34d687405c7651425d694bf762b9005c46af09fb840a001c821ca79ce1ae93",
+      "after": "3a34d687405c7651425d694bf762b9005c46af09fb840a001c821ca79ce1ae93",
+      "unchanged": true
+    },
+    {
+      "path": "campus/buildings.json",
+      "before": "793691538deb5135810a8b24adc90b33504a941166969cf752106281e3bf6ea7",
+      "after": "793691538deb5135810a8b24adc90b33504a941166969cf752106281e3bf6ea7",
+      "unchanged": true
+    },
+    {
+      "path": "campus/bus-routes.json",
+      "before": "bf400cf5fce135f80d612e0b119078e887d32e911046921bfcd765e1d14cf9d1",
+      "after": "bf400cf5fce135f80d612e0b119078e887d32e911046921bfcd765e1d14cf9d1",
+      "unchanged": true
+    },
+    {
+      "path": "campus/bus-routes.yaml",
+      "before": "9d3f6c33eeaaab15c0531401c6a8fcb63f49330caa4435bda4cd9e58962d43ac",
+      "after": "9d3f6c33eeaaab15c0531401c6a8fcb63f49330caa4435bda4cd9e58962d43ac",
+      "unchanged": true
+    },
+    {
+      "path": "campus/cuts.json",
+      "before": "3b7b7fce2928e620ac6966bdcfd345a3540f78f53ff6551203138827e22e97ca",
+      "after": "3b7b7fce2928e620ac6966bdcfd345a3540f78f53ff6551203138827e22e97ca",
+      "unchanged": true
+    },
+    {
+      "path": "campus/edits.yaml",
+      "before": "37c1c477464528c7896fd54a4b5edba84d3131102cbc243f9d867a7fca4c6779",
+      "after": "37c1c477464528c7896fd54a4b5edba84d3131102cbc243f9d867a7fca4c6779",
+      "unchanged": true
+    },
+    {
+      "path": "campus/events.json",
+      "before": "ccacc4beae16ea2479c0c09606e51e93158bf0a9617cbeee399d72eab95278c3",
+      "after": "ccacc4beae16ea2479c0c09606e51e93158bf0a9617cbeee399d72eab95278c3",
+      "unchanged": true
+    },
+    {
+      "path": "campus/gazetteer.json",
+      "before": "19d3d632acbcc7d803364bb88bd468af2b6a168e62d756bf264f5aca0995ec52",
+      "after": "19d3d632acbcc7d803364bb88bd468af2b6a168e62d756bf264f5aca0995ec52",
+      "unchanged": true
+    },
+    {
+      "path": "campus/graph.json",
+      "before": "e8399acfc6a06711bf3067ea8049a363b0fed4b5017b67966ee9ea4b1aa1571e",
+      "after": "e8399acfc6a06711bf3067ea8049a363b0fed4b5017b67966ee9ea4b1aa1571e",
+      "unchanged": true
+    },
+    {
+      "path": "campus/group-labels.json",
+      "before": "d4a923df5e1fb2b52f6b0beb3246a2e6ee60ced89a836aec5995f26d349b896b",
+      "after": "d4a923df5e1fb2b52f6b0beb3246a2e6ee60ced89a836aec5995f26d349b896b",
+      "unchanged": true
+    },
+    {
+      "path": "campus/labels.yaml",
+      "before": "f2751c83f5a7e7ec2620c025275cd40c0a310c8f2bbbeb156267f3029417589d",
+      "after": "f2751c83f5a7e7ec2620c025275cd40c0a310c8f2bbbeb156267f3029417589d",
+      "unchanged": true
+    },
+    {
+      "path": "campus/osm.xml.gz",
+      "before": "2479fa30d69973a8ad582a397db33753a76e71320ddfd71d196784edb07d697b",
+      "after": "2479fa30d69973a8ad582a397db33753a76e71320ddfd71d196784edb07d697b",
+      "unchanged": true
+    },
+    {
+      "path": "campus/places.json",
+      "before": "e2e8b73ac0019ed127d61807640c7ef199980a3a0833c40737d3f230aebb3f3a",
+      "after": "e2e8b73ac0019ed127d61807640c7ef199980a3a0833c40737d3f230aebb3f3a",
+      "unchanged": true
+    },
+    {
+      "path": "campus/pois.yaml",
+      "before": "df41a7c00209e46e9e106d8cdd74c2102354b9a0d8e3984a67c365bbcaf8859e",
+      "after": "df41a7c00209e46e9e106d8cdd74c2102354b9a0d8e3984a67c365bbcaf8859e",
+      "unchanged": true
+    }
+  ],
+  "protectedFiles": [
+    {
+      "path": "package.json",
+      "before": "e67fe273e607b281e4c90a9b2127d9c1e5b5152e095501d35e4b9132598cd8ef",
+      "after": "e67fe273e607b281e4c90a9b2127d9c1e5b5152e095501d35e4b9132598cd8ef",
+      "unchanged": true
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "before": "72dfcaaef33796570a206b1eb05bbd6d3b424251bfe454a62f76520b45c5718d",
+      "after": "72dfcaaef33796570a206b1eb05bbd6d3b424251bfe454a62f76520b45c5718d",
+      "unchanged": true
+    },
+    {
+      "path": "pheromone/leases.yaml",
+      "before": "10715816bc77af73d9a7b60b8962c22cfa92a3568797cf2b24a3479bb96b70ab",
+      "after": "10715816bc77af73d9a7b60b8962c22cfa92a3568797cf2b24a3479bb96b70ab",
+      "unchanged": true
+    },
+    {
+      "path": "docs/mapnew/SOURCE_AUDIT.md",
+      "before": "6066088a9028db9fbc1299eef94a4d125faac66bd63d10b3c0d41272f1502f19",
+      "after": "6066088a9028db9fbc1299eef94a4d125faac66bd63d10b3c0d41272f1502f19",
+      "unchanged": true
+    }
+  ]
+}

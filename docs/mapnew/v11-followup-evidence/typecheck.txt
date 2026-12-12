@@ -1,0 +1,3 @@
+
+> hust-campus-map@0.1.0 typecheck C:\Users\Caesa\.codex\worktrees\hustmap-v1\mapnew
+> tsc --noEmit

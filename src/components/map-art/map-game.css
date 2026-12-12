@@ -1,0 +1,222 @@
+/* Map-only game surfaces. All colors derive from design/tokens; the map canvas,
+   markers, route colors and the app's other tabs keep their existing styles. */
+.hustmap-game {
+  --map-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --game-cream: rgb(var(--token-color-game-cream, var(--token-color-map-label-halo)));
+  --game-paper: rgb(var(--token-color-game-paper, var(--token-color-cat-dorm)));
+  --game-wood: rgb(var(--token-color-game-wood, var(--token-color-cat-canteen-line)));
+  --game-wood-dark: rgb(var(--token-color-game-wood-dark, var(--token-color-cat-dorm-line)));
+  --game-forest: rgb(var(--token-color-game-forest, var(--token-color-cat-sports-line)));
+  --game-ink: rgb(var(--token-color-game-ink, var(--token-color-text)));
+  --game-muted: rgb(var(--token-color-game-muted, var(--token-color-cat-college-line)));
+  --game-gold: rgb(var(--token-color-game-gold, var(--token-color-cat-teaching)));
+  color: var(--game-ink);
+}
+
+/* Existing utility classes provide layout and scroll limits. Only the material
+   treatment changes; no selector here reaches into MapLibre's own DOM. */
+.hustmap-game :where([class~="bg-surface"], [class~="bg-surface/95"], [class~="bg-surface/90"]):not(.maplibregl-map *) {
+  background-color: var(--game-cream);
+}
+
+.hustmap-game :where([class~="rounded-lg"], [class~="rounded-t-xl"]):is([class~="shadow-lg"], [class~="shadow-sm"]):not(.maplibregl-map *) {
+  border: 2px solid var(--game-wood);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--game-wood-dark), inset 0 0 0 2px var(--game-paper);
+  backdrop-filter: none;
+}
+
+.hustmap-game :where([class~="text-text"]):not(.maplibregl-map *) {
+  color: var(--game-ink);
+}
+
+.hustmap-game :where([class*="text-text/"]):not(.maplibregl-map *) {
+  color: var(--game-muted);
+}
+
+.hustmap-game :where([class~="font-medium"], [class~="font-semibold"]):not(.maplibregl-map *) {
+  color: var(--game-ink);
+}
+
+.hustmap-game :where(button, input, select, textarea):not(.maplibregl-map *) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hustmap-game :where(input:not([type="checkbox"]), select, textarea):not(.maplibregl-map *) {
+  border-color: var(--game-wood);
+  border-radius: 3px;
+  color: var(--game-ink);
+  caret-color: var(--game-forest);
+}
+
+.hustmap-game :where(input, textarea):not(.maplibregl-map *)::placeholder {
+  color: var(--game-muted);
+  opacity: 1;
+}
+
+.hustmap-game input[type="checkbox"]:not(.maplibregl-map *) {
+  accent-color: var(--game-forest);
+}
+
+.hustmap-game :where(button, input, select, textarea):not(.maplibregl-map *):focus-visible {
+  outline: 3px solid var(--game-forest);
+  outline-offset: 3px;
+}
+
+.hustmap-game :where(button[class~="rounded"], button[class~="rounded-md"], button[class~="rounded-lg"]):not(.maplibregl-map *) {
+  border-radius: 3px;
+}
+
+.hustmap-game button:is([class~="ring-1"], [class~="border"]):not(.maplibregl-map *) {
+  box-shadow: inset 0 0 0 1px var(--game-wood);
+}
+
+.hustmap-game button[class~="border"]:not(.maplibregl-map *) {
+  border-color: var(--game-wood);
+}
+
+/* The same active, disabled and selected classes remain the source of state. */
+.hustmap-game button:is([class~="bg-primary"], [class~="bg-text"]):not(.maplibregl-map *) {
+  background-color: var(--game-forest);
+  color: var(--game-cream);
+  box-shadow: inset 0 -2px 0 var(--game-wood-dark);
+}
+
+.hustmap-game button[class~="bg-primary/10"]:not(.maplibregl-map *) {
+  background-color: var(--game-paper);
+  color: var(--game-ink);
+  box-shadow: inset 0 0 0 2px var(--game-forest);
+}
+
+.hustmap-game button[class~="text-primary"]:not(.maplibregl-map *) {
+  color: var(--game-forest);
+}
+
+.hustmap-game button[class~="border-primary"]:not(.maplibregl-map *) {
+  background-color: var(--game-paper);
+  border-color: var(--game-forest);
+  color: var(--game-forest);
+}
+
+.hustmap-game > .map-mode-bar {
+  border-top: 2px solid var(--game-wood);
+  background-color: var(--game-cream);
+  backdrop-filter: none;
+}
+
+.hustmap-game :where([class~="bg-text/5"], [class~="bg-text/[0.03]"]):not(.maplibregl-map *) {
+  background-color: var(--game-paper);
+}
+
+.hustmap-game :where([class*="overflow-"]):not(.maplibregl-map *) {
+  scrollbar-color: var(--game-wood) var(--game-paper);
+  scrollbar-width: thin;
+}
+
+.hustmap-game :not(.maplibregl-map *)::selection {
+  background-color: var(--game-gold);
+  color: var(--game-ink);
+}
+
+.hustmap-game .hustmap-explore {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  min-height: 88px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--game-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.hustmap-game .hustmap-explore--navigation {
+  top: 128px;
+}
+
+.hustmap-game .hustmap-explore__mascot {
+  width: 68px;
+  height: auto;
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hustmap-game .hustmap-explore__sign {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 44px;
+  margin-left: -3px;
+  padding: 7px 9px;
+  border: 2px solid var(--game-wood);
+  border-radius: 3px;
+  background-color: var(--game-cream);
+  box-shadow: 3px 3px 0 var(--game-wood-dark);
+}
+
+.hustmap-game .hustmap-explore__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.hustmap-game .hustmap-explore__hint {
+  color: var(--game-muted);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.hustmap-game .hustmap-explore--text-only {
+  min-height: 44px;
+}
+
+.hustmap-game .hustmap-explore--text-only .hustmap-explore__sign {
+  margin-left: 0;
+}
+
+.hustmap-game .hustmap-explore:active .hustmap-explore__sign {
+  box-shadow: 1px 1px 0 var(--game-wood-dark);
+  transform: translate(2px, 2px);
+}
+
+@media (hover: hover) {
+  .hustmap-game button:not(:disabled):not(.maplibregl-map *):hover {
+    filter: brightness(0.97);
+  }
+
+  .hustmap-game .hustmap-explore:hover .hustmap-explore__sign {
+    background-color: var(--game-paper);
+  }
+}
+
+@media (max-width: 420px) {
+  .hustmap-game .hustmap-explore {
+    min-height: 76px;
+  }
+
+  .hustmap-game .hustmap-explore__mascot {
+    width: 58px;
+  }
+
+  .hustmap-game .hustmap-explore__sign {
+    padding: 6px 7px;
+  }
+
+  /* Existing side panels keep their scroll limits and can fit beside tools. */
+  .hustmap-game > [class~="absolute"][class~="right-16"] {
+    max-width: calc(100% - 80px);
+  }
+}

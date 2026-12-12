@@ -1,0 +1,25 @@
+{
+  "origin": "http://127.0.0.1:3205",
+  "draftRefreshRestored": true,
+  "manualVisitRequired": true,
+  "photoPublished": true,
+  "likeClaimAndUnlikeRelease": true,
+  "achievementRetained": true,
+  "equippedTitleSurvivedReload": true,
+  "footprintsDownload": "C:\\Users\\Caesa\\Downloads\\华科探索_今日足迹_2026-12-12.png",
+  "mobileSimulations": [
+    "360x800",
+    "390x844"
+  ],
+  "walk": {
+    "meters": 2208,
+    "minutes": 28
+  },
+  "ride": {
+    "meters": 2583,
+    "minutes": 11,
+    "walkOnlyMeters": 72
+  },
+  "returnToExplore": true,
+  "consoleErrorsAndWarnings": []
+}
